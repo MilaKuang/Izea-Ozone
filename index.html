@@ -101,6 +101,25 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .lotsel{width:24px;height:24px;border-radius:99px;border:2px solid var(--lot);flex:0 0 auto;display:grid;place-items:center;color:#fff}
 .lotsel.on{background:var(--acc);border-color:var(--acc)}
 .lotsel.some{background:var(--lot);border-color:var(--lot)}
+.lot.trade{--lot:#7c3aed;--lot-soft:#f6f0ff}
+@media(prefers-color-scheme:dark){.lot.trade{--lot:#a78bfa;--lot-soft:#1a1430}}
+.trsec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.trsec h3{margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.trrow{display:grid;grid-template-columns:1fr 104px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.trrow:first-of-type{border-top:0}
+.trrow .nm{font-weight:650;font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.trrow .mt{color:var(--mute);font-size:12px;margin-top:2px}
+.trrow input{padding:9px 10px;font-size:15px;text-align:right}
+.trnew{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line);position:relative}
+.trnew .wide{grid-column:1/-1}
+.trnew input{padding:9px 10px;font-size:15px}
+.trx{position:absolute;right:-4px;top:6px;background:none;border:0;color:var(--mute);padding:6px;cursor:pointer}
+.trnet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.trnet div{background:var(--lot-soft);border-radius:12px;padding:9px 10px}
+.trnet span{display:block;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.trnet b{font-size:15.5px}
+.trwrap{--lot:#7c3aed;--lot-soft:#f6f0ff}
+@media(prefers-color-scheme:dark){.trwrap{--lot:#a78bfa;--lot-soft:#1a1430}}
 .badge.lotb{background:var(--lot-soft);color:var(--lot);border:1px solid var(--lot)}
 .lotopt{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;margin-bottom:10px}
 .lotopt.on{border-color:var(--lot);background:var(--lot-soft)}
@@ -547,7 +566,7 @@ function cfg(){
 // ---------- row mapping ----------
 const num=v=>v==null?"":+v;
 const mapCard=r=>({id:r.id,date:r.date_purchased||"",cert:r.cert||"",desc:r.description||"",owner:r.owner,mv:num(r.market_value),pct:+r.consignor_pct,sold:!!r.sold,soldPrice:num(r.sold_price),soldDate:r.sold_date||"",splitDone:!!r.split_done,saleType:r.sale_type||(r.sold?"sold":""),tradeCash:num(r.trade_cash),fromCardId:r.from_card_id||null,carried:!!r.carried,carryCost:num(r.carry_cost),cost:num(r.cost),spendId:r.spend_id||null,repack:r.repack_status||(r.notes==="Pending Triumph approval"?"pending":""),repacker:r.repacker||(r.repack_status||r.notes==="Pending Triumph approval"?"Triumph":""),repackDate:r.repack_date||"",notes:r.notes||"",lot:r.lot_id||null,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
-const mapLot=r=>({id:r.id,label:r.label||"",note:r.note||"",createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
+const mapLot=r=>({id:r.id,label:r.label||"",note:r.note||"",kind:r.kind||"sale",cash:+r.cash||0,paidBy:r.paid_by||"",spendId:r.spend_id||null,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
 const mapEntry=r=>({id:r.id,partner:r.partner,amount:+r.amount,kind:r.kind||"buy",to:r.to_partner||"",date:r.entry_date||"",note:r.note||"",cardId:r.card_id,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
 const cardRow=r=>{const o=cardRow0(r);if(state&&state.hasLots&&!r.sold)o.lot_id=null;if(state&&state.hasRepack){o.repack_status=r.repack||null;o.repack_date=r.repack?(r.repackDate||todayISO()):null}if(state&&state.hasRepacker)o.repacker=r.repack?(r.repacker||state.settings.repackers[0]):null;if(state&&state.hasCost){o.cost=(r.cost===""||r.cost==null)?null:+r.cost;o.spend_id=r.spendId||null}return o};
 const cardRow0=r=>({date_purchased:r.date||null,cert:r.cert||null,description:r.desc||"",owner:r.owner,market_value:r.mv===""?null:+r.mv,consignor_pct:+r.pct,sold:!!r.sold,sale_type:r.sold?(r.saleType||"sold"):null,sold_price:(r.soldPrice===""||r.soldPrice==null)?null:+r.soldPrice,sold_date:r.soldDate||null,trade_cash:(r.sold&&r.saleType==="traded"&&r.tradeCash!==""&&r.tradeCash!=null)?+r.tradeCash:null,notes:r.notes||""});
@@ -567,7 +586,7 @@ async function fetchAll(table,order){
 let RAW=null,VIEW=null;
 const withTO=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("Failed to fetch (timed out)")),ms||12000))]);
 async function fetchRaw(){
-  const [st,wk,cd,sp,po,at,au,mb,rp,rq,lq,kq,pq,lo]=await withTO(Promise.all([
+  const [st,wk,cd,sp,po,at,au,mb,rp,rq,lq,kq,pq,lo,tq]=await withTO(Promise.all([
     sb.from("settings").select("*").eq("id",1).single(),
     sb.from("weeks").select("*").order("start_date",{ascending:true}),
     fetchAll("cards"),fetchAll("spend"),fetchAll("payouts"),fetchAll("attachments","created_at"),
@@ -578,10 +597,11 @@ async function fetchRaw(){
     sb.from("spend").select("kind").limit(1),
     sb.from("cards").select("carried").limit(1),
     Promise.resolve(sb.from("pricer").select("id").limit(1)).catch(e=>({error:e})),
-    fetchAll("lots","created_at").catch(()=>null)
+    fetchAll("lots","created_at").catch(()=>null),
+    Promise.resolve(sb.from("lots").select("kind").limit(1)).catch(e=>({error:e}))
   ]),20000);
   for(const r of [st,wk,au])if(r.error)throw r.error;
-  return{st:st.data,wk:wk.data,cd,sp,po,at,lo:lo||[],au:au.data,mb:(mb&&!mb.error&&mb.data)||[],f:{lots:!!lo,pricer:!!(pq&&!pq.error),carried:!!(kq&&!kq.error),loan:!!(lq&&!lq.error),repack:!!(rp&&!rp.error),repacker:!!(rq&&!rq.error)}};
+  return{st:st.data,wk:wk.data,cd,sp,po,at,lo:lo||[],au:au.data,mb:(mb&&!mb.error&&mb.data)||[],f:{lots:!!lo,trades:!!(lo&&tq&&!tq.error),pricer:!!(pq&&!pq.error),carried:!!(kq&&!kq.error),loan:!!(lq&&!lq.error),repack:!!(rp&&!rp.error),repacker:!!(rq&&!rq.error)}};
 }
 function buildState(raw){
   const by=(rows,map)=>{const m=new Map();rows.forEach(r=>{if(!m.has(r.week_id))m.set(r.week_id,[]);m.get(r.week_id).push(map(r))});return m};
@@ -592,7 +612,7 @@ function buildState(raw){
   const history=raw.wk.filter(w=>w.closed).sort((a,b)=>(b.end_date||"").localeCompare(a.end_date||"")||b.start_date.localeCompare(a.start_date)).map(mk);
   const attach=new Map();raw.at.forEach(a=>{const k=a.card_id||a.spend_id||a.payout_id||a.lot_id;if(!attach.has(k))attach.set(k,[]);attach.get(k).push({id:a.id,path:a.path,caption:a.caption})});
   const st=raw.st;
-  return{hasLots:!!(raw.f&&raw.f.lots),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
+  return{hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
 }
 // rebuild what the app shows: the server copy with this phone's not-yet-uploaded changes on top
 function rebuild(){VIEW=applyOutbox(RAW);state=buildState(VIEW)}
@@ -735,7 +755,7 @@ function applyOutbox(raw){
   const v=Object.assign({},raw,{cd:raw.cd.map(r=>Object.assign({},r)),sp:raw.sp.map(r=>Object.assign({},r)),po:raw.po.map(r=>Object.assign({},r)),lo:(raw.lo||[]).map(r=>Object.assign({},r))});
   obList().forEach(op=>{
     const rows=v[OB_TABLES[op.t]];if(!rows)return;const stamp={updated_by:op.by,updated_at:op.at};
-    if(op.m==="POST"){(Array.isArray(op.body)?op.body:[op.body]).forEach(r=>{if(!r||rows.some(x=>x.id===r.id))return;if(op.t==="cards"&&r.cert&&rows.some(x=>x.week_id===r.week_id&&x.cert===r.cert))return;rows.push(Object.assign(op.t==="lots"?{label:"",note:"",created_by:op.by,created_at:op.at}:{description:"",owner:"Shared",consignor_pct:90,sold:false,notes:"",created_by:op.by,created_at:op.at},r,stamp))})}
+    if(op.m==="POST"){(Array.isArray(op.body)?op.body:[op.body]).forEach(r=>{if(!r||rows.some(x=>x.id===r.id))return;if(op.t==="cards"&&r.cert&&rows.some(x=>x.week_id===r.week_id&&x.cert===r.cert))return;rows.push(Object.assign(op.t==="lots"?{label:"",note:"",kind:"sale",cash:0,paid_by:null,spend_id:null,created_by:op.by,created_at:op.at}:{description:"",owner:"Shared",consignor_pct:90,sold:false,notes:"",created_by:op.by,created_at:op.at},r,stamp))})}
     else if(op.m==="PATCH")rows.forEach(r=>{if(op.ids.includes(r.id))Object.assign(r,op.body,stamp)});
     else if(op.m==="DELETE")for(let i=rows.length-1;i>=0;i--)if(op.ids.includes(rows[i].id))rows.splice(i,1);
   });
@@ -825,7 +845,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=55;
+const APP_VERSION=56;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1058,6 +1078,7 @@ const ICON={
   more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>',
   back:'<path d="m15 18-6-6 6-6"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/>',
   tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/>',
   upload:'<path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   download:'<path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
@@ -1208,7 +1229,8 @@ function render(){
 function cardRowHTML(c,edit,view,inLot){
   const need=!c.desc||!(+c.mv),n=attachN(c.id),oc=ownerCls(c.owner),dn=daysIn(c);
   let right,sub2;
-  if(c.sold&&c.saleType==="traded"){if(+c.tradeCash){right=money(+c.tradeCash);sub2=+c.soldPrice?"cash | trade "+money(+c.soldPrice):"trade cash"}else{right=money(+c.soldPrice||0);sub2="trade value, no cash"}}
+  if(c.sold&&c.saleType==="traded"&&inLot==="trade"){right=money(+c.soldPrice||0);sub2="trade value"}
+  else if(c.sold&&c.saleType==="traded"){if(+c.tradeCash){right=money(+c.tradeCash);sub2=+c.soldPrice?"cash | trade "+money(+c.soldPrice):"trade cash"}else{right=money(+c.soldPrice||0);sub2="trade value, no cash"}}
   else if(c.sold){right=money(+c.soldPrice||0);sub2=(+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null)?round2(+c.soldPrice/+c.mv*100)+"% of market":"sale price"}
   else if(c.repack==="accepted"){right=money(payoutOf(c));sub2=(c.repacker||"Repacker")+" pays"}
   else{right=money(+c.mv||0);sub2=(+c.pct||0)+"% = "+money(payoutOf(c))}
@@ -1260,17 +1282,21 @@ function lotInfo(w,lot){
   const cards=w.cards.filter(c=>c.lot===lot.id),sold=cards.filter(c=>c.sold);
   const total=round2(sum(sold,cashIn)),mv=round2(sum(cards,c=>+c.mv||0));
   const dates=sold.map(c=>c.soldDate).filter(Boolean).sort();
-  return{cards,total,mv,pct:mv>0?round2(total/mv*100):null,date:dates[dates.length-1]||"",name:lot.label||"Lot of "+cards.length};
+  const trade=lot.kind==="trade",ids=new Set(cards.map(c=>c.id));
+  const got=trade?[state.week,...state.history].flatMap(x=>x.cards).filter(c=>c.fromCardId&&ids.has(c.fromCardId)):[];
+  return{cards,got,trade,total,mv,value:round2(sum(cards,c=>+c.soldPrice||0)),gotMv:round2(sum(got,c=>+c.mv||0)),cash:+lot.cash||0,pct:mv>0?round2(total/mv*100):null,date:dates[dates.length-1]||"",name:lot.label||(trade?"Trade":"Lot")+" of "+cards.length};
 }
+const cashTxt=n=>n>0?"+"+money(n)+" cash":n<0?money(-n)+" we paid":"No cash";
 const lotName=(w,id)=>{const l=id&&lotById(w,id);return l?lotInfo(w,l).name:""};
 function lotBlockHTML(w,lot,shown,edit){
   const li=lotInfo(w,lot),ph=attachList(lot.id)[0],pn=attachN(lot.id),sel=edit==="sel";
   const nSel=sel&&ui.sel?li.cards.filter(c=>ui.sel.has(c.id)).length:0,all=sel&&nSel>0&&nSel===li.cards.length;
   const mark=sel?'<span class="lotsel'+(all?" on":nSel?" some":"")+'">'+(all?ic("check",15):nSel?'<b style="font-size:11px">'+nSel+"</b>":"")+"</span>":"";
-  const meta=[plural(li.cards.length,"slab"),li.date?fmtDate(li.date):"",li.pct!=null?li.pct+"% of market":"",pn?plural(pn,"photo"):""].filter(Boolean).join(" | ")+(shown.length<li.cards.length?" | "+shown.length+" shown":"");
-  return '<section class="lot'+(all?" picked":"")+'" data-lot="'+lot.id+'"><div class="loth" data-act="'+(sel?"lot-sel":"lot-open")+'" data-id="'+lot.id+'" role="button" aria-label="'+esc(li.name)+'">'+mark+
-    '<div class="lotic">'+(ph?'<img data-path="'+esc(ph.path)+'" alt="">':ic("layers",22))+"<i>"+li.cards.length+'</i></div><div class="main"><div class="lotk">Sold as a lot</div><div class="desc">'+esc(li.name)+'</div><div class="sub">'+meta+"</div></div>"+
-    '<div class="amt"><b>'+money(li.total)+"</b><small>mkt "+money(li.mv)+"</small></div></div>"+shown.map(c=>cardRowHTML(c,edit,false,true)).join("")+"</section>";
+  const meta=(li.trade?["Gave "+li.cards.length,"got "+li.got.length,li.date?fmtDate(li.date):"",pn?plural(pn,"photo"):""]:[plural(li.cards.length,"slab"),li.date?fmtDate(li.date):"",li.pct!=null?li.pct+"% of market":"",pn?plural(pn,"photo"):""]).filter(Boolean).join(" | ")+(shown.length<li.cards.length?" | "+shown.length+" shown":"");
+  const amt=li.trade?'<b>'+cashTxt(li.cash)+"</b><small>value "+money(li.value)+"</small>":"<b>"+money(li.total)+"</b><small>mkt "+money(li.mv)+"</small>";
+  return '<section class="lot'+(li.trade?" trade":"")+(all?" picked":"")+'" data-lot="'+lot.id+'"><div class="loth" data-act="'+(sel?"lot-sel":"lot-open")+'" data-id="'+lot.id+'" role="button" aria-label="'+esc(li.name)+'">'+mark+
+    '<div class="lotic">'+(ph?'<img data-path="'+esc(ph.path)+'" alt="">':ic(li.trade?"swap":"layers",22))+"<i>"+li.cards.length+'</i></div><div class="main"><div class="lotk">'+(li.trade?"Traded together":"Sold as a lot")+'</div><div class="desc">'+esc(li.name)+'</div><div class="sub">'+meta+"</div></div>"+
+    '<div class="amt">'+amt+"</div></div>"+shown.map(c=>cardRowHTML(c,edit,false,li.trade?"trade":true)).join("")+"</section>";
 }
 // select or unselect every slab of a lot at once
 function lotToggleSel(id){
@@ -1283,6 +1309,7 @@ function refreshSelBar(){const bar=$("#app .selbar");if(!bar){render();return}co
 function lotModal(id){
   const w=weekOfLot(id),lot=w&&lotById(w,id);
   if(!lot){toast("That lot was changed or removed");return}
+  if(lot.kind==="trade"){tradeModal({lotId:id});return}
   const li=lotInfo(w,lot),ph0=attachList(id)[0];
   const el=modal('<div class="ehead"><div class="lotic">'+(ph0?'<img data-path="'+esc(ph0.path)+'" alt="">':ic("layers",22))+"<i>"+li.cards.length+'</i></div><div style="min-width:0"><div class="lotk">Sold as a lot</div><h2 style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(li.name)+'</h2><div class="hint">'+(li.date?"Sold "+fmtDate(li.date)+" | ":"")+plural(li.cards.length,"slab")+(lot.createdBy?" | by "+esc(lot.createdBy):"")+"</div></div></div>"+
     '<div class="lotsum"><div><span>Lot total</span><b>'+money(li.total)+"</b></div><div><span>Market</span><b>"+money(li.mv)+"</b></div><div><span>% of market</span><b>"+(li.pct==null?"n/a":li.pct+"%")+"</b></div></div>"+
@@ -1308,6 +1335,105 @@ function lotModal(id){
     if(ids.length&&!await api(sb.from("cards").update({lot_id:null}).in("id",ids))){closeModal();return}
     if(await api(sb.from("lots").delete().eq("id",id)))removeFiles(paths);
     closeModal();await refreshRender();toast("Lot ungrouped");
+  });
+}
+// ---------- trades: any number of slabs out, any number in, cash either way ----------
+// The slabs we give are marked Traded (their trade values split the deal). Cash they add counts as money received,
+// split across our slabs by value. Cash we add is spending by whoever paid, so it is paid back first like any buy.
+function tradeModal(opt){
+  const P=state.settings.partners,w=VW();
+  const lot=opt.lotId?lotById(weekOfLot(opt.lotId)||w,opt.lotId):null,lw=lot?weekOfLot(opt.lotId):w;
+  if(opt.lotId&&!lot){toast("That trade was changed or removed");return}
+  const out=lot?lw.cards.filter(c=>c.lot===lot.id):w.cards.filter(c=>opt.outIds.includes(c.id));
+  if(!out.length){toast("Select the slabs you are trading away");return}
+  const li=lot?lotInfo(lw,lot):null,got=li?li.got:[];
+  const bad=out.filter(c=>c.lot&&c.lot!==(lot&&lot.id));
+  const cash0=lot?lot.cash:round2(sum(out,c=>c.saleType==="traded"?(+c.tradeCash||0):0));
+  const mode0=cash0>0?"in":cash0<0?"out":"none";
+  const owner=out.every(c=>c.owner===out[0].owner)?out[0].owner:"Shared";
+  const date0=(li&&li.date)||out.find(c=>c.soldDate)&&out.find(c=>c.soldDate).soldDate||todayISO();
+  const v0=c=>c.saleType==="traded"&&c.soldPrice!==""&&c.soldPrice!=null?c.soldPrice:(c.mv===""?"":c.mv);
+  const el=modal('<div class="trwrap"><div class="ehead"><div class="lotic">'+ic("swap",22)+"<i>"+out.length+'</i></div><div style="min-width:0"><div class="lotk">'+(lot?"Trade":"New trade")+'</div><h2 style="margin:0">'+(lot?esc(li.name):"Trade "+plural(out.length,"slab"))+'</h2><div class="hint">Slabs out, slabs in, and cash going either way.</div></div></div>'+
+    '<form id="tf"><div class="trnet" id="trnet"></div>'+
+    (bad.length?'<p class="hint" style="color:var(--warn)">'+plural(bad.length,"slab")+" will leave the lot they are in now.</p>":"")+
+    '<div class="trsec"><h3><span>We gave ('+out.length+')</span><span>Trade value</span></h3>'+out.map(c=>'<div class="trrow"><div><div class="nm">'+esc(c.desc||"(no description)")+'</div><div class="mt">'+(c.cert?"Cert "+esc(c.cert)+" | ":"")+"mkt "+money(+c.mv||0)+'</div></div><input type="number" step="any" min="0" inputmode="decimal" name="tv_'+c.id+'" value="'+esc(v0(c))+'" placeholder="0" aria-label="Trade value"></div>').join("")+
+      '<p class="hint" style="margin:6px 0 0">What each slab counted for in the deal. Starts at market value.</p></div>'+
+    '<div class="trsec"><h3><span>Cash</span></h3>'+field("",'<div class="seg" data-for="cmode">'+[["none","No cash","Straight swap."],["in","They paid","They added cash. Counts as money received."],["out","We paid","We added cash. Counts as spending by whoever paid, so they get it back first."]].map(o=>'<button type="button" data-v="'+o[0]+'" data-h="'+o[2]+'">'+o[1]+"</button>").join("")+'</div><div class="seghint"></div><select name="cmode" class="hidesel">'+["none","in","out"].map(k=>'<option value="'+k+'"'+(k===mode0?" selected":"")+">"+k+"</option>").join("")+"</select>")+
+      '<div id="cashf"'+(mode0==="none"?" hidden":"")+'>'+field("Amount ($)",'<input name="cash" type="number" step="0.01" min="0" inputmode="decimal" value="'+(cash0?Math.abs(cash0):"")+'">')+
+      '<div id="paidf"'+(mode0==="out"?"":" hidden")+'>'+field("Who paid it",'<div class="seg" data-for="paidby">'+P.map(p=>'<button type="button" data-v="'+esc(p)+'" data-h="">'+esc(p)+"</button>").join("")+'</div><select name="paidby" class="hidesel">'+P.map(p=>"<option"+(p===((lot&&lot.paidBy)||P[0])?" selected":"")+">"+esc(p)+"</option>").join("")+"</select>")+"</div></div></div>"+
+    '<div class="trsec"><h3><span>We got ('+'<span id="gotn">'+got.length+"</span>"+')</span></h3>'+got.map(c=>'<div class="trrow"><div><div class="nm">'+esc(c.desc||"(no description)")+'</div><div class="mt">'+(c.cert?"Cert "+esc(c.cert)+" | ":"")+(c.sold?"sold since":"in stock")+'</div></div><div style="text-align:right;font-weight:700">'+money(+c.mv||0)+"</div></div>").join("")+
+      '<div id="gotnew"></div><button type="button" class="btn sec sm" id="gotadd" style="margin-top:8px">'+ic("plus",15)+'Add a slab we got</button><p class="hint" style="margin:6px 0 0">New slabs go into this week as Trade-ins'+(owner!=="Shared"?" owned by "+esc(owner):"")+'. Their value counts when they sell.</p></div>'+
+    '<div class="formbox">'+field("Trade name",'<input name="label" maxlength="60" autocomplete="off" placeholder="e.g. Kevin | 2 for Lugia" value="'+esc(lot?lot.label:"")+'">')+field("Date",'<input type="date" name="date" value="'+esc(date0)+'">')+field("Note",'<input name="note" value="'+esc(lot?lot.note:"")+'" placeholder="Anything to remember">')+photoHTML("Photos of the trade")+"</div>"+
+    '<div class="actions stick"><button class="btn" type="submit">'+(lot?"Save trade":"Record trade")+'</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button>'+(lot?'<button class="btn danger" type="button" id="trundo">Undo trade</button>':"")+"</div></form></div>");
+  const f=$("#tf",el);wireSeg(el);
+  const ph=photoWidget(el,"lots",lot?lot.id:null);
+  let nNew=0;
+  const newRows=()=>[...el.querySelectorAll(".trnew")].map(r=>({cert:r.querySelector("[name=gc]").value.trim(),desc:r.querySelector("[name=gd]").value.trim(),mv:r.querySelector("[name=gm]").value})).filter(r=>r.cert||r.desc||r.mv!=="");
+  const tv=c=>{const x=f["tv_"+c.id].value;return x===""?0:+x||0};
+  const paint=()=>{
+    const m=f.cmode.value,a=+f.cash.value||0,val=round2(sum(out,tv)),gm=round2(sum(got,c=>+c.mv||0)+sum(newRows(),r=>+r.mv||0));
+    $("#cashf",el).hidden=m==="none";$("#paidf",el).hidden=m!=="out";
+    $("#gotn",el).textContent=got.length+newRows().length;
+    $("#trnet",el).innerHTML="<div><span>We gave</span><b>"+money(val)+"</b></div><div><span>We got</span><b>"+money(gm)+"</b></div><div><span>Cash</span><b>"+(m==="none"||!a?"None":(m==="in"?"+":"-")+money(a))+"</b></div>";
+  };
+  const addRow=()=>{
+    const d=document.createElement("div");d.className="trnew";
+    d.innerHTML='<input name="gc" inputmode="numeric" autocomplete="off" placeholder="PSA cert #"><input name="gm" type="number" step="0.01" inputmode="decimal" placeholder="Market value $"><input class="wide" name="gd" autocomplete="off" placeholder="Card name"><button type="button" class="trx" aria-label="Remove">'+ic("plus",16).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button>";
+    $("#gotnew",el).appendChild(d);d.querySelector(".trx").addEventListener("click",()=>{d.remove();paint()});d.querySelector("[name=gc]").focus();nNew++;paint();
+  };
+  $("#gotadd",el).addEventListener("click",addRow);
+  if(!lot)addRow();
+  f.addEventListener("input",paint);f.addEventListener("click",e=>{if(e.target.closest(".seg"))setTimeout(paint,0)});paint();
+  f.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const m=f.cmode.value,amt=round2(+f.cash.value||0),cash=m==="in"?amt:m==="out"?-amt:0;
+    if(m!=="none"&&!(amt>0)){toast("Enter the cash amount, or pick No cash");f.cash.focus();return}
+    const rows=newRows();
+    if(rows.some(r=>!r.cert&&!r.desc)){toast("Each slab we got needs a cert or a name");return}
+    const certs=rows.map(r=>r.cert).filter(Boolean),dupe=certs.find(x=>[state.week,...state.history].some(z=>z.cards.some(c=>c.cert===x)));
+    if(dupe&&!confirm("Cert "+dupe+" is already in the app. Add it again anyway?"))return;
+    busy(f,true);
+    const date=f.date.value||todayISO(),label=f.label.value.trim(),note=f.note.value.trim(),who=f.paidby.value;
+    const id=lot?lot.id:uuid(),name=label||"Trade of "+out.length;
+    // cash we added is spending by whoever paid
+    let spendId=lot?lot.spendId:null;
+    if(m==="out"){
+      const srow={partner:who,amount:amt,entry_date:date,note:"Trade: cash we added | "+name};
+      if(spendId){if(!await api(sb.from("spend").update(srow).eq("id",spendId))){busy(f,false);return}}
+      else{spendId=uuid();if(!await api(sb.from("spend").insert(Object.assign({id:spendId,week_id:lw.id,kind:"buy"},srow)))){busy(f,false);return}}
+    }
+    const lrow={label,note,kind:"trade",cash,paid_by:m==="out"?who:null,spend_id:m==="out"?spendId:null};
+    if(!await api(lot?sb.from("lots").update(lrow).eq("id",id):sb.from("lots").insert(Object.assign({id,week_id:lw.id},lrow)))){busy(f,false);return}
+    if(m!=="out"&&spendId)await api(sb.from("spend").delete().eq("id",spendId));
+    // our slabs: trade values, plus their share of any cash they added (split by value, last one takes the rounding)
+    const vals=out.map(tv),tot=sum(vals,x=>x);let left=m==="in"?amt:0,ok=true;
+    for(let i=0;i<out.length;i++){
+      const c=out[i],share=m!=="in"?0:i===out.length-1?round2(left):round2(amt*(tot>0?vals[i]/tot:1/out.length));left=round2(left-share);
+      const pt={sold:true,sale_type:"traded",sold_price:f["tv_"+c.id].value===""?null:vals[i],trade_cash:m==="in"?share:null,sold_date:date,lot_id:id};
+      if(!await api(sb.from("cards").update(pt).eq("id",c.id)))ok=false;
+    }
+    // slabs we got come in as trade-ins linked to the first slab we gave
+    for(const r of rows){
+      const row=Object.assign(newCardRow({date,cert:r.cert,desc:r.desc,owner,mv:r.mv===""?"":+r.mv,notes:"Received in trade: "+name},lw.id),{id:uuid(),from_card_id:out[0].id});
+      if(!await api(sb.from("cards").insert(row)))ok=false;
+    }
+    // slabs pulled from another lot: drop lots that are now empty
+    const old=[...new Set(out.map(c=>c.lot).filter(x=>x&&x!==id))].filter(x=>lw.cards.filter(c=>c.lot===x).every(c=>out.includes(c)));
+    if(old.length&&await api(sb.from("lots").delete().in("id",old)))removeFiles(photoPaths(old));
+    queueLotPhotos(id,ph);
+    ui.sel=null;closeModal();await refreshRender();
+    toast(ok?(lot?"Trade saved":"Trade recorded | gave "+out.length+", got "+(got.length+rows.length)+(cash?" | "+cashTxt(cash):"")):"Some of the trade could not be saved");
+  });
+  const ub=$("#trundo",el);
+  if(ub)ub.addEventListener("click",async()=>{
+    const keep=got.filter(c=>c.sold),del=got.filter(c=>!c.sold);
+    if(!confirm("Undo this trade?\n\n"+plural(out.length,"slab")+" we gave go back in stock."+(del.length?"\n"+plural(del.length,"slab")+" we got will be deleted.":"")+(keep.length?"\n"+plural(keep.length,"slab")+" we got already sold, so they stay.":"")+(lot.spendId?"\nThe cash we added comes off spending.":"")))return;
+    el.querySelectorAll("button").forEach(b=>b.disabled=true);
+    await api(sb.from("cards").update({sold:false,sale_type:null,sold_price:null,sold_date:null,trade_cash:null,lot_id:null}).in("id",out.map(c=>c.id)));
+    if(del.length)await api(sb.from("cards").delete().in("id",del.map(c=>c.id)));
+    if(lot.spendId)await api(sb.from("spend").delete().eq("id",lot.spendId));
+    const paths=photoPaths([lot.id]);if(await api(sb.from("lots").delete().eq("id",lot.id)))removeFiles(paths);
+    closeModal();await refreshRender();toast("Trade undone");
   });
 }
 // lot photos wait in the photo queue, so they upload after the lot itself even with no signal
@@ -2147,7 +2273,7 @@ function cardModal(id,carry){
   const fromC=d.fromCardId?w.cards.find(x=>x.id===d.fromCardId):null;
   const pctMk=(d.sold&&+d.mv>0&&d.soldPrice!==""&&d.soldPrice!=null)?round2(+d.soldPrice/+d.mv*100):"";
   const splitHTML='<p class="hint">Payouts are not added automatically. Add them on the Money tab when you actually get paid.</p>';
-  const recvHTML=dsp==="traded"&&c?'<p class="hint">'+(recv.length?"Received in this trade: "+recv.map(x=>esc(x.desc||("cert "+x.cert))).join(", "):"No received cards added yet.")+'</p><button type="button" class="btn sec sm" id="addrecv">Add received card</button>':'<p class="hint" id="recvhint">'+(c?"":"Save this card first, then add the cards you received.")+'</p><button type="button" class="btn sec sm" id="addrecv" style="display:'+(c?"inline-block":"none")+'">Add received card</button>';
+  const recvHTML=dsp==="traded"&&c?'<p class="hint">'+(recv.length?"Received in this trade: "+recv.map(x=>esc(x.desc||("cert "+x.cert))).join(", "):"No received cards added yet.")+'</p><button type="button" class="btn sec sm" id="addrecv">Add received card</button>'+(state.hasTrades&&c&&!(c.lot&&(lotById(w,c.lot)||{}).kind==="trade")?' <button type="button" class="btn sec sm" id="totrade">'+ic("swap",15)+"Open as a full trade</button>":""):'<p class="hint" id="recvhint">'+(c?"":"Save this card first, then add the cards you received.")+'</p><button type="button" class="btn sec sm" id="addrecv" style="display:'+(c?"inline-block":"none")+'">Add received card</button>';
   const sel=v=>dsp===v?" selected":"";
   const fc=c&&attachList(c.id)[0];
   const el=modal('<div class="ehead"><div class="thumbsm '+(fc?"":ownerCls(d.owner))+'" style="width:48px;height:48px">'+(fc?'<img data-path="'+esc(fc.path)+'" alt="">':ic("cards",22))+'</div><div style="min-width:0"><h2>'+(c?"Edit card":w===state.week?"Add card":"Add card to "+esc(weekRange(w)))+'</h2><div class="hint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(c?esc(c.desc||"Cert "+(c.cert||"n/a")):"Scan or type the cert to start")+"</div>"+(c?'<div class="pills" style="margin-top:4px"><span class="badge '+ownerCls(c.owner)+'">'+esc(c.owner)+"</span>"+(c.sold?(c.saleType==="traded"?'<span class="badge trade">Traded</span>':'<span class="badge sold">Sold</span>'):c.repack?'<span class="badge rp-'+c.repack+'">'+rpLabel(c)+"</span>":'<span class="badge ok">In stock</span>')+(c.lot&&lotById(w,c.lot)?'<button type="button" class="badge lotb" style="cursor:pointer" data-act="lot-open" data-id="'+c.lot+'">'+esc(lotName(w,c.lot))+" | open lot</button>":"")+"</div>":"")+"</div></div>"+(fromC?'<p class="hint">Received in a trade for '+esc(cardLabel(fromC))+"</p>":"")+'<form id="cf">'+
@@ -2259,6 +2385,7 @@ function cardModal(id,carry){
     spv();
   });
   spv();
+  const tb=$("#totrade",el);if(tb)tb.addEventListener("click",()=>{closeModal();tradeModal({outIds:[c.id]})});
   const rb=$("#addrecv",el);
   if(rb)rb.addEventListener("click",()=>{if(!c)return;closeModal();cardModal(null,{owner:c.owner,fromCardId:id,notes:"Received in trade for "+cardLabel(c)})});
   const commit=async()=>{
@@ -2355,7 +2482,7 @@ function entryModal(kind,id,weekId){
 }
 function selBar(){
   const all=VW().cards.filter(c=>ui.sel.has(c.id)),cs=all.filter(c=>!c.sold);
-  return '<div class="selbar"><div><b>'+all.length+' selected</b><div class="sub">'+money(sum(cs,c=>c.mv))+' market</div></div><div class="selbtns"><button class="btn sm" data-act="sel-edit"'+(all.length?"":" disabled")+'>'+ic("edit",16)+'Edit</button><button class="btn sec sm" data-act="sel-del" aria-label="Delete selected"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("trash",18)+'</button><button class="btn sec sm" data-act="sel-cancel" aria-label="Done selecting" style="padding:6px 9px">'+ic("plus",18).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button></div></div>";
+  return '<div class="selbar"><div><b>'+all.length+' selected</b><div class="sub">'+money(sum(cs,c=>c.mv))+' market</div></div><div class="selbtns"><button class="btn sm" data-act="sel-edit"'+(all.length?"":" disabled")+'>'+ic("edit",16)+'Edit</button>'+(state.hasTrades?'<button class="btn sec sm" data-act="sel-trade"'+(all.length?"":" disabled")+'>'+ic("swap",16)+"Trade</button>":"")+'<button class="btn sec sm" data-act="sel-del" aria-label="Delete selected"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("trash",18)+'</button><button class="btn sec sm" data-act="sel-cancel" aria-label="Done selecting" style="padding:6px 9px">'+ic("plus",18).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button></div></div>";
 }
 // edit many cards at once: sold or not, sale %, repacker status, consignor %, owner. Blank means leave as is.
 function bulkEditModal(opt){
@@ -2364,7 +2491,7 @@ function bulkEditModal(opt){
   const reps=state.settings.repackers,totMv=sum(cards,c=>c.mv);
   // a sale of 2+ slabs can be kept together as one lot; if they already share one, it is reused
   const canLot=state.hasLots&&cards.length>1,oldLots=[...new Set(cards.map(c=>c.lot).filter(Boolean))];
-  const curLot=oldLots.length===1&&cards.every(c=>c.lot===oldLots[0])?lotById(VW(),oldLots[0]):null;
+  const curLot0=oldLots.length===1&&cards.every(c=>c.lot===oldLots[0])?lotById(VW(),oldLots[0]):null,curLot=curLot0&&curLot0.kind!=="trade"?curLot0:null;
   const lotOn0=!!(curLot||(opt&&opt.sold));
   const seg=(name,opts)=>'<div class="seg'+(opts.length>3?" wrap":"")+'" data-for="'+name+'">'+opts.map(o=>'<button type="button" data-v="'+esc(o[0])+'" data-h="'+esc(o[2]||"")+'">'+esc(o[1])+"</button>").join("")+'</div><div class="seghint"></div><select name="'+name+'" class="hidesel">'+opts.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+"</option>").join("")+"</select>";
   const el=modal("<h2>Edit "+plural(cards.length,"card")+'</h2><p class="hint">Market value of these cards: <b>'+money(totMv)+"</b>. Anything left on No change stays as it is.</p><form id=\"bef\">"+
@@ -2947,6 +3074,7 @@ const actions={
   tab(id){ui.tab=id;ui.hist=null;ui.sel=null;ui.top=true;render()},
   "sel-mode"(){ui.sel=new Set();render()},
   "sel-edit"(){bulkEditModal()},
+  "sel-trade"(){const ids=[...(ui.sel||[])];if(ids.length)tradeModal({outIds:ids})},
   "sel-cancel"(){ui.sel=null;render()},
   "money-f"(id,b){ui.mf=ui.mf||{};ui.mf[b.dataset.kind]=id||"";render()},
   "toggle-sel"(id,row){const c=VW().cards.find(x=>x.id===id);if(!c||!ui.sel)return;if(ui.sel.has(id))ui.sel.delete(id);else ui.sel.add(id);
