@@ -825,7 +825,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=54;
+const APP_VERSION=55;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1208,7 +1208,7 @@ function render(){
 function cardRowHTML(c,edit,view,inLot){
   const need=!c.desc||!(+c.mv),n=attachN(c.id),oc=ownerCls(c.owner),dn=daysIn(c);
   let right,sub2;
-  if(c.sold&&c.saleType==="traded"){right=money(+c.soldPrice||0);sub2=+c.tradeCash?money(+c.tradeCash)+" cash":"trade value"}
+  if(c.sold&&c.saleType==="traded"){if(+c.tradeCash){right=money(+c.tradeCash);sub2=+c.soldPrice?"cash | trade "+money(+c.soldPrice):"trade cash"}else{right=money(+c.soldPrice||0);sub2="trade value, no cash"}}
   else if(c.sold){right=money(+c.soldPrice||0);sub2=(+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null)?round2(+c.soldPrice/+c.mv*100)+"% of market":"sale price"}
   else if(c.repack==="accepted"){right=money(payoutOf(c));sub2=(c.repacker||"Repacker")+" pays"}
   else{right=money(+c.mv||0);sub2=(+c.pct||0)+"% = "+money(payoutOf(c))}
@@ -1258,7 +1258,7 @@ const lotById=(w,id)=>lotsOfW(w).find(l=>l.id===id);
 const weekOfLot=id=>[state.week,...state.history].find(x=>lotsOfW(x).some(l=>l.id===id));
 function lotInfo(w,lot){
   const cards=w.cards.filter(c=>c.lot===lot.id),sold=cards.filter(c=>c.sold);
-  const total=round2(sum(sold,c=>+c.soldPrice||0)),mv=round2(sum(cards,c=>+c.mv||0));
+  const total=round2(sum(sold,cashIn)),mv=round2(sum(cards,c=>+c.mv||0));
   const dates=sold.map(c=>c.soldDate).filter(Boolean).sort();
   return{cards,total,mv,pct:mv>0?round2(total/mv*100):null,date:dates[dates.length-1]||"",name:lot.label||"Lot of "+cards.length};
 }
@@ -1325,10 +1325,11 @@ function filterHeroTop(cs,t){
 // header when the Sold filter is on: sales, cost and profit for the sold slabs
 function soldHero(cs){
   const sold=cs.filter(c=>c.sold),lc=lotCostsOf(VW()),val=c=>+c.soldPrice||0;
-  const withCost=sold.filter(c=>lc.has(c.id)),sales=round2(sum(sold,val)),cash=round2(sum(sold,cashIn));
-  const cost=round2(sum(withCost,c=>lc.get(c.id))),profit=round2(sum(withCost,val)-cost);
+  const withCost=sold.filter(c=>lc.has(c.id)),sales=round2(sum(sold,cashIn)),cash=sales;
+  const tr=sold.filter(c=>c.saleType==="traded"),trCash=round2(sum(tr,cashIn));
+  const cost=round2(sum(withCost,c=>lc.get(c.id))),profit=round2(sum(withCost,cashIn)-cost);
   const so=sold.filter(c=>c.saleType!=="traded"&&+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null),smv=sum(so,c=>c.mv),avg=smv>0?sum(so,val)/smv*100:null;
-  const top='<span>Total sales</span><b class="big">'+money(sales)+"</b>",nLots=lotsOfW(VW()).filter(l=>sold.some(c=>c.lot===l.id)).length;
+  const top='<span>Money received</span><b class="big">'+money(sales)+"</b>"+(tr.length?'<div class="hint" style="margin-top:2px">Includes '+money(trCash)+" cash from "+plural(tr.length,"trade")+"</div>":""),nLots=lotsOfW(VW()).filter(l=>sold.some(c=>c.lot===l.id)).length;
   return '<div class="hero compact">'+top+'<div class="hstats h4"><div><span>Sold</span><b>'+sold.length+'</b></div><div><span>Avg % mkt</span><b>'+(avg==null?"n/a":avg.toFixed(1)+"%")+"</b></div>"+(nLots?"<div><span>Lots</span><b>"+nLots+"</b></div>":"")+"</div></div>";
 }
 function earlierSection(){
