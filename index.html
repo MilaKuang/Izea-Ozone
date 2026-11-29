@@ -855,7 +855,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=62;
+const APP_VERSION=63;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1322,7 +1322,7 @@ function parseCollectr(text){
   }).filter(Boolean);
 }
 // buy a lot of singles (or add more singles to a buy): the buy is spend, each single its own card
-function singlesModal(buyId){
+function singlesModal(buyId,init){
   const P=state.settings.partners,w=(buyId&&[state.week,...state.history].find(x=>x.spend.some(y=>y.id===buyId)))||VW(),b=buyId?w.spend.find(x=>x.id===buyId):null;
   if(buyId&&!b){toast("That buy was changed or removed");return}
   const bi=b?buyInfo(w,b):null,owners=["Shared",...P];
@@ -1330,7 +1330,7 @@ function singlesModal(buyId){
     '<form id="sgf">'+(b?"":'<div class="formbox">'+field("Lot name",'<input name="name" maxlength="60" autocomplete="off" placeholder="e.g. Binder from Kevin">')+'<div class="two"><div>'+field("Paid ($)",'<input name="paid" type="number" step="0.01" min="0" inputmode="decimal" required>')+"</div><div>"+field("Date",'<input type="date" name="date" value="'+todayISO()+'">')+"</div></div>"+
       field("Who paid",'<div class="seg" data-for="who">'+P.map(p=>'<button type="button" data-v="'+esc(p)+'" data-h="">'+esc(p)+"</button>").join("")+'</div><select name="who" class="hidesel">'+P.map(p=>"<option>"+esc(p)+"</option>").join("")+"</select>")+"</div>")+
     '<div class="formbox"><div class="two"><div>'+field("Owner",'<select name="owner">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input name="pct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div></div>'+
-    '<div class="trsec"><h3><span>Cards in the lot</span><span id="sgsum"></span></h3><div id="sgrows"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sec sm" id="sgadd">'+ic("plus",15)+'Add a card</button><button type="button" class="btn sec sm" id="sgcsv">'+ic("upload",15)+'From Collectr CSV</button></div><input type="file" id="sgfile" accept=".csv,text/csv,text/plain" hidden><p class="hint" id="sgcsvh" hidden></p><p class="hint" style="margin:6px 0 0">Pick Single or Slab on each row. Qty adds that many of the same card; market value is for one.</p></div>'+
+    '<div class="trsec"><h3><span>Cards in the lot</span><span id="sgsum"></span></h3><div id="sgrows"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sec sm" id="sgadd">'+ic("plus",15)+'Add a card</button><button type="button" class="btn sec sm" id="sgscan">'+ic("scan",15)+'Scan slabs</button><button type="button" class="btn sec sm" id="sgcsv">'+ic("upload",15)+'From Collectr CSV</button></div><input type="file" id="sgfile" accept=".csv,text/csv,text/plain" hidden><p class="hint" id="sgcsvh" hidden></p><p class="hint" style="margin:6px 0 0">Pick Single or Slab on each row. Qty adds that many of the same card; market value is for one.</p></div>'+
     '<div class="actions stick"><button class="btn" type="submit">'+(b?"Add cards":"Save lot")+'</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
   const f=$("#sgf",el);wireSeg(el);
   const rowsOf=()=>[...el.querySelectorAll(".sgrow")].map(r=>{const slab=r.querySelector("[name=st]").value==="slab",cert=normalizeCert(r.querySelector("[name=sx]").value.trim());return{slab,cert:slab?cert:"",desc:r.querySelector("[name=sd]").value.trim(),cond:r.querySelector("[name=sc]").value,mv:r.querySelector("[name=sm]").value,qty:slab&&cert?1:Math.max(1,Math.min(50,parseInt(r.querySelector("[name=sq]").value)||1))}}).filter(r=>r.desc||r.mv!==""||r.cert);
@@ -1339,8 +1339,17 @@ function singlesModal(buyId){
     d.innerHTML='<input class="wide" name="sd" autocomplete="off" placeholder="Card name" style="grid-column:1/-1;margin-right:26px"><select name="st" aria-label="Type"><option value="single">Single</option><option value="slab">Slab</option></select><select name="sc" aria-label="Condition">'+CONDS.map(c=>"<option>"+c+"</option>").join("")+'</select><input name="sx" inputmode="numeric" autocomplete="off" placeholder="Cert #" hidden><input name="sm" type="number" step="0.01" inputmode="decimal" placeholder="Mkt $"><input name="sq" type="number" min="1" max="50" inputmode="numeric" value="1" aria-label="Qty"><button type="button" class="trx" aria-label="Remove">'+ic("plus",16).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button>";
     const st=d.querySelector("[name=st]"),kind=()=>{const sl=st.value==="slab";d.querySelector("[name=sc]").hidden=sl;d.querySelector("[name=sx]").hidden=!sl};st.addEventListener("change",kind);
     $("#sgrows",el).appendChild(d);d.querySelector(".trx").addEventListener("click",()=>{d.remove();paint()});
-    if(v){d.querySelector("[name=sd]").value=v.desc;d.querySelector("[name=sc]").value=v.cond;d.querySelector("[name=sm]").value=v.mv;d.querySelector("[name=sq]").value=v.qty;if(v.graded)st.value="slab"}else d.querySelector("[name=sd]").focus();kind();paint()};
-  $("#sgadd",el).addEventListener("click",()=>addRow());addRow();
+    if(v){d.querySelector("[name=sd]").value=v.desc||"";d.querySelector("[name=sc]").value=v.cond||"NM";d.querySelector("[name=sm]").value=v.mv==null?"":v.mv;d.querySelector("[name=sq]").value=v.qty||1;if(v.graded||v.slab)st.value="slab";if(v.cert)d.querySelector("[name=sx]").value=v.cert}else d.querySelector("[name=sd]").focus();kind();paint()};
+  $("#sgadd",el).addEventListener("click",()=>addRow());
+  // coming back from scanning: restore what was typed, then the scanned slabs
+  if(init){["name","paid","date","owner","pct"].forEach(k=>{if(f[k]&&init[k]!=null)f[k].value=init[k]});if(f.who&&init.who){f.who.value=init.who;f.who.dispatchEvent(new Event("change"))}(init.rows||[]).forEach(v=>addRow(v))}
+  if(!el.querySelector(".sgrow"))addRow();
+  $("#sgscan",el).addEventListener("click",()=>{
+    const keep={rows:[...el.querySelectorAll(".sgrow")].map(r=>({slab:r.querySelector("[name=st]").value==="slab",cert:r.querySelector("[name=sx]").value.trim(),desc:r.querySelector("[name=sd]").value.trim(),cond:r.querySelector("[name=sc]").value,mv:r.querySelector("[name=sm]").value,qty:r.querySelector("[name=sq]").value})).filter(r=>r.desc||r.cert||r.mv!=="")};
+    ["name","paid","date","who","owner","pct"].forEach(k=>{if(f[k])keep[k]=f[k].value});
+    closeModal();
+    scanModal("collect",{onDone:list=>{const have=new Set(keep.rows.map(r=>r.cert).filter(Boolean));keep.rows=keep.rows.concat(list.filter(x=>!have.has(x.cert)).map(x=>({slab:true,cert:x.cert,desc:x.desc,mv:"",qty:1})));singlesModal(buyId,keep);if(list.length)toast("Added "+plural(list.length,"slab")+" to the lot. Add market values, then save.")}});
+  });
   const sgf=$("#sgfile",el);$("#sgcsv",el).addEventListener("click",()=>{sgf.value="";sgf.click()});
   sgf.addEventListener("change",async()=>{const file=sgf.files[0];if(!file)return;const list=parseCollectr(await file.text()),h=$("#sgcsvh",el);h.hidden=false;
     if(!list||!list.length){h.textContent="Could not find cards in that file. Export your Collectr portfolio as CSV and pick that file.";return}
@@ -1867,18 +1876,18 @@ async function readBarcodeLegacy(file){
 }
 function newCardRow(o,weekId){return Object.assign({week_id:weekId||state.week.id},cardRow(Object.assign({date:todayISO(),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,soldPrice:"",soldDate:"",notes:""},o)))}
 // mode "sell": scanning picks cards that are already in the week, then opens Edit many to mark them sold
-function scanModal(mode){
-  const find=mode==="find",sell=mode==="sell"||find,picked=[],tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
+function scanModal(mode,opt){
+  const collect=mode==="collect",find=mode==="find",sell=mode==="sell"||find,picked=[],tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
   const session=[],pending=new Set();
   const owners=["Shared",...state.settings.partners];
   const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><span>'+(autoSnapOn()?"Hold the front label in the box":"Fit the front label in the box, then tap")+'</span></div>'+
     '<div class="fs-msg" id="scmsg" hidden><p>Camera is off. Allow camera access, or use Photo of label or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
     '<div class="fs-flash" id="scflash"></div>'+
-    '<div class="fs-top"><button class="fs-ib" data-act="close-modal" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><h2>'+(find?"Scan to find":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><button class="fs-chip" id="scopt" type="button"'+(sell?" hidden":"")+'></button></div>'+
+    '<div class="fs-top"><button class="fs-ib" '+(collect?'id="scx"':'data-act="close-modal"')+' type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><h2>'+(collect?"Scan slabs into the lot":find?"Scan to find":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><button class="fs-chip" id="scopt" type="button"'+(sell?" hidden":"")+'></button></div>'+
     '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Read the card name from the front label</label><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
     '<div class="fs-extra" id="sctype" hidden><div class="certrow"><input id="scin" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Type a cert number"><button class="btn" id="scadd" type="button">Add</button></div><p class="tiny">A Bluetooth or USB barcode scanner works without opening this.</p></div>'+
     '<input type="file" id="scph" accept="image/*" capture="environment" hidden>'+
-    '<div class="fs-panel"><div class="fs-head"><div class="fs-count"><b id="sccount">0</b><span id="scsub">scanned</span></div><button class="fs-snap" id="scvsnap" type="button" aria-label="Snap a photo and read it">'+ic("camera",24)+'</button><div style="text-align:right">'+(sell?'<button class="btn" id="scsell" type="button" disabled>Sell</button>':'<button class="btn" data-act="close-modal" type="button">Done</button>')+'</div></div>'+
+    '<div class="fs-panel"><div class="fs-head"><div class="fs-count"><b id="sccount">0</b><span id="scsub">scanned</span></div><button class="fs-snap" id="scvsnap" type="button" aria-label="Snap a photo and read it">'+ic("camera",24)+'</button><div style="text-align:right">'+(sell?'<button class="btn" id="scsell" type="button" disabled>Sell</button>':collect?'<button class="btn" id="scdone" type="button">Done</button>':'<button class="btn" data-act="close-modal" type="button">Done</button>')+'</div></div>'+
     '<div class="fs-tools"><button class="chip" id="scphb" type="button">Photo of label</button><button class="chip" id="sctypeb" type="button">Type a cert</button></div><div class="fs-list" id="sclist"></div></div>');
   el.classList.add("fullscan");el.parentNode.classList.add("fullscan");
   const vid=$("#scv",el),inp=$("#scin",el),own=$("#scown",el),pct=$("#scpct",el),psaBox=$("#scpsa",el),ocrBox=$("#scocr",el);
@@ -1900,7 +1909,7 @@ function scanModal(mode){
     const n=session.length,named=session.filter(x=>x.title).length;
     $("#sccount",el).textContent=String(n);
     $("#scsub",el).textContent=(n===1?"card":"cards")+" added";
-    $("#sclist",el).innerHTML=n?session.map(x=>'<div class="fs-row'+(x.fresh?" new":"")+'"><div class="main"><div class="desc">'+esc(x.title||"Cert "+x.cert)+'</div><div class="sub">'+(x.title?"Cert "+esc(x.cert)+" | ":"")+esc(x.owner)+'</div></div><span class="badge '+(x.st==="queued"?"rp-pending":x.st==="err"?"ok":x.st==="busy"?"ok":"sold")+'">'+(x.st==="queued"?"Saved offline":x.st==="busy"?"Looking up":x.st==="err"?"Saved, no PSA":x.st==="ok"?"PSA added":x.title?"Name read":"Saved")+'</span><button class="fs-del" type="button" data-del="'+esc(x.cert)+'" aria-label="Remove '+esc(x.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="hint" style="margin:8px 2px 2px">Hold the front label in the box. It snaps by itself once the label is still, or tap anywhere. The cert and card name are saved right away.</p>';
+    $("#sclist",el).innerHTML=n?session.map(x=>'<div class="fs-row'+(x.fresh?" new":"")+'"><div class="main"><div class="desc">'+esc(x.title||"Cert "+x.cert)+'</div><div class="sub">'+(x.title?"Cert "+esc(x.cert)+" | ":"")+esc(x.owner)+'</div></div><span class="badge '+(x.st==="queued"?"rp-pending":x.st==="err"?"ok":x.st==="busy"?"ok":"sold")+'">'+(x.st==="collect"?"In lot":x.st==="queued"?"Saved offline":x.st==="busy"?"Looking up":x.st==="err"?"Saved, no PSA":x.st==="ok"?"PSA added":x.title?"Name read":"Saved")+'</span><button class="fs-del" type="button" data-del="'+esc(x.cert)+'" aria-label="Remove '+esc(x.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="hint" style="margin:8px 2px 2px">Hold the front label in the box. It snaps by itself once the label is still, or tap anywhere. The cert and card name are saved right away.</p>';
     session.forEach(x=>{x.fresh=false});
   };
   let chain=Promise.resolve();
@@ -1930,6 +1939,13 @@ function scanModal(mode){
       if(c.sold){beep(false);flash("Already sold: "+(c.desc||cert),"warn");return}
       picked.unshift(c);beep(true);hit();flash("Picked: "+(c.desc||cert),"ok");paint();return;
     }
+    if(collect){
+      const it=session.find(x=>x.cert===cert);
+      if(it){if(desc&&!it.title){it.title=desc;paint();flash("Name added to "+cert,"ok")}else if(!desc)flash("Already scanned "+cert);return}
+      const ex=tw.cards.find(c=>c.cert===cert);
+      if(ex){beep(false);flash("Already in "+twName+": "+(ex.desc||cert)+". Link it from Edit many.","warn");return}
+      session.unshift({cert,title:desc||"",owner:"Lot",st:"collect",fresh:true});beep(true);hit();flash(desc||!naming?"Added "+cert+" to the lot":"Added "+cert+". Hold still to read the name...","ok");paint();return;
+    }
     const inSess=session.find(x=>x.cert===cert);
     if(inSess){if(desc&&!inSess.title&&inSess.queued){qUpdate(cert,{desc});inSess.title=desc;paint();flash("Name added to "+cert,"ok");return}if(desc&&!inSess.title&&inSess.id){if(await api(sb.from("cards").update({description:desc}).eq("id",inSess.id))){inSess.title=desc;paint();flash("Name added to "+cert,"ok");return}}flash("Already scanned "+cert);return}
     const ex=tw.cards.find(c=>c.cert===cert);
@@ -1950,6 +1966,7 @@ function scanModal(mode){
     if(psaBox.checked&&item.id)enrich(item);
   };
   const remove=async cert=>{
+    if(collect){const i=session.findIndex(x=>x.cert===cert);if(i>=0){session.splice(i,1);paint();flash("Removed "+cert)}return}
     if(sell){const i=picked.findIndex(c=>c.cert===cert);if(i>=0){picked.splice(i,1);paint();flash("Removed "+cert)}return}
     const item=session.find(x=>x.cert===cert);if(!item)return;
     if(item.queued&&!item.id){qRemove(cert);session.splice(session.indexOf(item),1);paint();flash("Removed "+cert);return}
@@ -2110,6 +2127,7 @@ function scanModal(mode){
   // camera starts right away
   const cam=async()=>{$("#scmsg",el).hidden=true;const ok=await startCamera(vid,null,true);if(!ok&&el.isConnected)$("#scmsg",el).hidden=false};
   $("#scretry",el).addEventListener("click",cam);
+  if(collect){const done=()=>{const list=session.slice().reverse().map(x=>({cert:x.cert,desc:x.title||""}));closeModal();opt&&opt.onDone&&opt.onDone(list)};$("#scdone",el).addEventListener("click",done);$("#scx",el).addEventListener("click",done)}
   optLabel();paint();cam();barLoop();ocrLoop();
 }
 
