@@ -258,6 +258,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .fs-guide{position:absolute;left:13%;right:13%;top:18%;height:27%;border:3px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.32);transition:border-color .15s,transform .15s;pointer-events:none}
 .fs-guide.hit{border-color:#22c55e;transform:scale(1.03)}
 .fs-guide.steady{border-color:#facc15}
+.fs-guide.glare{border-color:#fb923c}
+.fs-guide.glare span{color:#fed7aa}
 .fs-guide span{position:absolute;left:0;right:0;bottom:-34px;text-align:center;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .fs-tap{position:absolute;inset:0;z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .camtap{position:absolute;inset:0;z-index:1;cursor:pointer}
@@ -845,7 +847,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=56;
+const APP_VERSION=57;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1664,7 +1666,7 @@ async function startCamera(video,onCode,quiet){
   stopCamera();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(!quiet)toast("Camera needs the app opened over https");return false}
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:3840},height:{ideal:2160}},audio:false})}
   catch(e){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false})}catch(e2){if(!quiet)toast("Could not start the camera. Allow camera access in Settings and try again.");return false}}
   video.setAttribute("playsinline","");video.muted=true;video.srcObject=stream;
   try{await video.play()}catch(e){}
@@ -1709,8 +1711,44 @@ async function snapAndRead(video,wrap,guide){
   if(shot){const un=freezeOn(video,shot);try{c=await readShot(shot)}finally{setTimeout(un,c?350:0)}}
   wrap.classList.remove("busy");return c;
 }
-// read a PSA barcode or QR code from a still photo (the phone camera focuses much better than live video)
+// ---------- barcode reader: zxing-cpp in a background worker, with glare handling (scan-core.js) ----------
+// The old reader (zxing.min.js) is only used if the worker or WebAssembly cannot start.
+let scanW=null,scanSeq=0,scanDead=false,scanErrs=0;const scanCb=new Map();
+function scanWorker(){
+  if(scanW||scanDead)return scanW;
+  try{
+    scanW=new Worker("scan-worker.js");
+    scanW.onmessage=e=>{const cb=scanCb.get(e.data.id);if(cb){scanCb.delete(e.data.id);cb(e.data)}};
+    scanW.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();scanDead=true;scanW=null;scanCb.forEach(cb=>cb({err:"worker"}));scanCb.clear()};
+  }catch(e){scanDead=true;scanW=null}
+  return scanW;
+}
+function workerRead(id,level,ms){
+  const w=scanWorker();if(!w)return Promise.resolve(null);
+  return new Promise(res=>{
+    const n=++scanSeq,t=setTimeout(()=>{scanCb.delete(n);res(null)},ms||6000);
+    scanCb.set(n,d=>{clearTimeout(t);if(d.err){if(++scanErrs>=3)scanDead=true;res(null);return}scanErrs=0;res(d.r)});
+    try{w.postMessage({id:n,w:id.width,h:id.height,buf:id.data.buffer,level},[id.data.buffer])}catch(e){clearTimeout(t);scanCb.delete(n);res(null)}
+  });
+}
+const pixelsOf=cv=>cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height);
+function scaledCanvas(src,sx,sy,sw,sh,max){const k=Math.min(1,max/Math.max(sw,sh)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(sw*k));cv.height=Math.max(1,Math.round(sh*k));cv.getContext("2d").drawImage(src,sx,sy,sw,sh,0,0,cv.width,cv.height);return cv}
+// read the cert from a picture with the new reader; whole picture first, then overlapping close-ups for a small label
 async function readBarcodeFromImage(file){
+  if(!scanDead){
+    let bmp;try{bmp=window.createImageBitmap?await createImageBitmap(file):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}catch(e){bmp=null}
+    if(bmp){
+      const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;
+      let r=await workerRead(pixelsOf(scaledCanvas(bmp,0,0,W,H,2400)),"full",15000);if(r&&r.cert)return r.cert;
+      if(Math.max(W,H)>2400&&!scanDead){const tw=W*0.6,th=H*0.6;
+        for(const [x,y] of [[0,0],[W-tw,0],[0,H-th],[W-tw,H-th],[(W-tw)/2,(H-th)/2]]){r=await workerRead(pixelsOf(scaledCanvas(bmp,x,y,tw,th,2000)),"full",15000);if(r&&r.cert)return r.cert}}
+      if(!scanDead)return null;
+    }
+  }
+  return readBarcodeLegacy(file);
+}
+// the old reader, kept for phones where the new one cannot run
+async function readBarcodeLegacy(file){
   let bmp;
   try{bmp=window.createImageBitmap?await createImageBitmap(file):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}catch(e){return null}
   const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;
@@ -1748,7 +1786,7 @@ function scanModal(mode){
     '<div class="fs-msg" id="scmsg" hidden><p>Camera is off. Allow camera access, or use Photo of label or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
     '<div class="fs-flash" id="scflash"></div>'+
     '<div class="fs-top"><button class="fs-ib" data-act="close-modal" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><h2>'+(sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><button class="fs-chip" id="scopt" type="button"'+(sell?" hidden":"")+'></button></div>'+
-    '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Snap by itself when the label is held still</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Read the card name from the front label</label><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
+    '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Read the card name from the front label</label><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
     '<div class="fs-extra" id="sctype" hidden><div class="certrow"><input id="scin" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Type a cert number"><button class="btn" id="scadd" type="button">Add</button></div><p class="tiny">A Bluetooth or USB barcode scanner works without opening this.</p></div>'+
     '<input type="file" id="scph" accept="image/*" capture="environment" hidden>'+
     '<div class="fs-panel"><div class="fs-head"><div class="fs-count"><b id="sccount">0</b><span id="scsub">scanned</span></div><button class="fs-snap" id="scvsnap" type="button" aria-label="Snap a photo and read it">'+ic("camera",24)+'</button><div style="text-align:right">'+(sell?'<button class="btn" id="scsell" type="button" disabled>Sell</button>':'<button class="btn" data-act="close-modal" type="button">Done</button>')+'</div></div>'+
@@ -1787,7 +1825,7 @@ function scanModal(mode){
   const keepBox=$("#sckeep",el);
   keepBox.addEventListener("change",e=>{try{localStorage.setItem("repack-keepphoto",e.target.checked?"1":"0")}catch(x){}});
   const keep=(id,photo)=>{if(id&&photo&&keepBox.checked&&!attachN(id))keepPhoto(id,photo)};
-  const add=async(raw,desc,photo)=>{
+  const add=async(raw,desc,photo,naming)=>{
     const cert=normalizeCert(raw);if(!cert||pending.has(cert))return;
     if(sell){
       if(picked.some(c=>c.cert===cert)){flash("Already picked "+cert);return}
@@ -1812,7 +1850,7 @@ function scanModal(mode){
     keep(r.data&&r.data.id,photo);
     if(r.queued){const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:"queued",fresh:true};session.unshift(item);ui.dirty=true;beep(true);hit();flash("Saved offline: "+cert+". Uploads when you have signal.","warn");paint();return}
     const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:"saved",fresh:true};
-    session.unshift(item);ui.dirty=true;beep(true);hit();flash(desc||!ocrBox.checked?"Added "+cert:"Added "+cert+". No name read, scan the front label to add it.","ok");paint();
+    session.unshift(item);ui.dirty=true;beep(true);hit();flash(desc||!ocrBox.checked?"Added "+cert:naming?"Added "+cert+". Reading the name...":"Added "+cert+". No name read, scan the front label to add it.","ok");paint();
     if(psaBox.checked&&item.id)enrich(item);
   };
   const remove=async cert=>{
@@ -1846,55 +1884,122 @@ function scanModal(mode){
   };
   document.addEventListener("keydown",onKey,true);
   // photo of label and snap
-  const scph=$("#scph",el);
+  const scph=$("#scph",el),guide=$("#scguide",el);
   $("#scphb",el).addEventListener("click",()=>{scph.value="";scph.click()});
   const readName=async cvP=>{if(!ocrBox.checked)return null;try{const cv=await cvP;return cv?await ocrCanvas(cv):null}catch(e){flash("Card name reader could not load","warn");return null}};
-  scph.addEventListener("change",async()=>{const file=scph.files[0];if(!file)return;flash(ocrBox.checked?"Reading label...":"Reading photo...");el.classList.add("busy");
-    let c=await readBarcodeFromImage(file);const o=await readName(imageCanvas(file,2200));el.classList.remove("busy");
-    if(!c&&o&&o.cert)c=o.cert;if(c)add(c,o&&o.desc,file);else{beep(false);flash("No cert found in that photo","warn")}});
-  let snapping=false;
-  const snap=async auto=>{
-    if(snapping)return null;if(!vid.srcObject){flash("Camera is off. Use Photo of label.","warn");return null}
-    snapping=true;shutterFx(el);flash("Got it. Reading label...");
-    const shot=await stillShot(vid,$("#scguide",el));
-    if(!shot){snapping=false;flash("Camera is not ready yet. Tap again.","warn");return null}
-    const un=freezeOn(vid,shot);el.classList.add("busy");
-    let c=null,o=null;
-    try{
-      const ocrP=ocrBox.checked?readName(Promise.resolve(cropCanvas(shot.cv,shot.W,shot.H,shot.f,true))):Promise.resolve(null);
-      c=await readShot(shot);o=await ocrP;
-    }finally{el.classList.remove("busy");setTimeout(un,250)}
-    snapping=false;
-    if(!c&&o&&o.cert)c=o.cert;
-    if(c)add(c,o&&o.desc,shot.cv);else if(auto===true)flash("Could not read it. Hold steady, or tap.","warn");else{beep(false);flash("No cert found. Fit the label in the box and tap again.","warn")}
-    return c;
+  // A cert read only from the printed number (no barcode) counts once two reads agree, because glare can hide or change a digit.
+  // In Scan to sell, matching an unsold slab in the week is enough. A single read is offered to confirm.
+  const ocrOk=c=>/^\d{8,9}$/.test(c||"");
+  const sellMatch=c=>sell&&!!c&&VW().cards.some(x=>x.cert===c&&!x.sold);
+  const pickOcr=(a,b)=>{
+    if(ocrOk(a)&&a===b)return a;
+    for(const x of [b,a])if(sellMatch(x))return x;
+    const x=ocrOk(b)?b:ocrOk(a)?a:null;
+    return x&&confirm("Add cert "+x+"?\n\nIt was read from the printed number, not the barcode. Check it against the slab.")?x:null;
   };
-  $("#sctap",el).addEventListener("click",()=>snap(false));
-  $("#scvsnap",el).addEventListener("click",()=>snap(false));
-  // empty space in the bottom panel works as a shutter too, so a thumb anywhere snaps
-  $(".fs-panel",el).addEventListener("click",e=>{if(e.target.closest("button,input,select,label,a,.fs-list"))return;snap(false)});
-  // hands-free: when the label sits still in the box for about a second, snap by itself.
-  // After a good read it waits for the slab to move away before snapping again.
+  // live state: the slab in view, cert reads waiting for a second agreeing read, and the glare tip
+  const live={cert:"",seen:0,hit:0,acc:0,votes:new Map(),glareN:0,glare:0,tip:""};
   const autoBox=$("#scauto",el),gtxt=$("#scguide span",el);
-  autoBox.addEventListener("change",e=>{try{localStorage.setItem("repack-autosnap",e.target.checked?"1":"0")}catch(x){}optLabel();gtxt.textContent=e.target.checked?"Hold the front label in the box":"Fit the front label in the box, then tap"});
-  const st={prev:null,still:0,armed:true,tries:0,last:0};
-  const tick=async()=>{
-    if(!el.isConnected){clearInterval(autoT);return}
-    if(!autoBox.checked||snapping||!vid.srcObject||document.hidden||!$("#scopts",el).hidden||!$("#sctype",el).hidden){st.still=0;return}
-    const m=frameStats(vid,$("#scguide",el),st.prev);if(!m)return;st.prev=m.px;
-    if(m.motion>AUTO.moved){st.armed=true;st.tries=0}
-    st.still=(m.motion<AUTO.still&&m.spread>AUTO.content)?st.still+1:0;
-    const g=$("#scguide",el);g.classList.toggle("steady",st.armed&&st.still>0);
-    if(st.armed&&st.still>=AUTO.ticks&&st.tries<2&&Date.now()-st.last>2200){
-      st.tries++;st.last=Date.now();st.still=0;g.classList.remove("steady");
-      const c=await snap(true);if(c)st.armed=false;
+  const baseTip=()=>autoBox.checked?"Hold the front label in the box":"Fit the front label in the box, then tap";
+  const setTip=t=>{if(live.tip===t)return;live.tip=t;gtxt.textContent=t||baseTip();guide.classList.toggle("glare",!!t)};
+  autoBox.addEventListener("change",e=>{try{localStorage.setItem("repack-autosnap",e.target.checked?"1":"0")}catch(x){}optLabel();live.tip="x";setTip("")});
+  const fullFrame=()=>{const W=vid.videoWidth,H=vid.videoHeight;return W?scaledCanvas(vid,0,0,W,H,1920):null};
+  // read the name off the same label right after its cert, a few tries while it stays in the box
+  const nameSoon=async cert=>{
+    for(let k=0;k<25&&pending.has(cert);k++)await pause(200);
+    for(let i=0;i<3&&el.isConnected;i++){
+      if(live.cert!==cert)return;
+      // the name is small text: wait a moment for a frame without much glare
+      for(let k=0;k<8&&live.glare>0.015&&live.cert===cert;k++)await pause(200);
+      const cv=guideCanvas(vid,guide);if(!cv)return;
+      const o=await readName(Promise.resolve(cv));
+      if(!el.isConnected||live.cert!==cert)return;
+      if(o&&o.cert&&o.cert!==cert)return;
+      if(o&&o.desc){add(cert,o.desc);return}
+      await pause(450);
     }
+    if(el.isConnected&&live.cert===cert)flash("Added "+cert+". Could not read the name. Hold the label in the box again to add it.","warn");
   };
-  const autoT=setInterval(tick,AUTO.every);
+  const accept=(cert,desc,photo)=>{
+    const now=Date.now();
+    // a slab held in view keeps being read; it only counts again after it has been out of the box for a few seconds
+    if(cert===live.cert&&now-live.seen<3000){live.seen=now;live.hit=now;return false}
+    live.cert=cert;live.seen=now;live.hit=now;live.acc=now;live.votes.clear();setTip("");
+    const naming=!desc&&ocrBox.checked&&!sell;
+    add(cert,desc,photo,naming);if(naming)nameSoon(cert);
+    return true;
+  };
+  scph.addEventListener("change",async()=>{const file=scph.files[0];if(!file)return;flash(ocrBox.checked?"Reading label...":"Reading photo...");el.classList.add("busy");
+    let c=await readBarcodeFromImage(file),o=null;
+    if(ocrBox.checked){const cv=await imageCanvas(file,2200).catch(()=>null);if(cv){o=await readName(Promise.resolve(cv));if(!c){const d=await ocrDigits(cv).catch(()=>null);el.classList.remove("busy");c=pickOcr(o&&o.cert,d)}}}
+    el.classList.remove("busy");
+    if(c){live.cert="";accept(c,o&&o.desc,file)}else{beep(false);flash("No cert found in that photo","warn")}});
+  let snapping=false;
+  const idle=()=>!el.isConnected||snapping||!vid.srcObject||document.hidden||!$("#scopts",el).hidden||!$("#sctype",el).hidden;
+  const snap=async()=>{
+    if(snapping)return;if(!vid.srcObject){flash("Camera is off. Use Photo of label.","warn");return}
+    snapping=true;shutterFx(el);flash("Got it. Reading label...");
+    const shot=await stillShot(vid,guide);
+    if(!shot){snapping=false;flash("Camera is not ready yet. Tap again.","warn");return}
+    const un=freezeOn(vid,shot);el.classList.add("busy");
+    let c=null,o=null,d=null;
+    try{
+      const gcv=cropCanvas(shot.cv,shot.W,shot.H,shot.f,true);
+      const nameP=readName(Promise.resolve(gcv));
+      c=await readShot(shot);
+      if(!c&&ocrBox.checked){[o,d]=await Promise.all([nameP,ocrDigits(gcv).catch(()=>null)])}else o=await nameP;
+    }finally{el.classList.remove("busy");setTimeout(un,250)}
+    if(!c&&ocrBox.checked)c=pickOcr(o&&o.cert,d);
+    snapping=false;
+    if(c){live.cert="";accept(c,o&&o.desc,shot.cv)}else{beep(false);flash("No cert found. Fit the label in the box and tap again.","warn")}
+  };
+  $("#sctap",el).addEventListener("click",()=>snap());
+  $("#scvsnap",el).addEventListener("click",()=>snap());
+  // empty space in the bottom panel works as a shutter too, so a thumb anywhere snaps
+  $(".fs-panel",el).addEventListener("click",e=>{if(e.target.closest("button,input,select,label,a,.fs-list"))return;snap()});
+  // hands-free: every camera frame goes to the barcode reader in the background, and the first clear frame wins.
+  // Glare usually covers part of the label; as the slab moves a little, a clear frame comes through.
+  const lcv=document.createElement("canvas"),lctx=lcv.getContext("2d",{willReadFrequently:true});
+  const grab=max=>{const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f||vid.readyState<2)return null;
+    const sw=f.w*W,sh=f.h*H,k=Math.min(1,max/sw);lcv.width=Math.max(1,Math.round(sw*k));lcv.height=Math.max(1,Math.round(sh*k));
+    lctx.drawImage(vid,f.x*W,f.y*H,sw,sh,0,0,lcv.width,lcv.height);return lctx.getImageData(0,0,lcv.width,lcv.height)};
+  const barLoop=async()=>{
+    if(!el.isConnected)return;
+    if(idle()||!autoBox.checked){setTimeout(barLoop,250);return}
+    const id=grab(1400);if(!id){setTimeout(barLoop,200);return}
+    const r=await liveRead(id);
+    if(!el.isConnected)return;
+    if(r&&r.cert&&!idle()&&autoBox.checked)accept(r.cert,null,fullFrame());
+    else if(r){
+      // a lot of blown-out white in the box for a while: tell them to tilt the slab
+      live.glare=r.glare||0;live.glareN=live.glare>0.025?live.glareN+1:0;
+      const now=Date.now();
+      if(live.glareN>=5&&now-live.hit>1500&&now-live.acc>4000)setTip("Glare on the label | tilt it a little");else if(!live.glareN||now-live.acc<=4000)setTip("");
+    }
+    setTimeout(barLoop,scanDead?350:15);
+  };
+  // when the barcode will not read (glare across it), read the printed cert number instead, while the label is held steady
+  let prevPx=null;
+  const vote=c=>{
+    if(sellMatch(c)){accept(c,null,fullFrame());return}
+    const now=Date.now();for(const [k,t] of live.votes)if(now-t>6000)live.votes.delete(k);
+    if(live.votes.has(c)){live.votes.delete(c);accept(c,null,fullFrame())}else live.votes.set(c,now);
+  };
+  const ocrLoop=async()=>{
+    if(!el.isConnected)return;
+    const m=!idle()&&autoBox.checked&&ocrBox.checked&&Date.now()-live.hit>1500?frameStats(vid,guide,prevPx):null;if(m)prevPx=m.px;
+    if(!m||m.spread<AUTO.content||m.motion>AUTO.moved){setTimeout(ocrLoop,350);return}
+    const cv=guideCanvas(vid,guide);
+    const c=cv?await ocrDigits(cv).catch(()=>null):null;
+    if(!el.isConnected)return;
+    if(c&&!idle()&&Date.now()-live.hit>1500&&c!==live.cert)vote(c);
+    setTimeout(ocrLoop,150);
+  };
+  scanWorker();
   // camera starts right away
   const cam=async()=>{$("#scmsg",el).hidden=true;const ok=await startCamera(vid,null,true);if(!ok&&el.isConnected)$("#scmsg",el).hidden=false};
   $("#scretry",el).addEventListener("click",cam);
-  optLabel();paint();cam();
+  optLabel();paint();cam();barLoop();ocrLoop();
 }
 
 // ---------- profile photos ----------
@@ -1968,7 +2073,19 @@ function parseLabel(raw){
   if(d&&gn)d+=" PSA "+gn;else if(d&&gw==="AUTHENTIC")d+=" PSA Authentic";
   return{cert,desc:d,grade:gn,num,raw:all};
 }
-async function ocrCanvas(cv){
+// OCR jobs run one at a time (the digits pass changes the reader's settings while it runs)
+let ocrChain=Promise.resolve();
+function ocrJob(fn){const p=ocrChain.then(()=>ocrReady()).then(fn);ocrChain=p.then(()=>{},()=>{});return p}
+// the printed cert number on its own: digits only, sparse text, so the card name and glare around it do not get mixed in
+function ocrDigits(cv){return ocrJob(async w=>{
+  await w.setParameters({tessedit_char_whitelist:"0123456789",tessedit_pageseg_mode:"11"});
+  try{const r=await w.recognize(cv,{},{blocks:true});let best=null;
+    ((r&&r.data&&r.data.blocks)||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(x=>{if(/^\d{8,9}$/.test(x.text)&&x.confidence>=75&&(!best||x.confidence>best.confidence))best=x}))));
+    return best?best.text:null}
+  finally{await w.setParameters({tessedit_char_whitelist:"",tessedit_pageseg_mode:"6"})}
+})}
+function ocrCanvas(cv){return ocrJob(()=>ocrCanvasRaw(cv))}
+async function ocrCanvasRaw(cv){
   const w=await ocrReady();
   const r=await w.recognize(cv,{},{blocks:true,text:true});
   const d=r&&r.data||{};
@@ -2032,13 +2149,13 @@ async function stillShot(video,guide){
     }
   }catch(e){}
   await pause(110);
-  let best=null,score=-1;
+  let best=null,score=-1;const k=Math.min(1,1920/Math.max(vw,vh)),cw=Math.round(vw*k),chh=Math.round(vh*k);
   for(let i=0;i<5;i++){
-    const cv=document.createElement("canvas");cv.width=vw;cv.height=vh;cv.getContext("2d").drawImage(video,0,0,vw,vh);
-    const sc=sharpness(cv,vw,vh,f);if(sc>score){score=sc;best=cv}
+    const cv=document.createElement("canvas");cv.width=cw;cv.height=chh;cv.getContext("2d").drawImage(video,0,0,cw,chh);
+    const sc=sharpness(cv,cw,chh,f);if(sc>score){score=sc;best=cv}
     if(i<4)await pause(60);
   }
-  return{cv:best,f,W:vw,H:vh};
+  return{cv:best,f,W:cw,H:chh};
 }
 const canvasBlob=(cv,q)=>new Promise(r=>cv.toBlob(b=>r(b),"image/jpeg",q||0.92));
 // hold the picture on screen while it is read, so the phone can move right away
@@ -2050,10 +2167,22 @@ function freezeOn(video,shot){
 }
 // read the cert from a still: barcode or QR inside the scan box first, then the whole picture
 async function readShot(shot){
+  if(!scanDead){
+    const f=shot.f,crop=scaledCanvas(shot.cv,f.x*shot.W,f.y*shot.H,f.w*shot.W,f.h*shot.H,1600);
+    let r=await workerRead(pixelsOf(crop),"full",10000);if(r&&r.cert)return r.cert;
+    if(!scanDead){r=await workerRead(pixelsOf(scaledCanvas(shot.cv,0,0,shot.W,shot.H,1920)),"full",10000);if(r&&r.cert)return r.cert;if(!scanDead)return null}
+  }
   const crop=cropCanvas(shot.cv,shot.W,shot.H,shot.f,false,1800);
-  let c=await readBarcodeFromImage(await canvasBlob(crop));
-  if(!c)c=await readBarcodeFromImage(await canvasBlob(shot.cv));
+  let c=await readBarcodeLegacy(await canvasBlob(crop));
+  if(!c)c=await readBarcodeLegacy(await canvasBlob(shot.cv));
   return c;
+}
+// live video: the background reader, or the old reader on this thread if the new one cannot run
+async function liveRead(id){
+  if(!scanDead){const r=await workerRead(id,"fast",5000);if(r||!scanDead)return r||{cert:null,glare:0}}
+  try{await loadZX()}catch(e){return null}
+  const g=new Uint8ClampedArray(id.width*id.height),d=id.data;for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+  try{const rd=new ZXing.MultiFormatReader();rd.setHints(zxHints());const t=rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,id.width,id.height)))).getText();const c=normalizeCert(t);return{cert:/^\d{5,10}$/.test(c)?c:null,glare:0}}catch(e){return{cert:null,glare:0}}
 }
 async function imageCanvas(blob,max){
   const bmp=window.createImageBitmap?await createImageBitmap(blob):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob)});

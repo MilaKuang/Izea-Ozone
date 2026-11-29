@@ -1,10 +1,15 @@
-const CACHE = "repack-ledger-v56";
+const CACHE = "repack-ledger-v57";
 // the card name reader is large and rarely changes, so it lives in its own cache that app updates keep
 const OCR_CACHE = "repack-ocr-1";
-const ASSETS = ["./", "./index.html", "./zxing.min.js", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
+const ASSETS = ["./", "./index.html", "./zxing.min.js", "./scan-core.js", "./scan-worker.js", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
+// the barcode engine (versioned folder, never changes) is kept with the name reader so updates do not download it again
+const ENGINE = ["./scan/zxing-3.1.8/zxing-reader.js", "./scan/zxing-3.1.8/zxing_reader.wasm"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([
+    caches.open(CACHE).then(c => c.addAll(ASSETS)),
+    caches.open(OCR_CACHE).then(c => Promise.all(ENGINE.map(u => c.match(u).then(hit => hit || c.add(u))))).catch(() => {})
+  ]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -16,7 +21,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   // card name reader: cache first, so it works with no signal once it has loaded one time
-  if (new URL(e.request.url).pathname.includes("/ocr/")) {
+  const path = new URL(e.request.url).pathname;
+  if (path.includes("/ocr/") || path.includes("/scan/zxing-")) {
     e.respondWith(caches.open(OCR_CACHE).then(c => c.match(e.request.url).then(hit => hit || fetch(e.request.url).then(res => { if (res.ok) c.put(e.request.url, res.clone()); return res; }))));
     return;
   }
