@@ -850,7 +850,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=59;
+const APP_VERSION=60;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1251,7 +1251,8 @@ function cardRowHTML(c,edit,view,inLot){
 }
 // grade read from the name (e.g. "... PSA 6"); flag low grades and old certs
 const gradeOf=c=>{const m=String(c.desc||"").match(/\bPSA\s*(10|[1-9](?:\.5)?)\b/i);return m?+m[1]:null};
-const flagsOf=c=>{const f=[],g=gradeOf(c),n=+String(c.cert||"").replace(/\D/g,"");if(g!=null&&g<7)f.push("PSA "+g);if(n>0&&n<70000000)f.push("Old cert");return f};
+// flags are for slabs still to sell: once sold, traded or accepted by a repacker they no longer show
+const flagsOf=c=>{if(c.sold||c.repack==="accepted")return [];const f=[],g=gradeOf(c),n=+String(c.cert||"").replace(/\D/g,"");if(g!=null&&g<7)f.push("PSA "+g);if(n>0&&n<70000000)f.push("Old cert");return f};
 function statusOk(c,f){return f==="flag"?flagsOf(c).length>0:f==="stock"?(!c.sold&&c.repack!=="accepted"&&c.repack!=="pending"):f==="pending"?(!c.sold&&c.repack==="pending"):f==="accepted"?(!c.sold&&c.repack==="accepted"):f==="sold"?c.sold:f==="need"?(!c.sold&&!(c.desc&&+c.mv)):true}
 function filteredCards(){
   const q=ui.q.trim().toLowerCase();
