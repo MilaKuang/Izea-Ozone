@@ -69,6 +69,9 @@ button{font:inherit;color:inherit}
 .toolbar .btn{flex:1 1 auto}
 .searchw{position:relative;margin-bottom:8px}
 .searchw .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.searchw .qscan{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:var(--acc);color:#fff;border-radius:10px;height:34px;padding:0 10px;display:flex;align-items:center;gap:5px;font-weight:700;font-size:13px;cursor:pointer}
+.searchw .qscan .ic{position:static;transform:none;color:#fff}
+.searchw input.search{padding-right:84px}
 .search{width:100%;padding:11px 12px 11px 38px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 .chips{display:flex;gap:6px;margin:8px 0;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -847,7 +850,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=57;
+const APP_VERSION=58;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1473,7 +1476,7 @@ function cardsView(){
   return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>")+(ui.filter==="sold"?soldHero(cs):'<div class="hero compact">'+(ui.filter==="all"||!ui.filter?mvPair(isPast()?"Total that week":"Total this week",round2(sum(cs,c=>c.mv)),round2(sum(cs,payoutOf)),"Unsold: market "+money(t.mv)+" | after % "+money(t.due)):filterHeroTop(cs,t))+'<div class="hstats c4"><div><span>In stock</span><b>'+t.stockN+'</b></div><div><span>Pending</span><b>'+t.pendN+'</b></div><div><span>Accepted</span><b>'+t.accN+'</b></div><div><span>Sold</span><b>'+t.soldN+"</b></div></div></div>")+
   (ui.sel?'<div class="selhint" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Tap cards to select.</span><span style="display:flex;gap:6px;flex:0 0 auto"><button class="btn sec sm" data-act="sel-all" type="button">Select all</button>'+(state.hasRepack?'<button class="btn sm" data-act="sel-repack" type="button">Repacker</button>':"")+"</span></div>":
   (isPast()?'<div class="quick inline"><button class="qbtn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="qbtn" data-act="add-card">'+ic("plus")+'Add card</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+"Import what sold</button></div>":'<div class="prow"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button></div><div class="quick"><button class="qbtn" data-act="bulk">'+ic("layers")+'Bulk certs</button><button class="qbtn" data-act="sell-scan">'+ic("cart")+'Scan to sell</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+'Import CSV</button><button class="qbtn" data-act="pricer">'+ic("ladder")+"Card Ladder</button></div>").replace('<div class="quick">','<div class="quick inline">'))+
-  '<div class="searchw">'+ic("search",18)+'<input class="search" id="q" type="search" placeholder="Search name, cert, owner" value="'+esc(ui.q)+'"></div>'+
+  '<div class="searchw">'+ic("search",18)+'<input class="search" id="q" type="search" placeholder="Search name, cert, owner" value="'+esc(ui.q)+'"><button class="qscan" type="button" data-act="scan-find" aria-label="Scan a slab to find it">'+ic("camera",16)+'Scan</button></div>'+
   '<div class="chips">'+chips.filter(c=>c[0]!=="flag"||ui.filter==="flag"||cs.some(x=>statusOk(x,"flag"))).map(c=>'<button class="chip '+(ui.filter===c[0]?"on":"")+'" data-act="filter" data-id="'+c[0]+'">'+c[1]+"<i>"+cs.filter(x=>statusOk(x,c[0])).length+"</i></button>").join("")+"</div>"+
   '<div class="minis"><select class="mini" id="sortsel" aria-label="Sort">'+opt("new","Newest first",ui.sort)+opt("value","Highest value",ui.sort)+opt("low","Lowest value",ui.sort)+opt("name","Name A-Z",ui.sort)+opt("age","Longest in stock",ui.sort)+'</select><select class="mini" id="ownersel" aria-label="Owner">'+opt("","All owners",ui.owner)+opt(P[0],P[0],ui.owner)+opt(P[1],P[1],ui.owner)+opt("Shared","Shared",ui.owner)+"</select></div>"+
   (ui.filter==="need"&&!ui.sel&&!isPast()&&state.week.cards.some(c=>!c.sold&&c.cert&&!c.desc)?'<button class="btn sec block" style="margin-bottom:10px" data-act="psa-fill">'+ic("scan",18)+"Fill missing names from PSA</button>":"")+
@@ -1779,13 +1782,13 @@ async function readBarcodeLegacy(file){
 function newCardRow(o,weekId){return Object.assign({week_id:weekId||state.week.id},cardRow(Object.assign({date:todayISO(),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,soldPrice:"",soldDate:"",notes:""},o)))}
 // mode "sell": scanning picks cards that are already in the week, then opens Edit many to mark them sold
 function scanModal(mode){
-  const sell=mode==="sell",picked=[],tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
+  const find=mode==="find",sell=mode==="sell"||find,picked=[],tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
   const session=[],pending=new Set();
   const owners=["Shared",...state.settings.partners];
   const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><span>'+(autoSnapOn()?"Hold the front label in the box":"Fit the front label in the box, then tap")+'</span></div>'+
     '<div class="fs-msg" id="scmsg" hidden><p>Camera is off. Allow camera access, or use Photo of label or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
     '<div class="fs-flash" id="scflash"></div>'+
-    '<div class="fs-top"><button class="fs-ib" data-act="close-modal" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><h2>'+(sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><button class="fs-chip" id="scopt" type="button"'+(sell?" hidden":"")+'></button></div>'+
+    '<div class="fs-top"><button class="fs-ib" data-act="close-modal" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><h2>'+(find?"Scan to find":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><button class="fs-chip" id="scopt" type="button"'+(sell?" hidden":"")+'></button></div>'+
     '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Read the card name from the front label</label><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
     '<div class="fs-extra" id="sctype" hidden><div class="certrow"><input id="scin" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Type a cert number"><button class="btn" id="scadd" type="button">Add</button></div><p class="tiny">A Bluetooth or USB barcode scanner works without opening this.</p></div>'+
     '<input type="file" id="scph" accept="image/*" capture="environment" hidden>'+
@@ -1800,6 +1803,7 @@ function scanModal(mode){
   const hit=()=>{const g=$("#scguide",el);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),700)};
   const optLabel=()=>{const a=$("#scauto",el);$("#scopt",el).textContent=own.value+" | "+(+pct.value||state.settings.defaultPct)+"%"+(a&&a.checked?" | Auto":"")+(ocrBox.checked?" | Names":"")+(psaBox.checked?" | PSA":"")};
   const paint=()=>{
+    if(find){$("#sccount",el).textContent="";$("#scsub",el).textContent="";const b=$("#scsell",el);if(b)b.hidden=true;$("#sclist",el).innerHTML='<p class="hint" style="margin:8px 2px 2px">Hold a slab\'s label in the box. It opens Cards with that slab found.</p>';return}
     if(sell){
       const mv=round2(sum(picked,c=>c.mv));
       $("#sccount",el).textContent=String(picked.length);$("#scsub",el).textContent="picked | "+money(mv)+" market";
@@ -1827,6 +1831,12 @@ function scanModal(mode){
   const keep=(id,photo)=>{if(id&&photo&&keepBox.checked&&!attachN(id))keepPhoto(id,photo)};
   const add=async(raw,desc,photo,naming)=>{
     const cert=normalizeCert(raw);if(!cert||pending.has(cert))return;
+    if(find){
+      const all=[state.week,...state.history],wk=all.find(x=>x.cards.some(c=>c.cert===cert));
+      beep(!!wk);closeModal();ui.tab="cards";ui.sel=null;ui.filter="all";ui.q=cert;
+      if(wk)ui.vw=wk===state.week?null:wk.id;
+      render();toast(wk?(wk===state.week?"Found "+cert:"Found "+cert+" in "+weekRange(wk)):"No slab with cert "+cert);return;
+    }
     if(sell){
       if(picked.some(c=>c.cert===cert)){flash("Already picked "+cert);return}
       const c=VW().cards.find(x=>x.cert===cert);
@@ -1890,7 +1900,7 @@ function scanModal(mode){
   // A cert read only from the printed number (no barcode) counts once two reads agree, because glare can hide or change a digit.
   // In Scan to sell, matching an unsold slab in the week is enough. A single read is offered to confirm.
   const ocrOk=c=>/^\d{8,9}$/.test(c||"");
-  const sellMatch=c=>sell&&!!c&&VW().cards.some(x=>x.cert===c&&!x.sold);
+  const sellMatch=c=>!!c&&(find?[state.week,...state.history].some(w=>w.cards.some(x=>x.cert===c)):sell&&VW().cards.some(x=>x.cert===c&&!x.sold));
   const pickOcr=(a,b)=>{
     if(ocrOk(a)&&a===b)return a;
     for(const x of [b,a])if(sellMatch(x))return x;
@@ -3229,6 +3239,7 @@ const actions={
   "view-card"(id){viewCardModal(id)},
   bulk(){bulkModal()},
   "scan-certs"(){scanModal()},
+  "scan-find"(){scanModal("find")},
   "sell-scan"(){scanModal("sell")},
   pricer(){pricerModal()},
   "import-csv"(){importChooser()},
