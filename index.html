@@ -850,7 +850,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=58;
+const APP_VERSION=59;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1860,7 +1860,7 @@ function scanModal(mode){
     keep(r.data&&r.data.id,photo);
     if(r.queued){const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:"queued",fresh:true};session.unshift(item);ui.dirty=true;beep(true);hit();flash("Saved offline: "+cert+". Uploads when you have signal.","warn");paint();return}
     const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:"saved",fresh:true};
-    session.unshift(item);ui.dirty=true;beep(true);hit();flash(desc||!ocrBox.checked?"Added "+cert:naming?"Added "+cert+". Reading the name...":"Added "+cert+". No name read, scan the front label to add it.","ok");paint();
+    session.unshift(item);ui.dirty=true;beep(true);hit();flash(desc||!ocrBox.checked?"Added "+cert:naming?"Added "+cert+". Hold still to read the name...":"Added "+cert+". No name read, scan the front label to add it.","ok");paint();
     if(psaBox.checked&&item.id)enrich(item);
   };
   const remove=async cert=>{
@@ -1908,32 +1908,47 @@ function scanModal(mode){
     return x&&confirm("Add cert "+x+"?\n\nIt was read from the printed number, not the barcode. Check it against the slab.")?x:null;
   };
   // live state: the slab in view, cert reads waiting for a second agreeing read, and the glare tip
-  const live={cert:"",seen:0,hit:0,acc:0,votes:new Map(),glareN:0,glare:0,tip:""};
+  const live={cert:"",seen:0,hit:0,acc:0,naming:false,nameTry:0,votes:new Map(),glareN:0,glare:0,tip:""};
   const autoBox=$("#scauto",el),gtxt=$("#scguide span",el);
   const baseTip=()=>autoBox.checked?"Hold the front label in the box":"Fit the front label in the box, then tap";
   const setTip=t=>{if(live.tip===t)return;live.tip=t;gtxt.textContent=t||baseTip();guide.classList.toggle("glare",!!t)};
   autoBox.addEventListener("change",e=>{try{localStorage.setItem("repack-autosnap",e.target.checked?"1":"0")}catch(x){}optLabel();live.tip="x";setTip("")});
   const fullFrame=()=>{const W=vid.videoWidth,H=vid.videoHeight;return W?scaledCanvas(vid,0,0,W,H,1920):null};
   // read the name off the same label right after its cert, a few tries while it stays in the box
-  const nameSoon=async cert=>{
-    for(let k=0;k<25&&pending.has(cert);k++)await pause(200);
-    for(let i=0;i<3&&el.isConnected;i++){
-      if(live.cert!==cert)return;
-      // the name is small text: wait a moment for a frame without much glare
-      for(let k=0;k<8&&live.glare>0.015&&live.cert===cert;k++)await pause(200);
-      const cv=guideCanvas(vid,guide);if(!cv)return;
-      const o=await readName(Promise.resolve(cv));
-      if(!el.isConnected||live.cert!==cert)return;
-      if(o&&o.cert&&o.cert!==cert)return;
-      if(o&&o.desc){add(cert,o.desc);return}
-      await pause(450);
+  // the name is small print: a barcode reads fine on a slightly blurry frame, text does not.
+  // So watch the slab for about a second and read the name off the sharpest, least-glared frame.
+  const bestFrame=async ms=>{
+    const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f)return null;
+    let best=null,bs=-1;const t0=Date.now();
+    while(Date.now()-t0<ms&&el.isConnected){
+      const sc=sharpness(vid,W,H,f)*(live.glare>0.015?0.6:1);
+      if(sc>bs){bs=sc;best=guideCanvas(vid,guide)}
+      await pause(80);
     }
-    if(el.isConnected&&live.cert===cert)flash("Added "+cert+". Could not read the name. Hold the label in the box again to add it.","warn");
+    return best;
+  };
+  const hasName=c=>{const x=session.find(y=>y.cert===c);if(x)return !!x.title;const k=tw.cards.find(y=>y.cert===c);return !!(k&&k.desc)};
+  const nameSoon=async cert=>{
+    live.naming=true;live.nameTry=Date.now();
+    try{
+      for(let i=0;i<2&&el.isConnected;i++){
+        if(live.cert!==cert)return;
+        const cv=await bestFrame(i?1400:1000);if(!cv||live.cert!==cert)return;
+        const o=await readName(Promise.resolve(cv));
+        if(!el.isConnected||live.cert!==cert)return;
+        if(o&&o.cert&&o.cert!==cert)return;
+        if(o&&o.desc){for(let k=0;k<25&&pending.has(cert);k++)await pause(200);add(cert,o.desc);return}
+      }
+      if(el.isConnected&&live.cert===cert)flash("Added "+cert+". Could not read the name yet. Hold the label still in the box.","warn");
+    }finally{live.naming=false}
   };
   const accept=(cert,desc,photo)=>{
     const now=Date.now();
     // a slab held in view keeps being read; it only counts again after it has been out of the box for a few seconds
-    if(cert===live.cert&&now-live.seen<3000){live.seen=now;live.hit=now;return false}
+    if(cert===live.cert&&now-live.seen<3000){live.seen=now;live.hit=now;
+      // still in the box with no name yet: keep trying while it is held there
+      if(ocrBox.checked&&!sell&&!live.naming&&now-live.nameTry>2500&&!hasName(cert))nameSoon(cert);
+      return false}
     live.cert=cert;live.seen=now;live.hit=now;live.acc=now;live.votes.clear();setTip("");
     const naming=!desc&&ocrBox.checked&&!sell;
     add(cert,desc,photo,naming);if(naming)nameSoon(cert);
@@ -1997,7 +2012,7 @@ function scanModal(mode){
   };
   const ocrLoop=async()=>{
     if(!el.isConnected)return;
-    const m=!idle()&&autoBox.checked&&ocrBox.checked&&Date.now()-live.hit>1500?frameStats(vid,guide,prevPx):null;if(m)prevPx=m.px;
+    const m=!idle()&&!live.naming&&autoBox.checked&&ocrBox.checked&&Date.now()-live.hit>1500?frameStats(vid,guide,prevPx):null;if(m)prevPx=m.px;
     if(!m||m.spread<AUTO.content||m.motion>AUTO.moved){setTimeout(ocrLoop,350);return}
     const cv=guideCanvas(vid,guide);
     const c=cv?await ocrDigits(cv).catch(()=>null):null;
