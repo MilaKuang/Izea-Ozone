@@ -855,7 +855,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=64;
+const APP_VERSION=65;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -2742,9 +2742,18 @@ function entryModal(kind,id,weekId){
   });
   const de=$("#dele",el);if(de)de.addEventListener("click",async()=>{if(confirm("Delete this entry?")){const paths=photoPaths([id]);if(await api(sb.from(kind).delete().eq("id",id))){removeFiles(paths);closeModal();await refreshRender()}}});
 }
+// selected slabs to a CSV with their certs, e.g. the list to send a repacker
+function exportSelected(){
+  const w=VW(),order=filteredCards().map(c=>c.id),cards=w.cards.filter(c=>ui.sel&&ui.sel.has(c.id)).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  const withCert=cards.filter(c=>c.cert),skip=cards.length-withCert.length;
+  if(!withCert.length){toast("None of the selected cards have a cert");return}
+  const rows=[["PSA Cert #","Card","Grade","Market Value","Consignor %","Payout","Owner"],...withCert.map(c=>{const g=gradeOf(c);return[c.cert,c.desc||"",g==null?"":"PSA "+g,c.mv===""?"":c.mv,c.pct,round2(payoutOf(c)),c.owner]})];
+  exportFile("repack-certs-"+fileTag()+".csv",toCSV(rows));
+  toast("Exported "+plural(withCert.length,"cert")+(skip?" | "+plural(skip,"card")+" without a cert left out":""));
+}
 function selBar(){
   const all=VW().cards.filter(c=>ui.sel.has(c.id)),cs=all.filter(c=>!c.sold);
-  return '<div class="selbar"><div><b>'+all.length+' selected</b><div class="sub">'+money(sum(cs,c=>c.mv))+' market</div></div><div class="selbtns"><button class="btn sm" data-act="sel-edit"'+(all.length?"":" disabled")+'>'+ic("edit",16)+'Edit</button>'+(state.hasTrades?'<button class="btn sec sm" data-act="sel-trade"'+(all.length?"":" disabled")+'>'+ic("swap",16)+"Trade</button>":"")+'<button class="btn sec sm" data-act="sel-del" aria-label="Delete selected"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("trash",18)+'</button><button class="btn sec sm" data-act="sel-cancel" aria-label="Done selecting" style="padding:6px 9px">'+ic("plus",18).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button></div></div>";
+  return '<div class="selbar"><div><b>'+all.length+' selected</b><div class="sub">'+money(sum(cs,c=>c.mv))+' market</div></div><div class="selbtns"><button class="btn sm" data-act="sel-edit"'+(all.length?"":" disabled")+'>'+ic("edit",16)+'Edit</button><button class="btn sec sm" data-act="sel-export" aria-label="Export certs to CSV"'+(all.length?"":" disabled")+' style="padding:6px 11px">CSV</button>'+(state.hasTrades?'<button class="btn sec sm" data-act="sel-trade" aria-label="Trade"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("swap",18)+"</button>":"")+'<button class="btn sec sm" data-act="sel-del" aria-label="Delete selected"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("trash",18)+'</button><button class="btn sec sm" data-act="sel-cancel" aria-label="Done selecting" style="padding:6px 9px">'+ic("plus",18).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button></div></div>";
 }
 // edit many cards at once: sold or not, sale %, repacker status, consignor %, owner. Blank means leave as is.
 function bulkEditModal(opt){
@@ -3337,6 +3346,7 @@ const actions={
   tab(id){ui.tab=id;ui.hist=null;ui.sel=null;ui.top=true;render()},
   "sel-mode"(){ui.sel=new Set();render()},
   "sel-edit"(){bulkEditModal()},
+  "sel-export"(){exportSelected()},
   "sel-trade"(){const ids=[...(ui.sel||[])];if(ids.length)tradeModal({outIds:ids})},
   "sel-cancel"(){ui.sel=null;render()},
   "money-f"(id,b){ui.mf=ui.mf||{};ui.mf[b.dataset.kind]=id||"";render()},
