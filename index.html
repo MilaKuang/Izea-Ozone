@@ -855,7 +855,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=66;
+const APP_VERSION=67;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -2751,8 +2751,8 @@ function exportSelected(){
   const w=VW(),order=filteredCards().map(c=>c.id),cards=w.cards.filter(c=>ui.sel&&ui.sel.has(c.id)).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
   const withCert=cards.filter(c=>c.cert),skip=cards.length-withCert.length;
   if(!withCert.length){toast("None of the selected cards have a cert");return}
-  const rows=[["PSA Cert #","Card","Grade","Market Value","Consignor %","Payout","Owner"],...withCert.map(c=>{const g=gradeOf(c);return[c.cert,c.desc||"",g==null?"":"PSA "+g,c.mv===""?"":c.mv,c.pct,round2(payoutOf(c)),c.owner]})];
-  exportFile("repack-certs-"+fileTag()+".csv",toCSV(rows));
+  // just the cert numbers, one per line
+  exportFile("repack-certs-"+fileTag()+".csv",withCert.map(c=>c.cert).join("\r\n")+"\r\n");
   toast("Exported "+plural(withCert.length,"cert")+(skip?" | "+plural(skip,"card")+" without a cert left out":""));
 }
 function selBar(){
