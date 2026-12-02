@@ -125,6 +125,25 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 @media(prefers-color-scheme:dark){.trwrap{--lot:#a78bfa;--lot-soft:#1a1430}}
 .badge.single{background:#e0f2fe;color:#0369a1}
 @media(prefers-color-scheme:dark){.badge.single{background:#0c2a3d;color:#7dd3fc}}
+.dupbox{display:flex;gap:10px;align-items:flex-start;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:14px;padding:11px 12px;margin:4px 0 12px;font-size:13.5px}
+.dupbox b{display:block;margin-bottom:4px}
+.duprow{display:flex;flex-direction:column;gap:6px;padding:6px 0;border-top:1px solid #fed7aa}
+.duprow:first-of-type{border-top:0}
+.duprow span:last-child{display:flex;gap:6px}
+@media(prefers-color-scheme:dark){.dupbox{background:#2a1608;border-color:#7c2d12;color:#fdba74}.duprow{border-color:#7c2d12}}
+.ssum .sline{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;font-size:15px}
+.ssum .sline span{color:var(--mute)}
+.ssum .sline.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
+.ssum .sline.tot span{color:var(--ink);font-weight:700}
+.ssum .sline.tot b{font-size:20px}
+.ssum .sline.neg b{color:var(--neg,#dc2626)}
+.btools{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin:2px 0 8px}
+.btools .search{margin:0}
+.btools select{padding:8px 6px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:132px}
+.dupbar{display:flex;align-items:center;gap:6px;width:100%;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:12px;padding:9px 12px;font-weight:650;font-size:13.5px;margin:0 0 10px;cursor:pointer;text-align:left}
+.dupw{display:flex;align-items:center;gap:5px;color:#c2410c;font-size:12.5px;font-weight:600;margin-top:4px}
+@media(prefers-color-scheme:dark){.dupbar{background:#2a1608;border-color:#7c2d12;color:#fdba74}.dupw{color:#fb923c}}
+.dayh{display:flex;justify-content:space-between;align-items:baseline}
 .lot.buy{--lot:#0891b2;--lot-soft:#ecfeff}
 @media(prefers-color-scheme:dark){.lot.buy{--lot:#22d3ee;--lot-soft:#0b2530}}
 .badge.lotb{background:var(--lot-soft);color:var(--lot);border:1px solid var(--lot)}
@@ -644,6 +663,7 @@ async function softRefresh(){
   if(document.querySelector(".overlay")){ui.dirty=true;return}
   const a=document.activeElement;
   if(a&&a.id==="q"&&$("#cardlist")){paintList();return}
+  if(a&&a.id==="bq"&&$("#buylist")){paintBuys();return}
   render();
 }
 function errText(e){
@@ -855,7 +875,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=69;
+const APP_VERSION=70;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1088,6 +1108,7 @@ const ICON={
   more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>',
   back:'<path d="m15 18-6-6 6-6"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  alert:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17.5v.5"/>',
   swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/>',
   tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/>',
   upload:'<path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
@@ -1610,6 +1631,71 @@ function partnerTiles(w){
   return '<div class="grid2">'+state.settings.partners.map((p,i)=>{const c=pcalc(w,p),due=Math.max(0,c.ifAll+c.paid),pct=due>0?Math.min(100,Math.max(0,c.paid/due*100)):0;
     return '<div class="pcard"><div class="pn"><span class="dot'+(i?" o1":"")+'"></span>'+esc(p)+'</div><span class="lbl">Owed from sales so far</span><b class="big'+(c.left<0?" neg":"")+'">'+money(c.left)+'</b><div class="prog"><i style="width:'+pct.toFixed(0)+'%"></i></div><div class="pbrk">'+(c.opening?'<span>From last week</span><span class="'+(c.opening<0?"neg":"")+'">'+money(c.opening)+"</span>":"")+'<span>Spent</span><span>'+money(c.spent)+'</span><span>Back so far</span><span>'+money(c.back)+'</span><span>+ Half profit</span><span>'+money(c.share)+'</span><span>- Paid</span><span>'+money(c.paid)+'</span></div><div class="ifall"><span>If everything sells</span><b class="'+(c.ifAll<0?"neg":"")+'">'+money(c.ifAll)+"</b></div></div>"}).join("")+"</div>";
 }
+// ---------- buys: search, sort, show filters, day groups, and possible duplicates ----------
+// A photo's fingerprint (dHash, 64 bits) is worked out once per photo and kept on this phone,
+// so the same receipt or lot photo on two buys can be spotted.
+const PH_KEY="repack-phash",ND_KEY="repack-notdupe";let phCache=null,phBusy=false;
+function phStore(){if(!phCache){try{phCache=JSON.parse(localStorage.getItem(PH_KEY)||"{}")}catch(e){phCache={}}}return phCache}
+function phSave(){try{localStorage.setItem(PH_KEY,JSON.stringify(phCache))}catch(e){}}
+async function dhashOf(blob){
+  const bmp=await createImageBitmap(blob),cv=poolCv("dh");cv.width=36;cv.height=32;
+  const c=cv.getContext("2d",{willReadFrequently:true});c.imageSmoothingQuality="high";c.drawImage(bmp,0,0,36,32);
+  const d=c.getImageData(0,0,36,32).data,g=new Float32Array(9*8);
+  for(let y=0;y<32;y++)for(let x=0;x<36;x++){const i=(y*36+x)*4;g[((y/4)|0)*9+((x/4)|0)]+=d[i]*.3+d[i+1]*.59+d[i+2]*.11}
+  let hex="";for(let n=0;n<64;n+=4){let v=0;for(let b=0;b<4;b++){const k=n+b,y=(k/8)|0,x=k%8;v=v*2+(g[y*9+x]>g[y*9+x+1]?1:0)}hex+=v.toString(16)}
+  return hex}
+const hamming=(a,b)=>{let n=0;for(let i=0;i<16;i++){let v=parseInt(a[i],16)^parseInt(b[i],16);while(v){n+=v&1;v>>=1}}return n};
+async function hashSpendPhotos(){
+  if(phBusy||!navigator.onLine)return;phBusy=true;let added=0;
+  try{
+    const st=phStore(),paths=[];
+    [state.week,...state.history].forEach(w=>w.spend.forEach(x=>attachList(x.id).forEach(a=>{if(!st[a.path])paths.push(a.path)})));
+    for(let i=0;i<paths.length;i+=6){
+      const chunk=paths.slice(i,i+6),urls=await signedUrls(chunk);
+      await Promise.all(chunk.map(async(p,k)=>{try{if(!urls[k])return;const r=await fetch(urls[k]);if(!r.ok)return;st[p]=await dhashOf(await r.blob());added++}catch(e){}}));
+    }
+  }catch(e){}finally{phBusy=false;if(added){phSave();if(ui.tab==="money"&&!document.querySelector(".overlay"))render()}}
+}
+const pairKey=(a,b)=>a<b?a+"|"+b:b+"|"+a;
+function notDupes(){try{return new Set(JSON.parse(localStorage.getItem(ND_KEY)||"[]"))}catch(e){return new Set()}}
+function markNotDupe(a,b){const s=notDupes();s.add(pairKey(a,b));try{localStorage.setItem(ND_KEY,JSON.stringify([...s]))}catch(e){}}
+const dayNum=d=>d?Math.round(new Date(d+"T12:00:00").getTime()/864e5):0;
+// buys that look the same: same amount within 3 days, or a photo that matches another buy's photo
+function spendDupes(){
+  const all=[state.week,...state.history].flatMap(w=>w.spend).filter(x=>x.kind!=="loan"&&x.kind!=="carry");
+  const nd=notDupes(),st=phStore(),out=new Map();
+  const add=(a,b,why)=>{if(nd.has(pairKey(a.id,b.id)))return;const l=out.get(a.id)||[];const e=l.find(z=>z.id===b.id);if(e){if(!e.why.includes(why))e.why.push(why)}else l.push({id:b.id,why:[why]});out.set(a.id,l)};
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];
+    if(+a.amount>0&&Math.abs(+a.amount-+b.amount)<0.005&&Math.abs(dayNum(a.date)-dayNum(b.date))<=3){add(a,b,"same amount");add(b,a,"same amount")}}
+  const ph=[];all.forEach(x=>attachList(x.id).forEach(p=>{const h=st[p.path];if(h)ph.push({x,h})}));
+  for(let i=0;i<ph.length;i++)for(let j=i+1;j<ph.length;j++)if(ph[i].x.id!==ph[j].x.id&&hamming(ph[i].h,ph[j].h)<=5){add(ph[i].x,ph[j].x,"same photo");add(ph[j].x,ph[i].x,"same photo")}
+  return out;
+}
+const spendById=id=>{for(const w of [state.week,...state.history]){const x=w.spend.find(y=>y.id===id);if(x)return{x,w}}return null};
+function dupeLine(m){const o=spendById(m.id);return o?(m.why.join(" and ")+" as "+esc(o.x.partner)+" "+money(+o.x.amount||0)+" on "+fmtDate(o.x.date)+(o.w!==VW()?" ("+esc(weekTag(o.w))+")":"")):""}
+function buysList(list){
+  const f=ui.bf||(ui.bf={q:"",show:"",sort:"new"}),dz=spendDupes();
+  let l=list.slice();
+  const q=f.q.trim().toLowerCase();
+  if(q)l=l.filter(x=>[x.note,x.partner,x.to,String(+x.amount||0),money(+x.amount||0),fmtDate(x.date)].some(v=>String(v||"").toLowerCase().includes(q)));
+  if(f.show==="photo")l=l.filter(x=>attachN(x.id));else if(f.show==="nophoto")l=l.filter(x=>!attachN(x.id));else if(f.show==="dupe")l=l.filter(x=>dz.has(x.id));
+  const by={new:(a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""),old:(a,b)=>(a.date||"").localeCompare(b.date||""),high:(a,b)=>(+b.amount||0)-(+a.amount||0),low:(a,b)=>(+a.amount||0)-(+b.amount||0)}[f.sort]||((a,b)=>0);
+  l.sort(by);
+  if(!l.length)return emptyBox("cart",list.length?"No buys match.":"No buys or spend yet.");
+  const row=x=>{const m=dz.get(x.id);return entryRow(x,"spend",true).replace('</div><div class="amt">',(m?'<div class="dupw">'+ic("alert",13)+"<span>Possible duplicate | "+dupeLine(m[0])+(m.length>1?" +"+(m.length-1)+" more":"")+"</span></div>":"")+'</div><div class="amt">')};
+  // by date: one header per day with that day's total
+  if(f.sort==="new"||f.sort==="old"){let out="",cur=null,grp=[];
+    const flush=()=>{if(!grp.length)return;const t=sum(grp.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount);out+='<div class="dayh"><span>'+esc(cur?fmtDate(cur):"No date")+'</span><span>'+plural(grp.length,"buy")+" | "+money(t)+"</span></div>"+grp.map(row).join("");grp=[]};
+    l.forEach(x=>{if(x.date!==cur){flush();cur=x.date}grp.push(x)});flush();return out}
+  return l.map(row).join("");
+}
+function buysTools(list){
+  const f=ui.bf||(ui.bf={q:"",show:"",sort:"new"}),nd=[...spendDupes().keys()].filter(id=>list.some(x=>x.id===id)).length;
+  return '<div class="btools"><input class="search" id="bq" type="search" placeholder="Search note, amount, date" value="'+esc(f.q)+'">'+
+    '<select id="bshow" aria-label="Show"><option value="">All buys</option><option value="photo"'+(f.show==="photo"?" selected":"")+'>With photos</option><option value="nophoto"'+(f.show==="nophoto"?" selected":"")+'>No photos</option><option value="dupe"'+(f.show==="dupe"?" selected":"")+'>Possible duplicates'+(nd?" ("+nd+")":"")+"</option></select>"+
+    '<select id="bsort" aria-label="Sort"><option value="new">Newest</option><option value="old"'+(f.sort==="old"?" selected":"")+'>Oldest</option><option value="high"'+(f.sort==="high"?" selected":"")+'>Biggest</option><option value="low"'+(f.sort==="low"?" selected":"")+">Smallest</option></select></div>"+
+    (nd&&f.show!=="dupe"?'<button class="dupbar" data-act="buys-dupes">'+ic("alert",15)+plural(nd,"buy")+" may be duplicates | tap to check</button>":"");
+}
 // filter chips for the Money lists: by partner, plus loans for spend
 function moneyFilter(kind,list){
   const P=state.settings.partners,cur=(ui.mf||{})[kind]||"";
@@ -1617,6 +1703,7 @@ function moneyFilter(kind,list){
   const pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;
   const tot=sum(pick.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount);
   const chips=list.length?'<div class="chips mf">'+opts.map(o=>'<button class="chip '+(cur===o[0]?"on":"")+'" data-act="money-f" data-kind="'+kind+'" data-id="'+esc(o[0])+'">'+esc(o[1])+"</button>").join("")+'</div><div class="mftot">'+pick.length+(pick.length===1?" entry":" entries")+(cur==="__loan"?"":" | "+money(tot))+"</div>":"";
+  if(kind==="spend"){if(list.some(x=>attachN(x.id)))setTimeout(hashSpendPhotos,300);return chips+(list.length?buysTools(pick):"")+'<div id="buylist">'+(list.length&&!pick.length?emptyBox("cart","Nothing for this filter."):buysList(pick))+"</div>"}
   return chips+(list.length&&!pick.length?emptyBox(kind==="spend"?"cart":"send","Nothing for this filter."):ledgerList(pick,kind));
 }
 function profitBox(w){
@@ -1653,11 +1740,24 @@ function exportButtons(id){
   const b=(k,l)=>'<button class="qbtn" data-act="exp" data-kind="'+k+'" data-id="'+id+'">'+ic("download")+l+"</button>";
   return '<div class="quick q2">'+b("zip","Week + photos (ZIP)")+b("full","Full week CSV")+b("cards","Cards CSV")+b("money","Money CSV")+"</div>";
 }
+// Summary: market minus cost is profit; each partner's spent minus paid back is what they are still owed
+function simpleSummary(w){
+  const cs=w.cards,P=state.settings.partners,t=calc(w);
+  const mk=round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),cost=round2(t.spent),profit=round2(mk-cost);
+  const sold=cs.filter(c=>c.sold&&c.saleType!=="traded"&&+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null);
+  const sellPct=sold.length?round2(sum(sold,c=>+c.soldPrice)/sum(sold,c=>+c.mv)*100):null,buyPct=mk>0&&cost>0?round2(cost/mk*100):null;
+  const line=(l,v,cls)=>'<div class="sline'+(cls?" "+cls:"")+'"><span>'+l+"</span><b>"+v+"</b></div>";
+  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
+    '<p class="hint" style="margin:6px 0 0">Sold slabs count at what they sold for, the rest at market value.</p></div>'+
+    '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+
+    '<div class="sech"><h3>Partners</h3></div><div>'+P.map(p=>{const c=pcalc(w,p),still=round2(c.spent-c.paid);
+      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(c.paid))+line("Still owed",money(still),"tot"+(still<0?" neg":""))+"</div>"}).join("")+"</div>";
+}
 function summaryView(){
   const w=VW();
-  if(isPast())return tilesFor(calc(w))+'<div class="sech"><h3>Partners</h3></div>'+partnerTable(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons(w.id)+
+  if(isPast())return simpleSummary(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons(w.id)+
     '<div class="sech"><h3>Manage</h3></div><div class="quick q2"><button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button><button class="qbtn dz" data-act="del-hist" data-id="'+w.id+'">'+ic("trash")+"Export & delete</button></div>";
-  return tilesFor(calc(w))+'<div class="sech"><h3>Partners</h3></div>'+partnerTable(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons("current")+
+  return simpleSummary(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons("current")+
   '<div class="sech"><h3>End of week</h3></div><div class="cardbox"><h3>Close week and reset</h3><p class="hint">Saves this week to History for everyone, then clears cards, spend and payouts. Weeks reset on '+DAYS[state.settings.resetDay]+'s (change in Settings).</p><button class="btn block" data-act="close-week">Close week and start new</button></div>';
 }
 function historyView(){
@@ -2742,9 +2842,15 @@ function entryModal(kind,id,weekId){
     photoHTML(kind==="spend"?"Photos of the buy (receipt, screenshots, the slabs)":"Photos (Zelle screenshot, receipt)")+
     (false?(()=>{const bi=buyInfo(w,x);return '<div class="sech"><h3>Cards from this buy ('+bi.cards.length+')</h3></div>'+(bi.cards.length?'<div class="lotsum"><div><span>Paid</span><b>'+money(bi.paid)+'</b></div><div><span>Back so far</span><b>'+money(bi.back)+'</b></div><div><span>Not sold</span><b>'+bi.left+'</b></div></div><p class="hint" style="margin-top:-4px">Market '+money(bi.mv)+" | unsold at payout % "+money(bi.due)+"</p>":"")+'<button type="button" class="btn sec sm" id="addsg">'+ic("plus",15)+'Add cards to this buy</button>'})():"")+
     (x&&kind==="spend"&&state.hasCost?(()=>{const inLot=w.cards.filter(c=>c.spendId===x.id),lc=lotCostsOf(w);return '<div class="sech"><h3>Slabs in this buy ('+inLot.length+')</h3></div>'+(inLot.length?'<div class="lotlist">'+inLot.map(c=>'<div class="lotrow"><span>'+esc(c.desc||"Cert "+(c.cert||"n/a"))+'</span><b>'+money(lc.get(c.id)||0)+"</b></div>").join("")+"</div>":"")+'<p class="hint">'+(inLot.length?"The buy amount is split across these slabs by market value.":"No slabs linked yet.")+" To link slabs, go to Cards, tap Edit many, select them, then pick this buy under Bought in.</p>"})():"")+
+    (x&&kind==="spend"?(()=>{const m=spendDupes().get(x.id);return m?'<div class="dupbox">'+ic("alert",16)+"<div><b>Possible duplicate</b>"+m.map(z=>'<div class="duprow"><span>'+dupeLine(z)+'</span><span><button type="button" class="btn sec sm" data-dopen="'+z.id+'">Open</button><button type="button" class="btn sec sm" data-dnot="'+z.id+'">Not a duplicate</button></span></div>').join("")+"</div></div>":""})():"")+
     '<p class="hint">'+whoText(x)+"</p>"+
     '<div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button>'+(x?'<button class="btn danger" type="button" id="dele">Delete</button>':"")+"</div></form>");
   const ph=photoWidget(el,kind,id);
+  el.querySelectorAll("[data-dopen]").forEach(b=>b.addEventListener("click",()=>{const o=spendById(b.dataset.dopen);closeModal();if(o)entryModal("spend",o.x.id,o.w.id)}));
+  el.querySelectorAll("[data-dnot]").forEach(b=>b.addEventListener("click",()=>{markNotDupe(id,b.dataset.dnot);b.closest(".duprow").remove();if(!el.querySelector(".duprow")){const bx=el.querySelector(".dupbox");if(bx)bx.remove()}ui.dirty=true;toast("Marked as not a duplicate")}));
+  // a new photo that matches another buy's photo
+  if(kind==="spend"){const prev=ph.onAdd;ph.onAdd=async files=>{if(prev)await prev(files);try{const st=phStore();for(const f of files){const h=await dhashOf(f);
+    for(const wk of [state.week,...state.history])for(const y of wk.spend){if(y.id===id)continue;for(const a of attachList(y.id)){const g=st[a.path];if(g&&hamming(g,h)<=5){toast("This photo looks like the one on "+y.partner+"'s "+money(+y.amount||0)+" buy from "+fmtDate(y.date)+". Check it is not a duplicate.");return}}}}}catch(e){}}}
   const asg=$("#addsg",el);if(asg)asg.addEventListener("click",()=>{closeModal();singlesModal(id)});
   if(canLoan){const ef=$("#ef",el),sync=()=>{const ln=ef.ekind.value==="loan";$("#loanto",el).hidden=!ln;$("#plbl",el).textContent=ln?"Lent by":"Partner";if(ln&&ef.to.value===ef.partner.value){const o=P.find(q=>q!==ef.partner.value);if(o)ef.to.value=o}};
     wireSeg(el);ef.ekind.addEventListener("change",sync);ef.partner.addEventListener("change",sync);sync()}
@@ -2752,6 +2858,10 @@ function entryModal(kind,id,weekId){
   $("#ef",el).addEventListener("submit",async e=>{
     e.preventDefault();const f=e.target;busy(f,true);
     const row={partner:f.partner.value,amount:+f.amount.value,entry_date:f.date.value||todayISO(),note:f.note.value.trim()};
+    if(kind==="spend"&&row.amount>0&&(!x||+x.amount!==row.amount||x.date!==row.entry_date)){
+      const twin=[state.week,...state.history].flatMap(wk=>wk.spend).find(y=>y.id!==id&&y.kind!=="loan"&&y.kind!=="carry"&&Math.abs(+y.amount-row.amount)<0.005&&Math.abs(dayNum(y.date)-dayNum(row.entry_date))<=3);
+      if(twin&&!confirm("There is already a "+money(row.amount)+" buy by "+twin.partner+" on "+fmtDate(twin.date)+(twin.note?" ("+twin.note+")":"")+".\n\nSave this one too?")){busy(f,false);return}
+    }
     if(canLoan){row.kind=f.ekind.value;row.to_partner=row.kind==="loan"?f.to.value:null;if(row.kind==="loan"&&row.to_partner===row.partner){toast("Pick two different partners for a loan");busy(f,false);return}}
     let eid=id,r;
     if(row.partner==="__both"){
@@ -3378,6 +3488,7 @@ const actions={
   "sel-export"(){exportSelected()},
   "sel-trade"(){const ids=[...(ui.sel||[])];if(ids.length)tradeModal({outIds:ids})},
   "sel-cancel"(){ui.sel=null;render()},
+  "buys-dupes"(){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).show="dupe";render()},
   "money-f"(id,b){ui.mf=ui.mf||{};ui.mf[b.dataset.kind]=id||"";render()},
   "toggle-sel"(id,row){const c=VW().cards.find(x=>x.id===id);if(!c||!ui.sel)return;if(ui.sel.has(id))ui.sel.delete(id);else ui.sel.add(id);
     // update just this row and the bar so the list never redraws or jumps
@@ -3457,8 +3568,9 @@ function startQuickSelect(id){
   render();
 }
 document.addEventListener("click",e=>{if(lpSuppress&&e.target.closest("[data-act]")){lpSuppress=false;e.preventDefault();return}const t=e.target.closest("[data-act]");if(!t)return;const fn=actions[t.dataset.act];if(fn){e.preventDefault();fn(t.dataset.id,t,e)}});
-document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;paintList()}});
-document.addEventListener("change",e=>{const id=e.target.id;if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}});
+function paintBuys(){const box=$("#buylist");if(!box)return render();const w=VW(),cur=(ui.mf||{}).spend||"",list=w.spend,pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;box.innerHTML=buysList(pick)}
+document.addEventListener("change",e=>{const id=e.target.id;if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
 $("#csvin").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const mode=ui.importMode;const r=new FileReader();r.onload=()=>mode!=="new"&&isLastPack(String(r.result))?importLastPack(String(r.result)):mode==="sold"?importSoldCSV(String(r.result)):mode==="triumph"?importTriumphStatus(String(r.result)):importCSVText(String(r.result));r.readAsText(f)});
 let awayAt=0;
 document.addEventListener("visibilitychange",()=>{if(!sb||!me)return;if(document.hidden){awayAt=Date.now();try{pc&&pc.untrack()}catch(e){}lastTrack=""}else{softRefresh();if(awayAt&&Date.now()-awayAt>20000)reconnectLive();else if(pcStatus!=="SUBSCRIBED"||rtStatus!=="SUBSCRIBED")retryLive(true);trackMe(true)}});
