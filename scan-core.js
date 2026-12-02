@@ -4,9 +4,10 @@
 "use strict";
 const OPT={ys:2,band:true};
 const FORMATS=["Code128","QRCode"];
-const certOf=t=>{const s=String(t||"").trim();const m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{5,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{5,10}$/.test(d)?d:null};
+const certOf=t=>{const s=String(t||"").trim();const m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
 async function zread(id,opt){
-  const r=await G.ZXingWASM.readBarcodes(id,Object.assign({formats:FORMATS,tryHarder:true,maxNumberOfSymbols:4},opt||{}));
+  // one clean line across a Code 128 is enough: its checksum guards the read
+  const r=await G.ZXingWASM.readBarcodes(id,Object.assign({formats:FORMATS,tryHarder:true,maxNumberOfSymbols:4,minLineCount:1},opt||{}));
   for(const x of r){if(x.isValid){const c=certOf(x.text);if(c)return{cert:c,format:x.format}}}
   return null;
 }

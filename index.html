@@ -855,7 +855,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=68;
+const APP_VERSION=69;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1769,7 +1769,7 @@ async function startCamera(video,onCode,quiet){
   try{await video.play()}catch(e){}
   try{const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.focusMode&&cap.focusMode.includes("continuous"))await tr.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}
   let last="",lastT=0,on=true,n=0;
-  const emit=t=>{const c=normalizeCert(t);if(!/^\d{5,10}$/.test(c))return;const now=Date.now();if(c===last&&now-lastT<2500)return;last=c;lastT=now;onCode(c)};
+  const emit=t=>{const c=normalizeCert(t);if(!/^\d{7,10}$/.test(c))return;const now=Date.now();if(c===last&&now-lastT<2500)return;last=c;lastT=now;onCode(c)};
   if(!onCode){camStop=()=>{stream.getTracks().forEach(t=>t.stop());video.srcObject=null};return true}
   let det=null,reader=null;
   if("BarcodeDetector" in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes("qr_code")||f.includes("code_128"))det=new BarcodeDetector({formats:["qr_code","code_128","code_39","data_matrix","itf"].filter(x=>f.includes(x))})}catch(e){}}
@@ -1849,7 +1849,7 @@ async function readBarcodeLegacy(file){
   let bmp;
   try{bmp=window.createImageBitmap?await createImageBitmap(file):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}catch(e){return null}
   const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;
-  const good=t=>{const c=normalizeCert(t);return /^\d{5,10}$/.test(c)?c:null};
+  const good=t=>{const c=normalizeCert(t);return /^\d{7,10}$/.test(c)?c:null};
   if("BarcodeDetector" in window){
     try{const det=new BarcodeDetector();const r=await det.detect(bmp);for(const x of r){const c=good(x.rawValue);if(c)return c}}catch(e){}
   }
@@ -1922,7 +1922,7 @@ function scanModal(mode,opt){
   })};
   const keepBox=$("#sckeep",el);
   keepBox.addEventListener("change",e=>{try{localStorage.setItem("repack-keepphoto",e.target.checked?"1":"0")}catch(x){}});
-  const keep=(id,photo)=>{if(id&&photo&&keepBox.checked&&!attachN(id))keepPhoto(id,photo)};
+  const keep=(id,photo)=>{const done=()=>{if(photo instanceof HTMLCanvasElement)freeCv(photo)};if(id&&photo&&keepBox.checked&&!attachN(id))Promise.resolve(keepPhoto(id,photo)).then(done,done);else done()};
   const add=async(raw,desc,photo,naming)=>{
     const cert=normalizeCert(raw);if(!cert||pending.has(cert))return;
     if(find){
@@ -2019,19 +2019,19 @@ function scanModal(mode,opt){
   const baseTip=()=>autoBox.checked?"Hold the front label in the box":"Fit the front label in the box, then tap";
   const setTip=t=>{if(live.tip===t)return;live.tip=t;gtxt.textContent=t||baseTip();guide.classList.toggle("glare",!!t)};
   autoBox.addEventListener("change",e=>{try{localStorage.setItem("repack-autosnap",e.target.checked?"1":"0")}catch(x){}optLabel();live.tip="x";setTip("")});
-  const fullFrame=()=>{const W=vid.videoWidth,H=vid.videoHeight;return W?scaledCanvas(vid,0,0,W,H,1920):null};
+  const fullFrame=()=>{const W=vid.videoWidth,H=vid.videoHeight;return W&&keepBox.checked?scaledCanvas(vid,0,0,W,H,1600):null};
   // read the name off the same label right after its cert, a few tries while it stays in the box
   // the name is small print: a barcode reads fine on a slightly blurry frame, text does not.
   // So watch the slab for about a second and read the name off the sharpest, least-glared frame.
   const bestFrame=async ms=>{
     const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f)return null;
-    let best=null,bs=-1;const t0=Date.now();
+    let bs=-1,got=false;const t0=Date.now();
     while(Date.now()-t0<ms&&el.isConnected){
       const sc=sharpness(vid,W,H,f)*(live.glare>0.015?0.6:1);
-      if(sc>bs){bs=sc;best=guideCanvas(vid,guide)}
-      await pause(80);
+      if(sc>bs){bs=sc;got=!!labelCanvas(vid,guide,"name")}
+      await pause(90);
     }
-    return best;
+    return got?poolCv("name"):null;
   };
   const hasName=c=>{const x=session.find(y=>y.cert===c);if(x)return !!x.title;const k=tw.cards.find(y=>y.cert===c);return !!(k&&k.desc)};
   const nameSoon=async cert=>{
@@ -2094,11 +2094,25 @@ function scanModal(mode,opt){
   const grab=max=>{const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f||vid.readyState<2)return null;
     const sw=f.w*W,sh=f.h*H,k=Math.min(1,max/sw);lcv.width=Math.max(1,Math.round(sw*k));lcv.height=Math.max(1,Math.round(sh*k));
     lctx.drawImage(vid,f.x*W,f.y*H,sw,sh,0,0,lcv.width,lcv.height);return lctx.getImageData(0,0,lcv.width,lcv.height)};
+  const perf={n:0,grab:0,read:0,down:false,ev:0,calm:0};
+  const track=()=>vid.srcObject&&vid.srcObject.getVideoTracks&&vid.srcObject.getVideoTracks()[0];
+  const tune=()=>{
+    const tr=track();if(!tr)return;
+    if(!perf.down&&perf.n>=12&&(perf.grab/perf.n>45||perf.read/perf.n>700)&&vid.videoWidth>2000){perf.down=true;tr.applyConstraints({width:{ideal:1920},height:{ideal:1080}}).catch(()=>{})}
+    let caps=null;try{caps=tr.getCapabilities&&tr.getCapabilities()}catch(e){}
+    const ec=caps&&caps.exposureCompensation;if(!ec||ec.min==null)return;
+    let want=perf.ev;
+    if(live.glareN>=5&&perf.ev>Math.max(ec.min,-2))want=Math.max(ec.min,-2,perf.ev-0.5);
+    else if(!live.glareN&&++perf.calm>40&&perf.ev<0){want=Math.min(0,perf.ev+0.5);perf.calm=0}
+    if(want!==perf.ev){perf.ev=want;tr.applyConstraints({advanced:[{exposureCompensation:want}]}).catch(()=>{})}
+  };
   const barLoop=async()=>{
     if(!el.isConnected)return;
     if(idle()||!autoBox.checked){setTimeout(barLoop,250);return}
-    const id=grab(1400);if(!id){setTimeout(barLoop,200);return}
-    const r=await liveRead(id);
+    const g0=performance.now(),id=grab(1400);if(!id){setTimeout(barLoop,200);return}
+    const g1=performance.now(),r=await liveRead(id);
+    if(perf.n<30){perf.n++;perf.grab+=g1-g0;perf.read+=performance.now()-g1}
+    if(perf.n%6===0||live.glareN>=5)tune();
     if(!el.isConnected)return;
     if(r&&r.cert&&!idle()&&autoBox.checked)accept(r.cert,null,fullFrame());
     else if(r){
@@ -2120,11 +2134,11 @@ function scanModal(mode,opt){
     if(!el.isConnected)return;
     const m=!idle()&&!live.naming&&autoBox.checked&&ocrBox.checked&&Date.now()-live.hit>1500?frameStats(vid,guide,prevPx):null;if(m)prevPx=m.px;
     if(!m||m.spread<AUTO.content||m.motion>AUTO.moved){setTimeout(ocrLoop,350);return}
-    const cv=guideCanvas(vid,guide);
+    const cv=labelCanvas(vid,guide,"ocr"),t0=Date.now();
     const c=cv?await ocrDigits(cv).catch(()=>null):null;
     if(!el.isConnected)return;
     if(c&&!idle()&&Date.now()-live.hit>1500&&c!==live.cert)vote(c);
-    setTimeout(ocrLoop,150);
+    setTimeout(ocrLoop,Math.max(250,1000-(Date.now()-t0)));
   };
   scanWorker();
   // camera starts right away
@@ -2243,6 +2257,16 @@ function cropCanvas(src,W,H,f,gray,maxW){
   cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));
   const ctx=cv.getContext("2d");if(gray)ctx.filter="grayscale(1) contrast(1.25)";ctx.drawImage(src,x,y,w,h,0,0,cv.width,cv.height);return cv;
 }
+const cvPool={};
+function poolCv(key){return cvPool[key]||(cvPool[key]=document.createElement("canvas"))}
+function freeCv(cv){if(cv&&cv.width!=null){cv.width=0;cv.height=0}}
+// the label for OCR, grayscale and about 1300px wide (text ends up ~40px tall: quick to read, and plenty for Tesseract)
+function labelCanvas(video,guide,key){
+  const f=guideFrac(video,guide),W=video.videoWidth,H=video.videoHeight;if(!f||!W)return null;
+  const x=f.x*W,y=f.y*H,w=f.w*W,h=f.h*H,sc=Math.min(2.5,1300/w),cv=key?poolCv(key):document.createElement("canvas");
+  cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));
+  const ctx=cv.getContext("2d");ctx.filter="grayscale(1) contrast(1.25)";ctx.drawImage(video,x,y,w,h,0,0,cv.width,cv.height);ctx.filter="none";return cv;
+}
 function guideCanvas(video,guide){
   const f=guideFrac(video,guide);return f?cropCanvas(video,video.videoWidth,video.videoHeight,f,true):null;
 }
@@ -2261,7 +2285,7 @@ function frameStats(video,guide,prev){
 }
 // how sharp a region is (variance of the Laplacian on a small grayscale copy); blurry frames score low
 function sharpness(src,W,H,f){
-  const w=200,h=Math.max(20,Math.round(w*(f.h*H)/(f.w*W))),cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const w=200,h=Math.max(20,Math.round(w*(f.h*H)/(f.w*W))),cv=poolCv("sharp");cv.width=w;cv.height=h;
   const ctx=cv.getContext("2d",{willReadFrequently:true});ctx.drawImage(src,f.x*W,f.y*H,f.w*W,f.h*H,0,0,w,h);
   const d=ctx.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
   let n=0,m=0,m2=0;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];n++;m+=l;m2+=l*l}
@@ -2284,7 +2308,7 @@ async function stillShot(video,guide){
   let best=null,score=-1;const k=Math.min(1,1920/Math.max(vw,vh)),cw=Math.round(vw*k),chh=Math.round(vh*k);
   for(let i=0;i<5;i++){
     const cv=document.createElement("canvas");cv.width=cw;cv.height=chh;cv.getContext("2d").drawImage(video,0,0,cw,chh);
-    const sc=sharpness(cv,cw,chh,f);if(sc>score){score=sc;best=cv}
+    const sc=sharpness(cv,cw,chh,f);if(sc>score){freeCv(best);score=sc;best=cv}else freeCv(cv);
     if(i<4)await pause(60);
   }
   return{cv:best,f,W:cw,H:chh};
@@ -2314,7 +2338,7 @@ async function liveRead(id){
   if(!scanDead){const r=await workerRead(id,"fast",5000);if(r||!scanDead)return r||{cert:null,glare:0}}
   try{await loadZX()}catch(e){return null}
   const g=new Uint8ClampedArray(id.width*id.height),d=id.data;for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
-  try{const rd=new ZXing.MultiFormatReader();rd.setHints(zxHints());const t=rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,id.width,id.height)))).getText();const c=normalizeCert(t);return{cert:/^\d{5,10}$/.test(c)?c:null,glare:0}}catch(e){return{cert:null,glare:0}}
+  try{const rd=new ZXing.MultiFormatReader();rd.setHints(zxHints());const t=rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,id.width,id.height)))).getText();const c=normalizeCert(t);return{cert:/^\d{7,10}$/.test(c)?c:null,glare:0}}catch(e){return{cert:null,glare:0}}
 }
 async function imageCanvas(blob,max){
   const bmp=window.createImageBitmap?await createImageBitmap(blob):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob)});
