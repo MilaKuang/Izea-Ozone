@@ -875,7 +875,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=70;
+const APP_VERSION=71;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1743,12 +1743,13 @@ function exportButtons(id){
 // Summary: market minus cost is profit; each partner's spent minus paid back is what they are still owed
 function simpleSummary(w){
   const cs=w.cards,P=state.settings.partners,t=calc(w);
-  const mk=round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),cost=round2(t.spent),profit=round2(mk-cost);
+  const mk=round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),net=round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),cost=round2(t.spent),profit=round2(net-cost);
+  const pcts=[...new Set(cs.filter(c=>!c.sold).map(c=>+c.pct))],pl=pcts.length===1?pcts[0]+"%":"consignor %";
   const sold=cs.filter(c=>c.sold&&c.saleType!=="traded"&&+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null);
   const sellPct=sold.length?round2(sum(sold,c=>+c.soldPrice)/sum(sold,c=>+c.mv)*100):null,buyPct=mk>0&&cost>0?round2(cost/mk*100):null;
   const line=(l,v,cls)=>'<div class="sline'+(cls?" "+cls:"")+'"><span>'+l+"</span><b>"+v+"</b></div>";
-  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
-    '<p class="hint" style="margin:6px 0 0">Sold slabs count at what they sold for, the rest at market value.</p></div>'+
+  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+line("x "+pl,money(net))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
+    '<p class="hint" style="margin:6px 0 0">Sold slabs count at what they sold for; the rest at market value times each slab\'s consignor %.</p></div>'+
     '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+
     '<div class="sech"><h3>Partners</h3></div><div>'+P.map(p=>{const c=pcalc(w,p),still=round2(c.spent-c.paid);
       return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(c.paid))+line("Still owed",money(still),"tot"+(still<0?" neg":""))+"</div>"}).join("")+"</div>";
