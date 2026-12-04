@@ -131,6 +131,7 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .duprow:first-of-type{border-top:0}
 .duprow span:last-child{display:flex;gap:6px}
 @media(prefers-color-scheme:dark){.dupbox{background:#2a1608;border-color:#7c2d12;color:#fdba74}.duprow{border-color:#7c2d12}}
+.setbar{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--pos) 14%,transparent);color:var(--pos);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;font-weight:600}
 .ssum .sline{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;font-size:15px}
 .ssum .sline span{color:var(--mute)}
 .ssum .sline.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
@@ -635,7 +636,7 @@ async function fetchRaw(){
 function buildState(raw){
   const by=(rows,map)=>{const m=new Map();rows.forEach(r=>{if(!m.has(r.week_id))m.set(r.week_id,[]);m.get(r.week_id).push(map(r))});return m};
   const cm=by(raw.cd,mapCard),sm=by(raw.sp,mapEntry),pm=by(raw.po,mapEntry),lm=by(raw.lo||[],mapLot);
-  const mk=w=>({id:w.id,label:w.label,start:w.start_date,end:w.end_date,cards:cm.get(w.id)||[],spend:sm.get(w.id)||[],payouts:pm.get(w.id)||[],lots:lm.get(w.id)||[]});
+  const mk=w=>({id:w.id,label:w.label,start:w.start_date,end:w.end_date,settledAt:w.settled_at||null,settledBy:w.settled_by||"",cards:cm.get(w.id)||[],spend:sm.get(w.id)||[],payouts:pm.get(w.id)||[],lots:lm.get(w.id)||[]});
   const open=raw.wk.find(w=>!w.closed);
   if(!open)throw new Error("No open week found. Re-run setup.sql.");
   const history=raw.wk.filter(w=>w.closed).sort((a,b)=>(b.end_date||"").localeCompare(a.end_date||"")||b.start_date.localeCompare(a.start_date)).map(mk);
@@ -875,7 +876,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=71;
+const APP_VERSION=72;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -972,6 +973,8 @@ function pcalc(w,p){
   // sales money first pays back what each partner spent (split by who spent what); once all spend is back, the rest is profit split evenly
   const T=t.spent,split=S=>{if(S<=T){const back=T>0?round2(S*spent/T):0;return{back,share:0}}return{back:spent,share:round2((S-T)/n)}};
   const now=split(t.soldProfit+T),all=split(t.profit+T);
+  // a week marked settled owes nobody anything
+  if(w.settledAt)return{spent,paid,opening,back:now.back,share:now.share,expBack:all.back,expShare:all.share,left:0,ifAll:0};
   return{spent,paid,opening,back:now.back,share:now.share,expBack:all.back,expShare:all.share,left:round2(opening+now.back+now.share-paid),ifAll:round2(opening+all.back+all.share-paid)};
 }
 const cardLabel=c=>(c.desc||"(no description)")+(c.cert?" | cert "+c.cert:"");
@@ -1018,7 +1021,7 @@ function summaryRows(w,label){
   return rows;
 }
 const fileTag=()=>todayISO();
-const weekLabelCurrent=()=>"Current week (started "+fmtDate(state.week.start)+")";
+const weekLabelCurrent=()=>{const l=String(state.week.label||"").trim();return l&&l!=="Current week"?l:"Current week (started "+fmtDate(state.week.start)+")"};
 
 // ---------- toast / modal ----------
 let toastT;
@@ -1165,6 +1168,7 @@ const VW=()=>(ui.vw&&state.history.find(h=>h.id===ui.vw))||state.week;
 const isPast=()=>VW()!==state.week;
 const weekList=()=>[state.week,...state.history.slice().sort((a,b)=>(b.start||"").localeCompare(a.start||""))];
 function weekStatus(w){
+  if(w.settledAt)return{cls:"done",txt:"Settled"};
   if(w===state.week)return{cls:"open",txt:"This week"};
   const open=w.cards.filter(c=>c.carried&&!c.sold).length,P=state.settings.partners,ow=P.map(p=>pcalc(w,p).left);
   if(open)return{cls:"sell",txt:plural(open,"slab")+" still selling"};
@@ -1173,13 +1177,14 @@ function weekStatus(w){
 }
 function weekBar(){
   const L=weekList(),w=VW(),i=L.indexOf(w),st=weekStatus(w);
-  const nm=w===state.week?"Week of "+shortD(w.start):weekRange(w);
+  const nm=weekName(w);
   return '<div class="wkbar'+(isPast()?" past":"")+'"><button class="wkarr" data-act="week-step" data-id="1"'+(i>=L.length-1?" disabled":"")+' aria-label="Older week">'+ic("back",18)+'</button><button class="wkname" data-act="week-pick"><b>'+esc(nm)+' <i class="caret">&#9662;</i></b><span class="wkst '+st.cls+'">'+esc(st.txt)+'</span></button><button class="wkarr fwd" data-act="week-step" data-id="-1"'+(i<=0?" disabled":"")+' aria-label="Newer week">'+ic("back",18)+"</button></div>"+
     (isPast()?'<div class="pastbar"><span>Viewing a past week. Changes count toward that week.</span><button class="btn sm" data-act="week-go" data-id="">Back to this week</button></div>':"");
 }
 // short week names: "Nov 18 - 21", "Nov 29 - Dec 3", with the year only when it is not this year
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const shortD=iso=>{const d=parseISO(iso);return MON[d.getMonth()]+" "+d.getDate()};
+const weekName=w=>{const l=String(w.label||"").trim();return l&&l!=="Current week"?l:(w===state.week?"Week of "+shortD(w.start):weekRange(w))};
 function weekRange(w){
   if(!w.end)return "Week of "+shortD(w.start);
   const a=parseISO(w.start),b=parseISO(w.end),yr=b.getFullYear()!==new Date().getFullYear()?", "+b.getFullYear():"";
@@ -1200,7 +1205,7 @@ function weekPicker(){
     return c?{ok:true,card:c}:{ok:false};
   };
   const row=(r,h)=>{const on=r.w===VW(),cur=r.w===state.week;
-    return '<button class="wkrow'+(on?" on":"")+'" data-act="week-go" data-id="'+(cur?"":r.w.id)+'"><div class="main"><b>'+esc(cur?"This week":weekRange(r.w))+'</b><small>'+(cur?"Since "+shortD(r.w.start)+" | ":"")+plural(r.w.cards.length,"slab")+" | "+r.t.soldN+" sold"+'</small>'+(h.card?'<small class="wkfound">'+ic("search",12)+esc((h.card.desc||"Cert "+h.card.cert).slice(0,60))+"</small>":"")+(cur?"":'<span class="wkst '+r.st.cls+'">'+esc(r.st.txt)+"</span>")+'</div><div class="amt"><b class="'+(r.t.soldProfit<0?"neg":"")+'">'+money(r.t.soldProfit)+"</b><small>sold profit</small></div></button>"};
+    return '<button class="wkrow'+(on?" on":"")+'" data-act="week-go" data-id="'+(cur?"":r.w.id)+'"><div class="main"><b>'+esc(cur?(weekName(r.w).startsWith("Week of")?"This week":weekName(r.w)):weekName(r.w))+'</b><small>'+(cur?"Since "+shortD(r.w.start)+" | ":weekName(r.w)!==weekRange(r.w)?weekRange(r.w)+" | ":"")+plural(r.w.cards.length,"slab")+" | "+r.t.soldN+" sold"+'</small>'+(h.card?'<small class="wkfound">'+ic("search",12)+esc((h.card.desc||"Cert "+h.card.cert).slice(0,60))+"</small>":"")+(cur?"":'<span class="wkst '+r.st.cls+'">'+esc(r.st.txt)+"</span>")+'</div><div class="amt"><b class="'+(r.t.soldProfit<0?"neg":"")+'">'+money(r.t.soldProfit)+"</b><small>sold profit</small></div></button>"};
   const draw=()=>{
     $("#wkf",el).innerHTML=[["all","All",old.length],["need","Needs attention",nNeed],["done","Settled",old.length-nNeed]].map(([k,t,n])=>'<button class="chip'+(f===k?" on":"")+'" data-wf="'+k+'" type="button">'+t+" <i>"+n+"</i></button>").join("");
     let h="";const cur=rows[0],ch=hit(cur,qy);
@@ -1751,14 +1756,14 @@ function simpleSummary(w){
   return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+line("x "+pl,money(net))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
     '<p class="hint" style="margin:6px 0 0">Sold slabs count at what they sold for; the rest at market value times each slab\'s consignor %.</p></div>'+
     '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+
-    '<div class="sech"><h3>Partners</h3></div><div>'+P.map(p=>{const c=pcalc(w,p),still=round2(c.spent-c.paid);
-      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(c.paid))+line("Still owed",money(still),"tot"+(still<0?" neg":""))+"</div>"}).join("")+"</div>";
+    '<div class="sech"><h3>Partners</h3></div>'+(w.settledAt?'<div class="setbar">'+ic("check",16)+"<span>Settled"+(w.settledBy?" by "+esc(w.settledBy):"")+" on "+esc(fmtTime(w.settledAt))+". Everyone is owed $0.</span></div>":"")+'<div>'+P.map(p=>{const c=pcalc(w,p),still=round2(c.spent-c.paid);
+      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(c.paid))+line("Still owed",money(w.settledAt?0:still),"tot"+(!w.settledAt&&still<0?" neg":""))+"</div>"}).join("")+"</div>";
 }
 function summaryView(){
   const w=VW();
   if(isPast())return simpleSummary(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons(w.id)+
-    '<div class="sech"><h3>Manage</h3></div><div class="quick q2"><button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button><button class="qbtn dz" data-act="del-hist" data-id="'+w.id+'">'+ic("trash")+"Export & delete</button></div>";
-  return simpleSummary(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons("current")+
+    '<div class="sech"><h3>Manage</h3></div><div class="quick q2">'+'<button class="qbtn'+(w.settledAt?"":" ok")+'" data-act="settle-week" data-id="'+w.id+'">'+ic(w.settledAt?"back":"check")+(w.settledAt?"Undo settled":"Mark settled")+"</button>"+'<button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button><button class="qbtn dz" data-act="del-hist" data-id="'+w.id+'">'+ic("trash")+"Export & delete</button></div>";
+  return simpleSummary(w)+'<div class="sech"><h3>Manage</h3></div><div class="quick q2">'+'<button class="qbtn'+(w.settledAt?"":" ok")+'" data-act="settle-week" data-id="'+w.id+'">'+ic(w.settledAt?"back":"check")+(w.settledAt?"Undo settled":"Mark settled")+"</button>"+'<button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button></div><div class="sech"><h3>Export this week</h3></div>'+exportButtons("current")+
   '<div class="sech"><h3>End of week</h3></div><div class="cardbox"><h3>Close week and reset</h3><p class="hint">Saves this week to History for everyone, then clears cards, spend and payouts. Weeks reset on '+DAYS[state.settings.resetDay]+'s (change in Settings).</p><button class="btn block" data-act="close-week">Close week and start new</button></div>';
 }
 function historyView(){
@@ -1794,10 +1799,20 @@ function weekMenu(id){
   });
 }
 function renameWeekModal(id){
-  const h=state.history.find(x=>x.id===id);if(!h)return;
-  const el=modal('<h2>Rename week</h2><form id="rwf">'+field("Name",'<input name="label" value="'+esc(h.label)+'" required>')+'<div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
+  const h=state.week.id===id?state.week:state.history.find(x=>x.id===id);if(!h)return;
+  const cur=String(h.label||"")==="Current week"?"":h.label||"";
+  const el=modal('<h2>Rename week</h2><form id="rwf">'+field("Name",'<input name="label" value="'+esc(cur)+'" placeholder="'+esc(h===state.week?"Week of "+shortD(h.start):weekRange(h))+'" required>')+'<div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
   $("#rwf",el).addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=f.label.value.trim();if(!v)return;busy(f,true);
     if(await api(sb.from("weeks").update({label:v}).eq("id",id))){closeModal();await refreshRender();toast("Week renamed")}else busy(f,false)});
+}
+// mark a week settled (everyone owed $0) or undo it
+async function settleWeek(id){
+  const w=state.week.id===id?state.week:state.history.find(x=>x.id===id);if(!w)return;
+  const on=!w.settledAt;
+  if(on){const ok=await new Promise(res=>{const el=modal('<div class="dzic" style="background:var(--pos);color:#fff">'+ic("check",26)+'</div><h2 class="center">Mark this week settled?</h2><p class="hint center"><b>'+esc(weekName(w))+'</b> will show everyone owed $0, on every phone. You can undo it later.</p><div class="actions"><button class="btn" id="stok" type="button">Yes, settled</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div>');$("#stok",el).addEventListener("click",()=>{closeModal();res(true)});setTimeout(()=>{const ob=new MutationObserver(()=>{if(!document.body.contains(el)){ob.disconnect();res(false)}});ob.observe(document.body,{childList:true,subtree:true})},0)});if(!ok)return}
+  let r;try{r=await sb.from("weeks").update(on?{settled_at:new Date().toISOString(),settled_by:me&&me.name||null}:{settled_at:null,settled_by:null}).eq("id",id)}catch(e){r={error:e}}
+  if(r&&r.error){const m=String(r.error.message||"");toast(/settled/.test(m)?"Run upgrade-11.sql in Supabase first":errText(r.error));return}
+  await refreshRender();toast(on?"Week settled. Everyone is owed $0.":"Settled undone")
 }
 function deleteWeekModal(id){
   const h=state.history.find(x=>x.id===id);if(!h)return;
@@ -3536,6 +3551,7 @@ const actions={
   "del-hist"(id){deleteWeekModal(id)},
   "week-menu"(id){weekMenu(id)},
   "rename-week"(id){renameWeekModal(id)},
+  "settle-week"(id){settleWeek(id)},
   exp(id,t){doExport(t.dataset.kind,id)},
   "exp-all"(id,t){doExportAll(t.dataset.kind)},
   "exp-audit"(){exportAudit()},
