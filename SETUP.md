@@ -303,3 +303,7 @@ Run **upgrade-11.sql** once in Supabase (SQL Editor > New query > paste > Run). 
 ## Version 75: delete a lot
 - Every "Added together" box (like a lot of singles from Add a lot) has a red trash button. It deletes all the cards in that box for everyone, with their photos.
 - If a buy was saved at the same time (Add a lot with a price paid), the delete screen offers to delete that buy too. It's checked by default; uncheck it to keep the buy in spending.
+
+## Version 76: fast saves, photos never lost
+- Saving a buy or card with photos closes the sheet right away. Photos upload in the background, 4 at a time, with an "Uploading N photos..." pill.
+- Each photo is kept on the phone until it's uploaded. If the app is closed or loses signal mid-upload, the photos finish uploading the next time the app opens (or when signal comes back).

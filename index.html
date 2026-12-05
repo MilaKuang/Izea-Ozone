@@ -134,6 +134,8 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .duprow:first-of-type{border-top:0}
 .duprow span:last-child{display:flex;gap:6px}
 @media(prefers-color-scheme:dark){.dupbox{background:#2a1608;border-color:#7c2d12;color:#fdba74}.duprow{border-color:#7c2d12}}
+#uppill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#uppill .spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:upspin .8s linear infinite}@keyframes upspin{to{transform:rotate(360deg)}}
 .setbar{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--pos) 14%,transparent);color:var(--pos);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;font-weight:600}
 .ssum .sline{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;font-size:15px}
 .ssum .sline span{color:var(--mute)}
@@ -881,7 +883,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=75;
+const APP_VERSION=76;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1094,7 +1096,7 @@ async function enter(session){
     if(m.error)throw m.error;
     if(!m.data){ui.denied=email;me=null;render();return}
     ui.denied="";me={name:m.data.name,email};
-    await loadAll();subscribe();render();
+    await loadAll();subscribe();render();setTimeout(drainUploads,1500);
   }catch(e){
     // offline fallback: show the last saved copy read-only
     if(isNetErr(e)&&loadCache((session.user.email||"").toLowerCase())){render();return}
@@ -2642,16 +2644,68 @@ async function flushPhotos(){
   }finally{photoBusy=false}
   if(!photoQ.length&&ui.dirty&&!document.querySelector(".overlay"))refreshRender();
 }
-async function uploadPhotos(kind,entityId,blobs){
-  let ok=0;
-  for(const b of blobs){
+// photos go up 4 at a time instead of one after another
+async function uploadPhotos(kind,entityId,blobs,onEach){
+  let ok=0,i=0;
+  const one=async b=>{
     const path=kind+"/"+entityId+"/"+uid()+".jpg";
-    if(!await api(sb.storage.from("receipts").upload(path,b,{contentType:"image/jpeg"})))continue;
+    if(!await api(sb.storage.from("receipts").upload(path,b,{contentType:"image/jpeg"}))){return false}
     const row={path};row[FK[kind]]=entityId;
-    if(await api(sb.from("attachments").insert(row)))ok++;else await removeFiles([path]);
-  }
+    if(await api(sb.from("attachments").insert(row))){ok++;return true}
+    await removeFiles([path]);return false;
+  };
+  const worker=async()=>{while(i<blobs.length){const b=blobs[i++];const r=await one(b);if(onEach)onEach(r)}};
+  await Promise.all(Array.from({length:Math.min(4,blobs.length)},worker));
   return ok;
 }
+// save first, then send the photos in the background; each photo is kept on the phone until it is uploaded,
+// so closing the app or losing signal never loses it: it finishes the next time the app opens
+const UQ_DB="repack-upq";
+function uqDb(){return new Promise((res,rej)=>{const r=indexedDB.open(UQ_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"k"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function uqDo(mode,fn){const db=await uqDb();return new Promise((res,rej)=>{const tx=db.transaction("q",mode),st=tx.objectStore("q");let out;const r=fn(st);if(r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>{db.close();res(out)};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)}})}
+const uqPut=items=>uqDo("readwrite",st=>{items.forEach(x=>st.put(x))});
+const uqDel=k=>uqDo("readwrite",st=>{st.delete(k)});
+const uqAll=()=>uqDo("readonly",st=>st.getAll());
+let bgUp=0,uqRun=false;
+function upPill(){
+  let el=document.getElementById("uppill");
+  if(!bgUp){if(el)el.remove();return}
+  if(!el){el=document.createElement("div");el.id="uppill";el.setAttribute("role","status");document.body.appendChild(el)}
+  el.innerHTML='<span class="spin"></span>Uploading '+plural(bgUp,"photo")+"...";
+}
+window.addEventListener("beforeunload",e=>{if(bgUp){e.preventDefault();e.returnValue=""}});
+async function uploadInBackground(kind,id,blobs){
+  if(!blobs.length)return;
+  const items=blobs.map(b=>({k:uuid(),kind,id,b,t:Date.now(),by:me&&me.email||""}));
+  try{await uqPut(items)}catch(e){
+    // no phone storage: upload straight away like before
+    bgUp+=blobs.length;upPill();const ok=await uploadPhotos(kind,id,blobs,()=>{bgUp=Math.max(0,bgUp-1);upPill()});
+    if(ok<blobs.length)toast(plural(blobs.length-ok,"photo")+" did not upload. Add "+(blobs.length-ok===1?"it":"them")+" again.");
+    if(!document.querySelector(".overlay"))refreshRender();else ui.dirty=true;return}
+  drainUploads();
+}
+async function drainUploads(){
+  if(uqRun||!sb||!me)return;uqRun=true;let done=0,left=0;
+  try{
+    const all=(await uqAll()).filter(x=>!x.by||x.by===me.email);if(!all.length)return;
+    bgUp=all.length;upPill();
+    let i=0;const worker=async()=>{while(i<all.length){const x=all[i++];
+      const path=x.kind+"/"+x.id+"/"+uuid()+".jpg";let up;
+      try{up=await sb.storage.from("receipts").upload(path,x.b,{contentType:"image/jpeg"})}catch(e){up={error:e}}
+      if(up&&up.error){left++;bgUp=Math.max(0,bgUp-1);upPill();continue}
+      let ins;try{ins=await sb.from("attachments").insert({path,[FK[x.kind]]:x.id})}catch(e){ins={error:e}}
+      if(ins&&ins.error){try{await sb.storage.from("receipts").remove([path])}catch(e){}
+        // the buy or card was deleted: nothing to attach the photo to
+        if(!isNetErr(ins.error)&&/foreign key|violates/i.test(String(ins.error.message||"")))await uqDel(x.k).catch(()=>{});else left++;
+        bgUp=Math.max(0,bgUp-1);upPill();continue}
+      await uqDel(x.k).catch(()=>{});done++;bgUp=Math.max(0,bgUp-1);upPill()}};
+    await Promise.all(Array.from({length:Math.min(4,all.length)},worker));
+  }catch(e){}finally{uqRun=false;bgUp=0;upPill()}
+  if(done)toast(plural(done,"photo")+" saved"+(left?" | "+left+" waiting for signal":""));
+  else if(left)toast(plural(left,"photo")+" waiting for signal. They upload when you're back online.");
+  if(done){if(!document.querySelector(".overlay"))refreshRender();else ui.dirty=true}
+}
+window.addEventListener("online",()=>setTimeout(drainUploads,2000));
 // drag a photo down to close it; a short drag springs back
 function swipeToClose(lb,img){
   let y0=null,x0=0,t0=0,dy=0,id=null;
@@ -2700,7 +2754,7 @@ function photoWidget(el,kind,entityId){
   $("#ph-pickb",el).addEventListener("click",()=>{fp.value="";fp.click()});
   fc.addEventListener("change",()=>add([...fc.files]));fp.addEventListener("change",()=>add([...fp.files]));
   paint();
-  var wd={add,pending,upload:async id=>{const n=await uploadPhotos(kind,id,pending.map(p=>p.blob));pending.length=0;return n}};
+  var wd={add,pending,upload:async id=>{const n=await uploadPhotos(kind,id,pending.map(p=>p.blob));pending.length=0;return n},uploadBg:id=>{uploadInBackground(kind,id,pending.map(p=>p.blob));pending.length=0}};
   el.__photo=wd;return wd;
 }
 
@@ -2865,7 +2919,7 @@ function cardModal(id,carry){
       const rows=[[P[0],a0],[P[1],a1]].filter(x=>x[1]>0).map(([p,a])=>({week_id:w.id,partner:p,amount:a,entry_date:rec.soldDate||todayISO(),note:(v==="traded"?"Trade cash split (":"Sale split (")+p0+"/"+(100-p0)+"): "+label,card_id:cardId}));
       if(rows.length){if(await api(sb.from("payouts").insert(rows)))await api(sb.from("cards").update({split_done:true}).eq("id",cardId))}
     }
-    if(ph.pending.length)await ph.upload(cardId);
+    if(ph.pending.length)ph.uploadBg(cardId);
     return rec;
   };
   f.addEventListener("submit",async e=>{e.preventDefault();busy(f,true);const r=await commit();if(r){closeModal();await refreshRender()}else busy(f,false)});
@@ -2944,13 +2998,13 @@ function entryModal(kind,id,weekId){
       const rows=P.map((p,i)=>Object.assign({week_id:w.id},row,{partner:p,amount:i===P.length-1?round2(row.amount-half*(P.length-1)):half,note:row.note||"Split 50/50"}));
       r=await api(sb.from(kind).insert(rows).select("id"));
       if(!r){busy(f,false);return}
-      if(ph.pending.length&&r.data&&r.data[0])await ph.upload(r.data[0].id);
+      if(ph.pending.length&&r.data&&r.data[0])ph.uploadBg(r.data[0].id);
       closeModal();await refreshRender();toast("Paid "+P.map(p=>p+" "+money(half)).join(" | "));return;
     }
     if(x)r=await api(sb.from(kind).update(row).eq("id",id));
     else{r=await api(sb.from(kind).insert(Object.assign({week_id:w.id},row)).select("id").single());if(r)eid=r.data.id}
     if(!r){busy(f,false);return}
-    if(ph.pending.length)await ph.upload(eid);
+    if(ph.pending.length)ph.uploadBg(eid);
     closeModal();await refreshRender();
   });
   const de=$("#dele",el);if(de)de.addEventListener("click",async()=>{if(confirm("Delete this entry?")){const paths=photoPaths([id]);if(await api(sb.from(kind).delete().eq("id",id))){removeFiles(paths);closeModal();await refreshRender()}}});
