@@ -299,3 +299,7 @@ Run **upgrade-11.sql** once in Supabase (SQL Editor > New query > paste > Run). 
 ## Version 74: cards added together are boxed
 - Cards one person added in one go are boxed together in amber on the Cards tab: "Added together | name", the date and time, how many, market value and how many sold. "In one go" means each card was added within 3 minutes of the one before. Sold lots keep their blue box.
 - Tap a box header to fold it up or open it again.
+
+## Version 75: delete a lot
+- Every "Added together" box (like a lot of singles from Add a lot) has a red trash button. It deletes all the cards in that box for everyone, with their photos.
+- If a buy was saved at the same time (Add a lot with a price paid), the delete screen offers to delete that buy too. It's checked by default; uncheck it to keep the buy in spending.

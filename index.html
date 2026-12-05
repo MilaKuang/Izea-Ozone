@@ -107,7 +107,7 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .lot.trade{--lot:#7c3aed;--lot-soft:#f6f0ff}
 .lot.upl{--lot:#d97706;--lot-soft:#fffbeb}
 @media(prefers-color-scheme:dark){.lot.upl{--lot:#fbbf24;--lot-soft:#221806}}
-.lot.upl.shut{padding-bottom:0}.upchev{display:inline-grid;color:var(--lot);transform:rotate(90deg);transition:transform .15s}.lot.upl.shut .upchev{transform:rotate(0)}
+.lot.upl.shut{padding-bottom:0}.loth .amt .updel{border:0;background:transparent;color:var(--neg);padding:6px;margin-right:2px;border-radius:10px;cursor:pointer;display:inline-grid;vertical-align:middle}.loth .amt .updel:active{background:color-mix(in srgb,var(--neg) 12%,transparent)}.upchev{display:inline-grid;color:var(--lot);transform:rotate(90deg);transition:transform .15s}.lot.upl.shut .upchev{transform:rotate(0)}
 @media(prefers-color-scheme:dark){.lot.trade{--lot:#a78bfa;--lot-soft:#1a1430}}
 .trsec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
 .trsec h3{margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
@@ -881,7 +881,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=74;
+const APP_VERSION=75;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1344,7 +1344,26 @@ function uploadBlockHTML(b,vis,edit){
   const what=[nB?plural(nB,"slab"):"",nS?plural(nS,"single"):""].filter(Boolean).join(", "),mv=round2(sum(all,c=>c.sold?cashIn(c):(+c.mv||0)));
   const t1=new Date(b.start),t2=new Date(b.end),tm=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
   const when=shortD(isoOf(t1))+" | "+tm(t1)+(tm(t1)!==tm(t2)?" - "+tm(t2):"");
-  return '<section class="lot upl'+(open?"":" shut")+'"><div class="loth" data-act="up-toggle" data-id="'+b.id+'" role="button" aria-expanded="'+open+'"><div class="lotic">'+ic("upload",22)+"<i>"+all.length+'</i></div><div class="main"><div class="lotk">Added together'+(b.who?" | "+esc(b.who):"")+'</div><div class="desc">'+esc(when)+'</div><div class="sub">'+what+" | mkt "+money(mv)+(sold?" | "+sold+" sold":"")+(vis.length<all.length?" | "+vis.length+" shown":"")+'</div></div><div class="amt"><span class="upchev">'+ic("open",18)+"</span></div></div>"+(open?vis.map(c=>cardRowHTML(c,edit)).join(""):"")+"</section>";
+  return '<section class="lot upl'+(open?"":" shut")+'"><div class="loth" data-act="up-toggle" data-id="'+b.id+'" role="button" aria-expanded="'+open+'"><div class="lotic">'+ic("upload",22)+"<i>"+all.length+'</i></div><div class="main"><div class="lotk">Added together'+(b.who?" | "+esc(b.who):"")+'</div><div class="desc">'+esc(when)+'</div><div class="sub">'+what+" | mkt "+money(mv)+(sold?" | "+sold+" sold":"")+(vis.length<all.length?" | "+vis.length+" shown":"")+'</div></div><div class="amt"><button class="updel" type="button" data-act="up-del" data-id="'+b.id+'" aria-label="Delete these cards">'+ic("trash",18)+'</button><span class="upchev">'+ic("open",18)+"</span></div></div>"+(open?vis.map(c=>cardRowHTML(c,edit)).join(""):"")+"</section>";
+}
+// delete every card in an "Added together" box, and the buy that was saved with it if there is one
+function upDeleteModal(bid){
+  const w=VW(),b=uploadBatches(w).get(bid.slice(3));if(!b){toast("Those cards were changed. Try again.");return}
+  const cards=b.cards,ids=cards.map(c=>c.id),paths=photoPaths(ids),soldN=cards.filter(c=>c.sold).length;
+  const t1=Date.parse(b.start)-UP_GAP,t2=Date.parse(b.end)+UP_GAP;
+  const buy=w.spend.find(x=>x.kind==="buy"&&x.createdAt&&(x.createdBy||"")===b.who&&Date.parse(x.createdAt)>=t1&&Date.parse(x.createdAt)<=t2);
+  const nS=cards.filter(c=>c.kind==="single").length,nB=cards.length-nS,what=[nB?plural(nB,"slab"):"",nS?plural(nS,"single"):""].filter(Boolean).join(" and ");
+  const el=modal('<div class="dzic">'+ic("trash",26)+'</div><h2 class="center">Delete this lot?</h2><p class="hint center">Deletes all '+what+' added together'+(b.who?" by "+esc(b.who):"")+" on "+esc(shortD(isoOf(new Date(b.start))))+", for everyone"+(paths.length?", along with "+plural(paths.length,"photo"):"")+". This cannot be undone."+(soldN?" <b>"+soldN+" of them "+(soldN===1?"is":"are")+" already sold.</b>":"")+"</p>"+
+    (buy?'<label class="chk"><input type="checkbox" id="udbuy" checked>Also delete the buy: '+esc(buy.note||"Buy")+" | "+esc(buy.partner)+" | "+money(buy.amount)+"</label>":"")+
+    '<label class="chk"><input type="checkbox" id="udok">I understand this deletes them for everyone</label><div class="actions"><button class="btn dangerf" id="udgo" type="button" disabled>'+ic("trash",18)+"Delete "+plural(cards.length,"card")+'</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div>');
+  const go=$("#udgo",el);$("#udok",el).addEventListener("change",e=>{go.disabled=!e.target.checked});
+  go.addEventListener("click",async()=>{
+    el.querySelectorAll("button").forEach(x=>x.disabled=true);let ok=0;
+    for(let k=0;k<ids.length;k+=8){const rs=await Promise.all(ids.slice(k,k+8).map(id=>api(sb.from("cards").delete().eq("id",id))));ok+=rs.filter(Boolean).length}
+    removeFiles(paths);let bt="";
+    if(buy&&$("#udbuy",el).checked){const bp=photoPaths([buy.id]);if(await api(sb.from("spend").delete().eq("id",buy.id))){removeFiles(bp);bt=" and the "+money(buy.amount)+" buy"}}
+    closeModal();await refreshRender();toast(plural(ok,"card")+bt+" deleted");
+  });
 }
 // ---------- singles: raw cards, usually bought as a lot ----------
 const CONDS=["NM","LP","MP","HP","DMG"];
@@ -3561,6 +3580,7 @@ const actions={
   "psa-fill"(){psaFillModal()},
   back(){ui.hist=null;render()},
   filter(id){ui.filter=id;render()},
+  "up-del"(id){upDeleteModal(id)},
   "up-toggle"(id){ui.upShut=ui.upShut||new Set();ui.upShut.has(id)?ui.upShut.delete(id):ui.upShut.add(id);render()},
   kind(id){ui.kind=id;try{localStorage.setItem("repack-kind",id)}catch(e){}render()},
   async "q-flush"(){if(navigator.onLine===false){toast("Still no signal");return}if(ui.offline)await tryOnline();else syncAll();if(ui.offline)toast("Still no signal")},
