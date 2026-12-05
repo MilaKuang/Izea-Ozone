@@ -105,6 +105,9 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .lotsel.on{background:var(--acc);border-color:var(--acc)}
 .lotsel.some{background:var(--lot);border-color:var(--lot)}
 .lot.trade{--lot:#7c3aed;--lot-soft:#f6f0ff}
+.lot.upl{--lot:#d97706;--lot-soft:#fffbeb}
+@media(prefers-color-scheme:dark){.lot.upl{--lot:#fbbf24;--lot-soft:#221806}}
+.lot.upl.shut{padding-bottom:0}.upchev{display:inline-grid;color:var(--lot);transform:rotate(90deg);transition:transform .15s}.lot.upl.shut .upchev{transform:rotate(0)}
 @media(prefers-color-scheme:dark){.lot.trade{--lot:#a78bfa;--lot-soft:#1a1430}}
 .trsec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
 .trsec h3{margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
@@ -878,7 +881,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=73;
+const APP_VERSION=74;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1305,16 +1308,43 @@ function cardListHTML(){
   const l=filteredCards(),w=VW(),edit=ui.sel?"sel":true;
   if(l.length){
     // slabs from the same sale lot sit together in one box, where the first of them would be
-    const lots=new Map(lotsOfW(w).map(x=>[x.id,x])),done=new Set();let out="";
+    const lots=new Map(lotsOfW(w).map(x=>[x.id,x])),done=new Set(),ub=uploadBatches(w);let out="";
     for(const c of l){
       const lot=c.lot&&lots.get(c.lot);
-      if(!lot){out+=cardRowHTML(c,edit);continue}
+      if(!lot){
+        // cards added together in one go sit in one box too
+        const bt=ub.get(c.id),vis=bt?l.filter(x=>!(x.lot&&lots.get(x.lot))&&ub.get(x.id)===bt):[];
+        if(vis.length<2){out+=cardRowHTML(c,edit);continue}
+        if(done.has(bt.id))continue;done.add(bt.id);
+        out+=uploadBlockHTML(bt,vis,edit);continue}
       if(done.has(lot.id))continue;done.add(lot.id);
       out+=lotBlockHTML(w,lot,l.filter(x=>x.lot===lot.id),edit);
     }
     return out;
   }
   return VW().cards.length?emptyBox("search","No cards match. Try another filter."):emptyBox("cards","No cards yet. Tap Scan certs or Add card.");
+}
+// cards one person added in one go: same person, each added within 3 minutes of the one before
+const UP_GAP=3*60*1000;
+function uploadBatches(w){
+  const m=new Map(),by=new Map();
+  w.cards.filter(c=>c.createdAt).forEach(c=>{const k=c.createdBy||"";if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
+  for(const [who,cs] of by){
+    cs.sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+    let cur=null,last=0;
+    for(const c of cs){const t=Date.parse(c.createdAt);
+      if(!cur||t-last>UP_GAP){cur={id:"up-"+c.id,who,start:c.createdAt,end:c.createdAt,cards:[]}}
+      cur.cards.push(c);cur.end=c.createdAt;last=t;m.set(c.id,cur)}
+  }
+  for(const [id,b] of m)if(b.cards.length<2)m.delete(id);
+  return m;
+}
+function uploadBlockHTML(b,vis,edit){
+  const all=b.cards,nS=all.filter(c=>c.kind==="single").length,nB=all.length-nS,sold=all.filter(c=>c.sold).length,open=!(ui.upShut&&ui.upShut.has(b.id));
+  const what=[nB?plural(nB,"slab"):"",nS?plural(nS,"single"):""].filter(Boolean).join(", "),mv=round2(sum(all,c=>c.sold?cashIn(c):(+c.mv||0)));
+  const t1=new Date(b.start),t2=new Date(b.end),tm=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  const when=shortD(isoOf(t1))+" | "+tm(t1)+(tm(t1)!==tm(t2)?" - "+tm(t2):"");
+  return '<section class="lot upl'+(open?"":" shut")+'"><div class="loth" data-act="up-toggle" data-id="'+b.id+'" role="button" aria-expanded="'+open+'"><div class="lotic">'+ic("upload",22)+"<i>"+all.length+'</i></div><div class="main"><div class="lotk">Added together'+(b.who?" | "+esc(b.who):"")+'</div><div class="desc">'+esc(when)+'</div><div class="sub">'+what+" | mkt "+money(mv)+(sold?" | "+sold+" sold":"")+(vis.length<all.length?" | "+vis.length+" shown":"")+'</div></div><div class="amt"><span class="upchev">'+ic("open",18)+"</span></div></div>"+(open?vis.map(c=>cardRowHTML(c,edit)).join(""):"")+"</section>";
 }
 // ---------- singles: raw cards, usually bought as a lot ----------
 const CONDS=["NM","LP","MP","HP","DMG"];
@@ -3531,6 +3561,7 @@ const actions={
   "psa-fill"(){psaFillModal()},
   back(){ui.hist=null;render()},
   filter(id){ui.filter=id;render()},
+  "up-toggle"(id){ui.upShut=ui.upShut||new Set();ui.upShut.has(id)?ui.upShut.delete(id):ui.upShut.add(id);render()},
   kind(id){ui.kind=id;try{localStorage.setItem("repack-kind",id)}catch(e){}render()},
   async "q-flush"(){if(navigator.onLine===false){toast("Still no signal");return}if(ui.offline)await tryOnline();else syncAll();if(ui.offline)toast("Still no signal")},
   conflicts(){conflictsModal()},

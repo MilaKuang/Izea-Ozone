@@ -295,3 +295,7 @@ Run **upgrade-11.sql** once in Supabase (SQL Editor > New query > paste > Run). 
 - Cards tab has a Slabs | Singles switch at the top once a week has singles. The total, counts, filters, list and "From earlier weeks" only show the side you picked. The app remembers your choice on each phone.
 - Add card defaults to a single while you're on Singles.
 - Summary splits Total market into Slabs and Singles.
+
+## Version 74: cards added together are boxed
+- Cards one person added in one go are boxed together in amber on the Cards tab: "Added together | name", the date and time, how many, market value and how many sold. "In one go" means each card was added within 3 minutes of the one before. Sold lots keep their blue box.
+- Tap a box header to fold it up or open it again.
