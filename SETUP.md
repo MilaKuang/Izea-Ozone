@@ -290,3 +290,8 @@ The All filter's total now counts sold slabs at what they sold for (including tr
 Run **upgrade-11.sql** once in Supabase (SQL Editor > New query > paste > Run). It adds two columns to weeks.
 - Summary > Manage > **Mark settled**: everyone shows as owed $0 for that week, on every phone, and the week reads "Settled". **Undo settled** puts it back.
 - A renamed week now shows its name in the week bar and the week picker. The current week can be renamed too.
+
+## Version 73: slabs and singles separated
+- Cards tab has a Slabs | Singles switch at the top once a week has singles. The total, counts, filters, list and "From earlier weeks" only show the side you picked. The app remembers your choice on each phone.
+- Add card defaults to a single while you're on Singles.
+- Summary splits Total market into Slabs and Singles.

@@ -134,6 +134,7 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .setbar{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--pos) 14%,transparent);color:var(--pos);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;font-weight:600}
 .ssum .sline{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;font-size:15px}
 .ssum .sline span{color:var(--mute)}
+.ssum .sline.sub{font-size:13.5px;padding:2px 0}
 .ssum .sline.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
 .ssum .sline.tot span{color:var(--ink);font-weight:700}
 .ssum .sline.tot b{font-size:20px}
@@ -267,6 +268,7 @@ input[type=checkbox]{width:auto;transform:scale(1.3);margin-right:10px;accent-co
 .two>div{min-width:0}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
+.kseg{margin:0 0 12px}.kseg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 4px;font-size:15px}.kseg button i{font-style:normal;font-size:12px;opacity:.75;background:color-mix(in srgb,currentColor 14%,transparent);border-radius:99px;padding:1px 7px}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:9px;padding:9px 2px;font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg button.on{background:var(--acc);color:var(--acc-ink)}
@@ -581,7 +583,7 @@ const sum=(a,f)=>round2(a.reduce((t,x)=>t+(+f(x)||0),0));
 
 let sb=null,state=null,me=null,rt=null,rtT=null;
 let UIP={};try{UIP=JSON.parse(localStorage.getItem("repack-ui"))||{}}catch(e){}
-let ui={sort:UIP.sort||"new",owner:"",sel:null,tab:"cards",q:"",filter:"all",hist:null,actUser:"",offline:false,dirty:false,recovery:false,denied:""};
+let ui={kind:(()=>{try{return localStorage.getItem("repack-kind")==="single"?"single":"slab"}catch(e){return "slab"}})(),sort:UIP.sort||"new",owner:"",sel:null,tab:"cards",q:"",filter:"all",hist:null,actUser:"",offline:false,dirty:false,recovery:false,denied:""};
 
 // ---------- config ----------
 function cfg(){
@@ -876,7 +878,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=72;
+const APP_VERSION=73;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1284,10 +1286,13 @@ function cardRowHTML(c,edit,view,inLot){
 const gradeOf=c=>{const m=String(c.desc||"").match(/\bPSA\s*(10|[1-9](?:\.5)?)\b/i);return m?+m[1]:null};
 // flags are for slabs still to sell: once sold, traded or accepted by a repacker they no longer show
 const flagsOf=c=>{if(c.sold||c.repack==="accepted")return [];const f=[],g=gradeOf(c),n=+String(c.cert||"").replace(/\D/g,"");if(g!=null&&g<7)f.push("PSA "+g);if(n>0&&n<70000000)f.push("Old cert");return f};
+// slabs and singles live in separate lists on the Cards tab once a week has singles
+const kindSplit=()=>!!state.hasSingles&&(VW().cards.some(c=>c.kind==="single")||(!isPast()&&stillSelling().some(x=>x.c.kind==="single")));
+const kindOk=c=>!kindSplit()||(ui.kind==="single"?c.kind==="single":c.kind!=="single");
 function statusOk(c,f){return f==="buys"?!!c.buyId:f==="singles"?c.kind==="single":f==="slabs"?c.kind!=="single":f==="flag"?flagsOf(c).length>0:f==="stock"?(!c.sold&&c.repack!=="accepted"&&c.repack!=="pending"):f==="pending"?(!c.sold&&c.repack==="pending"):f==="accepted"?(!c.sold&&c.repack==="accepted"):f==="sold"?c.sold:f==="need"?(!c.sold&&!(c.desc&&+c.mv)):true}
 function filteredCards(){
   const q=ui.q.trim().toLowerCase();
-  const l=VW().cards.filter(c=>statusOk(c,ui.filter)&&(!ui.owner||c.owner===ui.owner)&&(!q||(c.desc+" "+(c.cert||"")+" "+c.owner+" "+(c.notes||"")).toLowerCase().includes(q))).slice();
+  const l=VW().cards.filter(c=>kindOk(c)&&statusOk(c,ui.filter)&&(!ui.owner||c.owner===ui.owner)&&(!q||(c.desc+" "+(c.cert||"")+" "+c.owner+" "+(c.notes||"")).toLowerCase().includes(q))).slice();
   const val=c=>c.sold?(+c.soldPrice||0):(+c.mv||0);
   if(ui.sort==="value")l.sort((a,b)=>val(b)-val(a));
   else if(ui.sort==="low")l.sort((a,b)=>val(a)-val(b));
@@ -1395,7 +1400,7 @@ function singlesModal(buyId,init){
     const date=b?(b.date||todayISO()):(f.date.value||todayISO());
     const cards=rs.flatMap(r=>Array.from({length:r.qty},()=>Object.assign(newCardRow({date,cert:r.cert,desc:r.desc,owner:f.owner.value,mv:r.mv===""?"":+r.mv,pct:+f.pct.value||state.settings.defaultPct},w.id),{id:uuid(),kind:r.slab?"slab":"single",cond:r.slab?null:r.cond})));
     const ok=await api(sb.from("cards").insert(cards));
-    closeModal();ui.tab="cards";ui.filter=rs.some(r=>!r.slab)?"singles":"all";await refreshRender();
+    closeModal();ui.tab="cards";ui.filter="all";if(rs.some(r=>!r.slab))ui.kind="single";await refreshRender();
     toast(ok?"Added "+plural(cards.length,"card")+(bid&&!b?" | "+money(+f.paid.value)+" added to spending":""):"Some cards could not be saved");
   });
 }
@@ -1571,7 +1576,7 @@ function filterHeroTop(cs,t){
   const lbl={stock:"In stock",pending:"Pending",accepted:"Accepted",flag:"Flagged"}[ui.filter];
   if(!lbl)return mvPair("Unsold",t.mv,t.due);
   const l=cs.filter(c=>statusOk(c,ui.filter));
-  return mvPair(lbl,round2(sum(l,c=>c.mv)),round2(sum(l,payoutOf)),plural(l.length,"slab"));
+  return mvPair(lbl,round2(sum(l,c=>c.mv)),round2(sum(l,payoutOf)),plural(l.length,kindSplit()&&ui.kind==="single"?"single":"slab"));
 }
 // header when the Sold filter is on: sales, cost and profit for the sold slabs
 function soldHero(cs){
@@ -1585,15 +1590,19 @@ function soldHero(cs){
 }
 function earlierSection(){
   const f=ui.filter||"all";if(f==="sold")return "";
-  const list=stillSelling().filter(x=>f==="all"||statusOk(x.c,f));if(!list.length)return "";
+  const list=stillSelling().filter(x=>kindOk(x.c)&&(f==="all"||statusOk(x.c,f)));if(!list.length)return "";
   return '<div class="sech"><h3>From earlier weeks ('+list.length+')</h3></div><p class="hint" style="margin:-4px 2px 8px">Still selling. These count toward the week they came from, not this week.</p><div class="hydr">'+list.map(x=>cardRowHTML(x.c,true,false).replace('data-act="edit-card"','data-act="edit-old"').replace('<div class="pills">','<div class="pills"><span class="badge rp-accepted">'+esc(weekTag(x.h))+"</span>")).join("")+"</div>";
 }
 const weekTag=h=>"Week of "+fmtDate(h.start);
 function cardsView(){
-  const t=calc(VW()),P=state.settings.partners,cs=VW().cards.filter(c=>!ui.owner||c.owner===ui.owner);
-  const chips=[["all","All"],["stock","In stock"],["pending","Pending"],["accepted","Accepted"],["sold","Sold/Traded"],["need","Needs details"],["flag","Flagged"]].concat(state.hasSingles&&VW().cards.some(c=>c.kind==="single")?[["slabs","Slabs"],["singles","Singles"]]:[]);
+  if(ui.filter==="slabs"||ui.filter==="singles"){ui.kind=ui.filter==="singles"?"single":"slab";ui.filter="all"}
+  const split=kindSplit(),all=VW().cards.filter(c=>!ui.owner||c.owner===ui.owner),cs=all.filter(kindOk),t=calc(Object.assign({},VW(),{cards:VW().cards.filter(kindOk)})),P=state.settings.partners;
+  const chips=[["all","All"],["stock","In stock"],["pending","Pending"],["accepted","Accepted"],["sold","Sold/Traded"],["need","Needs details"],["flag","Flagged"]];
+  const nSlab=all.filter(c=>c.kind!=="single").length,nSingle=all.length-nSlab,isS=ui.kind==="single";
+  const kindBar=split?'<div class="seg kseg"><button type="button" data-act="kind" data-id="slab" class="'+(isS?"":"on")+'">'+ic("cards",16)+"Slabs <i>"+nSlab+'</i></button><button type="button" data-act="kind" data-id="single" class="'+(isS?"on":"")+'">'+ic("layers",16)+"Singles <i>"+nSingle+"</i></button></div>":"";
+  const unit=split&&isS?"single":"slab";
   const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(cur===v?" selected":"")+">"+esc(l)+"</option>";
-  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>")+(ui.filter==="sold"?soldHero(cs):'<div class="hero compact">'+(ui.filter==="all"||!ui.filter?mvPair(isPast()?"Total that week":"Total this week",round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),"Sold counted at what they sold for | unsold: market "+money(t.mv)+", after % "+money(t.due)):filterHeroTop(cs,t))+'<div class="hstats c4"><div><span>In stock</span><b>'+t.stockN+'</b></div><div><span>Pending</span><b>'+t.pendN+'</b></div><div><span>Accepted</span><b>'+t.accN+'</b></div><div><span>Sold</span><b>'+t.soldN+"</b></div></div></div>")+
+  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>")+kindBar+(ui.filter==="sold"?soldHero(cs):'<div class="hero compact">'+(ui.filter==="all"||!ui.filter?mvPair((split?(isS?"Singles ":"Slabs "):"")+(isPast()?"total that week":"total this week").replace(/^t/,split?"t":"T"),round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),"Sold counted at what they sold for | unsold: market "+money(t.mv)+", after % "+money(t.due)):filterHeroTop(cs,t))+'<div class="hstats c4"><div><span>In stock</span><b>'+t.stockN+'</b></div><div><span>Pending</span><b>'+t.pendN+'</b></div><div><span>Accepted</span><b>'+t.accN+'</b></div><div><span>Sold</span><b>'+t.soldN+"</b></div></div></div>")+
   (ui.sel?'<div class="selhint" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Tap cards to select.</span><span style="display:flex;gap:6px;flex:0 0 auto"><button class="btn sec sm" data-act="sel-all" type="button">Select all</button>'+(state.hasRepack?'<button class="btn sm" data-act="sel-repack" type="button">Repacker</button>':"")+"</span></div>":
   (isPast()?'<div class="quick inline"><button class="qbtn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="qbtn" data-act="add-card">'+ic("plus")+'Add card</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+"Import what sold</button></div>":'<div class="prow"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button></div><div class="quick"><button class="qbtn" data-act="bulk">'+ic("layers")+'Bulk certs</button>'+(state.hasSingles?'<button class="qbtn" data-act="singles">'+ic("cards")+"Add a lot</button>":"")+'<button class="qbtn" data-act="sell-scan">'+ic("cart")+'Scan to sell</button><button class="qbtn" data-act="pick-scan">'+ic("scan")+'Scan to select</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+'Import CSV</button></div>').replace('<div class="quick">','<div class="quick inline">'))+
   '<div class="searchw">'+ic("search",18)+'<input class="search" id="q" type="search" placeholder="Search name, cert, owner" value="'+esc(ui.q)+'"><button class="qscan" type="button" data-act="scan-find" aria-label="Scan a slab to find it">'+ic("camera",16)+'Scan</button></div>'+
@@ -1753,7 +1762,8 @@ function simpleSummary(w){
   const sold=cs.filter(c=>c.sold&&c.saleType!=="traded"&&+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null);
   const sellPct=sold.length?round2(sum(sold,c=>+c.soldPrice)/sum(sold,c=>+c.mv)*100):null,buyPct=mk>0&&cost>0?round2(cost/mk*100):null;
   const line=(l,v,cls)=>'<div class="sline'+(cls?" "+cls:"")+'"><span>'+l+"</span><b>"+v+"</b></div>";
-  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+line("x "+pl,money(net))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
+  const sg=cs.filter(c=>c.kind==="single"),mkv=c=>c.sold?cashIn(c):(+c.mv||0),split=sg.length?line("&nbsp;&nbsp;Slabs ("+(cs.length-sg.length)+")",money(round2(mk-sum(sg,mkv))),"sub")+line("&nbsp;&nbsp;Singles ("+sg.length+")",money(round2(sum(sg,mkv))),"sub"):"";
+  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+split+line("x "+pl,money(net))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
     '<p class="hint" style="margin:6px 0 0">Sold slabs count at what they sold for; the rest at market value times each slab\'s consignor %.</p></div>'+
     '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+
     '<div class="sech"><h3>Partners</h3></div>'+(w.settledAt?'<div class="setbar">'+ic("check",16)+"<span>Settled"+(w.settledBy?" by "+esc(w.settledBy):"")+" on "+esc(fmtTime(w.settledAt))+". Everyone is owed $0.</span></div>":"")+'<div>'+P.map(p=>{const c=pcalc(w,p),still=round2(c.spent-c.paid);
@@ -2665,7 +2675,7 @@ const stillSelling=()=>state.history.flatMap(h=>h.cards.filter(c=>c.carried&&!c.
 function cardModal(id,carry){
   const w=(id&&weekOfCard(id))||(!id&&isPast()?VW():state.week),c=id?w.cards.find(x=>x.id===id):null;
   if(id&&!c){toast("That card was changed or removed");return}
-  const d=c||Object.assign({date:w===state.week?todayISO():(w.end||w.start),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,saleType:"",soldPrice:"",soldDate:"",tradeCash:"",notes:""},carry||{});
+  const d=c||Object.assign({date:w===state.week?todayISO():(w.end||w.start),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,saleType:"",soldPrice:"",soldDate:"",tradeCash:"",notes:"",kind:kindSplit()&&ui.kind==="single"?"single":"slab"},carry||{});
   const dsp=dispOf(d);
   const owners=["Shared",...state.settings.partners];
   const P=state.settings.partners,splitable=!(c&&c.splitDone);
@@ -3521,6 +3531,7 @@ const actions={
   "psa-fill"(){psaFillModal()},
   back(){ui.hist=null;render()},
   filter(id){ui.filter=id;render()},
+  kind(id){ui.kind=id;try{localStorage.setItem("repack-kind",id)}catch(e){}render()},
   async "q-flush"(){if(navigator.onLine===false){toast("Still no signal");return}if(ui.offline)await tryOnline();else syncAll();if(ui.offline)toast("Still no signal")},
   conflicts(){conflictsModal()},
   "q-del"(id){if(confirm("Remove offline scan "+id+"?"))qRemove(id)},
