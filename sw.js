@@ -1,4 +1,4 @@
-const CACHE = "repack-ledger-v76";
+const CACHE = "repack-ledger-v77";
 // the card name reader is large and rarely changes, so it lives in its own cache that app updates keep
 const OCR_CACHE = "repack-ocr-1";
 const ASSETS = ["./", "./index.html", "./zxing.min.js", "./scan-core.js", "./scan-worker.js", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
@@ -35,4 +35,21 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
   );
+});
+
+// phone notifications for new buys and sales
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "Repack Ledger", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Repack Ledger", {
+    body: d.body || "", tag: d.tag || undefined, icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" }
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) { c.focus(); c.postMessage({ type: "refresh" }); return; }
+    return self.clients.openWindow(url);
+  }));
 });

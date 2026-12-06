@@ -307,3 +307,13 @@ Run **upgrade-11.sql** once in Supabase (SQL Editor > New query > paste > Run). 
 ## Version 76: fast saves, photos never lost
 - Saving a buy or card with photos closes the sheet right away. Photos upload in the background, 4 at a time, with an "Uploading N photos..." pill.
 - Each photo is kept on the phone until it's uploaded. If the app is closed or loses signal mid-upload, the photos finish uploading the next time the app opens (or when signal comes back).
+
+## Version 77: phone notifications for new buys and sales
+Everyone who turns it on gets a notification on their phone when someone else adds a buy or sells or trades a card, even with the app closed. A lot sold together comes as one notification. You don't get notified about your own changes.
+
+One-time setup in Supabase:
+1. Edge Functions > Secrets: add VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and NOTIFY_SECRET (values were sent in chat; never put them in this repo).
+2. Edge Functions > Deploy a new function > Via editor. Name it exactly notify. Paste everything from supabase/functions/notify/index.ts and deploy. Then open the function's settings and turn **Verify JWT** off (the database calls it with NOTIFY_SECRET instead).
+3. SQL Editor: paste upgrade-12.sql, replace PASTE_NOTIFY_SECRET with the same NOTIFY_SECRET, and run it.
+
+On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPhone the app must be added to the Home Screen and opened from there.
