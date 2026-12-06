@@ -1809,7 +1809,7 @@ function earlierMoney(){
 }
 function moneyView(){
   const w=VW(),wk=isPast()?' data-week="'+w.id+'"':"";
-  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>"+earlierMoney())+partnerTiles(w)+'<div class="sech"><h3>Buys and spend</h3><button class="btn sm" data-act="add-entry" data-kind="spend"'+wk+'>'+ic("plus",16)+'Add buy</button></div>'+moneyFilter("spend",w.spend)+
+  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>"+earlierMoney())+'<div class="sech"><h3>Buys and spend</h3><button class="btn sm" data-act="add-entry" data-kind="spend"'+wk+'>'+ic("plus",16)+'Add buy</button></div>'+moneyFilter("spend",w.spend)+
   '<div class="sech"><h3>Payouts</h3><button class="btn sm" data-act="add-entry" data-kind="payouts"'+wk+'>'+ic("plus",16)+"Add payout</button></div>"+moneyFilter("payouts",w.payouts);
 }
 function tilesFor(t){
