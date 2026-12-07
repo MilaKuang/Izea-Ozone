@@ -327,3 +327,6 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 
 ## Version 81: Summary still owed
 - Summary > Partners: Still owed = (Spent - Paid back) + Half of sold profit. Sold profit = money in from what sold minus this week's spend; it adds $0 until sales cover the spend.
+
+## Version 82: Summary profit
+- Summary: Profit = Total sold - Spent. Total sold is the money that came in from sales and trades this week. The market value and x consignor % lines stay above it for reference.

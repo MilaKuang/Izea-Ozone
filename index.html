@@ -893,7 +893,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=81;
+const APP_VERSION=82;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1830,14 +1830,15 @@ function exportButtons(id){
 // Summary: market minus cost is profit; each partner's spent minus paid back is what they are still owed
 function simpleSummary(w){
   const cs=w.cards,P=state.settings.partners,t=calc(w);
-  const mk=round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),net=round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),cost=round2(t.spent),profit=round2(net-cost);
+  const mk=round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),net=round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),cost=round2(t.spent),profit=round2(t.soldProfit),soldTot=round2(profit+cost);
   const pcts=[...new Set(cs.filter(c=>!c.sold).map(c=>+c.pct))],pl=pcts.length===1?pcts[0]+"%":"consignor %";
   const sold=cs.filter(c=>c.sold&&c.saleType!=="traded"&&+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null);
   const sellPct=sold.length?round2(sum(sold,c=>+c.soldPrice)/sum(sold,c=>+c.mv)*100):null,buyPct=mk>0&&cost>0?round2(cost/mk*100):null;
   const line=(l,v,cls)=>'<div class="sline'+(cls?" "+cls:"")+'"><span>'+l+"</span><b>"+v+"</b></div>";
   const sg=cs.filter(c=>c.kind==="single"),mkv=c=>c.sold?cashIn(c):(+c.mv||0),split=sg.length?line("&nbsp;&nbsp;Slabs ("+(cs.length-sg.length)+")",money(round2(mk-sum(sg,mkv))),"sub")+line("&nbsp;&nbsp;Singles ("+sg.length+")",money(round2(sum(sg,mkv))),"sub"):"";
-  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+split+line("x "+pl,money(net))+line("- Cost",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+
-    '<p class="hint" style="margin:6px 0 0">Sold slabs count at what they sold for; the rest at market value times each slab\'s consignor %.</p></div>'+
+  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+split+line("x "+pl,money(net))+'<p class="hint" style="margin:6px 0 10px">Sold slabs count at what they sold for; the rest at market value times each slab\'s consignor %.</p>'+
+    // profit = what actually came in from sales and trades minus what was spent
+    line("Total sold",money(soldTot))+line("- Spent",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+"</div>"+
     '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+
     '<div class="sech"><h3>Partners</h3></div>'+(w.settledAt?'<div class="setbar">'+ic("check",16)+"<span>Settled"+(w.settledBy?" by "+esc(w.settledBy):"")+" on "+esc(fmtTime(w.settledAt))+". Everyone is owed $0.</span></div>":"")+'<div>'+(()=>{const sp=calc(w).soldProfit,half=round2(Math.max(0,sp)/Math.max(1,P.length));return P.map(p=>{
       // still owed = (spent - paid back) + half of the profit from what sold (sales money minus all spend, never below 0)
