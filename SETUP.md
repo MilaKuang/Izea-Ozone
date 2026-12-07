@@ -317,3 +317,6 @@ One-time setup in Supabase:
 3. SQL Editor: paste upgrade-12.sql, replace PASTE_NOTIFY_SECRET with the same NOTIFY_SECRET, and run it.
 
 On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPhone the app must be added to the Home Screen and opened from there.
+
+## Version 78: photos in Money
+- Buys, spend and payouts with photos show the first photo as the thumbnail in the Money list (with a count when there's more than one). Tap the row to see them all.

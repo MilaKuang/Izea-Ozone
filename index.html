@@ -211,6 +211,7 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .thumbsm img:not([src]){display:none}
 .thumbsm.o0{background:var(--o0);color:var(--o0-ink)}.thumbsm.o1{background:var(--o1);color:var(--o1-ink)}
 .thumbsm.ent{width:40px;height:40px;border-radius:99px;align-self:center}
+.thumbsm.entph{width:56px;height:56px;border-radius:12px;position:relative;align-self:center}.thumbsm.entph i{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:11px;font-weight:700;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;padding:1px 6px;line-height:1.4}
 .thumbsm.ent.pay{background:var(--sold);color:var(--sold-ink)}
 .selc{width:24px;height:24px;border-radius:99px;border:2px solid var(--line);flex:0 0 auto;display:grid;place-items:center;color:#fff}
 .selc.on{background:var(--acc);border-color:var(--acc)}
@@ -891,7 +892,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=77;
+const APP_VERSION=78;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1681,8 +1682,10 @@ function cardsView(){
   '<div id="cardlist">'+cardListHTML()+"</div>"+(ui.sel||isPast()?"":earlierSection());
 }
 function entryRow(x,kind,act){
-  const n=attachN(x.id),pay=kind!=="spend",loan=!pay&&x.kind==="loan";
-  return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+'><div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+'</div><div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+(n?'<div class="pills"><span class="badge ok">'+n+" photo"+(n>1?"s":"")+"</span></div>":"")+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
+  const n=attachN(x.id),pay=kind!=="spend",loan=!pay&&x.kind==="loan",ph=n?attachList(x.id)[0]:null;
+  // show the first photo (receipt or the cards bought) instead of the icon
+  const th=ph?'<div class="thumbsm entph"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
+  return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
 }
 function ledgerList(list,kind){
   if(!list.length)return emptyBox(kind==="spend"?"cart":"send",kind==="spend"?"No buys or spend yet.":"No payouts yet.");
