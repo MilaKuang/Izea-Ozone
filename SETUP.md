@@ -320,3 +320,7 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 
 ## Version 78: photos in Money
 - Buys, spend and payouts with photos show the first photo as the thumbnail in the Money list (with a count when there's more than one). Tap the row to see them all.
+
+## Version 79: tap a photo to see it full screen
+- In any buy, spend, payout or card form, tapping a photo opens it full screen instead of deleting it. The small x in the corner removes it, or use Remove photo in the full-screen view.
+- In the Money list, tapping a photo thumbnail opens it full screen; tapping the rest of the row opens the entry.

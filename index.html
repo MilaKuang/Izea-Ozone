@@ -347,7 +347,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .thumb{position:relative;width:76px;height:76px;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;background:var(--chip);cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb .x{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px}
+.thumb .x{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);color:#fff;border:0;border-radius:99px;width:26px;height:26px;line-height:26px;padding:0;text-align:center;font-size:13px;font-weight:700;cursor:pointer}
+div.thumb{cursor:zoom-in}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;animation:fade .15s}
 .lightbox{touch-action:none}
 .lightbox img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:10px;user-select:none;-webkit-user-drag:none}
@@ -892,7 +893,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=78;
+const APP_VERSION=79;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1684,7 +1685,7 @@ function cardsView(){
 function entryRow(x,kind,act){
   const n=attachN(x.id),pay=kind!=="spend",loan=!pay&&x.kind==="loan",ph=n?attachList(x.id)[0]:null;
   // show the first photo (receipt or the cards bought) instead of the icon
-  const th=ph?'<div class="thumbsm entph"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
+  const th=ph?'<div class="thumbsm entph" data-act="view-photo" data-id="'+ph.id+'" data-ent="'+x.id+'"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
   return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
 }
 function ledgerList(list,kind){
@@ -2745,14 +2746,15 @@ function swipeToClose(lb,img){
 }
 function openLightbox(a,canDelete,onDeleted){
   const lb=document.createElement("div");lb.className="lightbox";
-  lb.innerHTML='<img alt="Photo"><div class="bar"><button class="btn sec" id="lbx">Close</button>'+(canDelete?'<button class="btn danger" id="lbd">Delete photo</button>':"")+"</div>";
+  lb.innerHTML='<img alt="Photo"><div class="bar"><button class="btn sec" id="lbx">Close</button>'+(canDelete?'<button class="btn danger" id="lbd">'+(a.url?"Remove photo":"Delete photo")+"</button>":"")+"</div>";
   document.body.appendChild(lb);
-  signedUrls([a.path]).then(u=>{if(u[0])$("img",lb).src=u[0]}).catch(()=>{});
+  if(a.url)$("img",lb).src=a.url;else signedUrls([a.path]).then(u=>{if(u[0])$("img",lb).src=u[0]}).catch(()=>{});
   $("#lbx",lb).onclick=()=>lb.remove();
   lb.addEventListener("click",e=>{if(e.target===lb)lb.remove()});
   swipeToClose(lb,$("img",lb));
   const dl=$("#lbd",lb);
   if(dl)dl.onclick=async()=>{
+    if(a.url){lb.remove();if(onDeleted)onDeleted();return}
     if(!confirm("Delete this photo for everyone?"))return;
     if(await api(sb.from("attachments").delete().eq("id",a.id))){await removeFiles([a.path]);lb.remove();try{await loadAll()}catch(e){}if(onDeleted)onDeleted()}
   };
@@ -2761,12 +2763,15 @@ const photoHTML=label=>"<label>"+label+'</label><div class="thumbs" id="thumbs">
 function photoWidget(el,kind,entityId){
   const pending=[];const box=$("#thumbs",el);
   const paint=()=>{
-    box.innerHTML=attachList(entityId).map(a=>'<button type="button" class="thumb" data-aid="'+a.id+'"><img data-path="'+esc(a.path)+'" alt=""></button>').join("")+pending.map((p,i)=>'<button type="button" class="thumb" data-pend="'+i+'"><img src="'+p.url+'" alt=""><span class="x">x</span></button>').join("");
+    box.innerHTML=attachList(entityId).map(a=>'<button type="button" class="thumb" data-aid="'+a.id+'"><img data-path="'+esc(a.path)+'" alt=""></button>').join("")+pending.map((p,i)=>'<div class="thumb" data-pend="'+i+'" role="button" tabindex="0" aria-label="View photo"><img src="'+p.url+'" alt=""><button type="button" class="x" data-rm="'+i+'" aria-label="Remove photo">x</button></div>').join("");
     hydrateThumbs(box);
   };
   box.addEventListener("click",e=>{
+    const rmP=i=>{const [p]=pending.splice(i,1);try{URL.revokeObjectURL(p.url)}catch(x){}paint()};
+    const rm=e.target.closest("[data-rm]");if(rm){e.stopPropagation();rmP(+rm.dataset.rm);return}
     const t=e.target.closest(".thumb");if(!t)return;
-    if(t.dataset.pend!==undefined){const [p]=pending.splice(+t.dataset.pend,1);try{URL.revokeObjectURL(p.url)}catch(x){}paint();return}
+    // tap a photo to see it full screen; the x removes it
+    if(t.dataset.pend!==undefined){const i=+t.dataset.pend,p=pending[i];if(p)openLightbox({url:p.url},true,()=>rmP(pending.indexOf(p)));return}
     const a=attachList(entityId).find(x=>x.id===t.dataset.aid);if(a)openLightbox(a,true,paint);
   });
   const add=async(files,quiet)=>{for(const f of files){const b=(await compressImage(f,quiet))||(quiet?f:null);if(b)pending.push({blob:b,url:URL.createObjectURL(b)})}paint();if(wd.onAdd&&files.length)wd.onAdd(files)};
@@ -3698,6 +3703,7 @@ const actions={
   "psa-fill"(){psaFillModal()},
   back(){ui.hist=null;render()},
   filter(id){ui.filter=id;render()},
+  "view-photo"(id,t){const a=attachList(t.dataset.ent).find(x=>x.id===id);if(a)openLightbox(a,false)},
   async "push-on"(){if(await pushOn())pushNudge="on";paintQueue()},
   "push-later"(){try{localStorage.setItem("repack-pushnudge","no")}catch(e){}pushNudge=null;paintQueue()},
   "up-del"(id){upDeleteModal(id)},
