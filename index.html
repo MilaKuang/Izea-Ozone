@@ -3490,7 +3490,7 @@ async function importLastPack(text){
     if(!found){item.kind="missing";items.push(item);return}
     items.push(Object.assign(item,{c:found,w:wk,kind:found.sold?"already":"hit"}));
   });
-  let rate=(()=>{try{return +localStorage.getItem("repack-lp-rate")||92}catch(e){return 92}})(),allDates=false;
+  let rate=(()=>{try{return +localStorage.getItem("repack-lp-rate")||92}catch(e){return 92}})(),allDates=true;
   const pay=v=>round2(v*rate/100);
   const pick=k=>items.filter(x=>x.kind===k&&(allDates||x.inRange));
   const outside=()=>items.filter(x=>!x.inRange).length;
@@ -3498,7 +3498,7 @@ async function importLastPack(text){
   const el=modal('<h2>LastPack claims</h2><p class="hint" id="lpwhen"></p><div class="counts" id="lpcounts"></div>'+
     field("LastPack paid (% of value)",'<input id="lprate" type="number" step="any" inputmode="decimal" value="'+rate+'">')+
     '<div class="preview" id="lpsum"></div><div id="lpinfo"></div>'+
-    '<label class="chk" id="lpallw"><input type="checkbox" id="lpall"><span id="lpallt"></span></label>'+
+    '<label class="chk" id="lpallw"><input type="checkbox" id="lpall" checked><span id="lpallt"></span></label>'+
     '<label class="chk" id="lpfixw"><input type="checkbox" id="lpfix"><span id="lpfixt"></span></label>'+
     '<div id="lplists"></div>'+
     '<div class="actions"><button class="btn" id="lpgo" type="button">Save</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
@@ -3508,10 +3508,10 @@ async function importLastPack(text){
     $("#lpcounts",el).innerHTML='<div><b>'+hits.length+'</b><span>to mark sold</span></div><div><b>'+already.length+'</b><span>already sold</span></div><div><b>'+missing.length+'</b><span>not in the app</span></div>';
     const v=round2(sum(hits,h=>h.value)),p=round2(sum(hits,h=>pay(h.value)));
     $("#lpsum",el).textContent=hits.length?"LastPack paid "+money(p)+" for "+plural(hits.length,"slab")+" ("+money(v)+" value at "+rate+"%)":"Nothing new to mark sold";
-    const wks=[...new Set(hits.map(h=>h.w===state.week?"this week":weekRange(h.w)))],fx=hits.filter(h=>h.fixCert);
+    const wks=[...new Set(hits.map(h=>h.w===state.week?"this week":"the week of "+weekRange(h.w)))],fx=hits.filter(h=>h.fixCert);
     $("#lpinfo",el).innerHTML=(wks.length?'<p class="hint">Marked sold in '+esc(wks.join(", "))+", on the day LastPack approved each one, with "+esc(rpName)+" as the repacker.</p>":"")+
       (fx.length?'<p class="hint"><b>Cert fixed:</b> '+fx.map(h=>esc(h.fixCert+" → "+h.cert+" ("+(h.c.desc||h.name).slice(0,40)+")")).join("<br>")+"</p>":"");
-    $("#lpallw",el).hidden=!out&&!allDates;$("#lpallt",el).textContent="Include all "+plural(items.length,"row")+", not just this week's dates";
+    $("#lpallw",el).hidden=!out&&!allDates;$("#lpallt",el).textContent="Every date in the file (untick to use only "+wkName+")";
     $("#lpfixw",el).hidden=!f.length;$("#lpfixt",el).textContent="Also set the sale price on "+plural(f.length,"slab")+" already marked sold to "+rate+"% of LastPack's value";
     $("#lplists",el).innerHTML=(missing.length?'<details class="sdmiss"><summary>'+plural(missing.length,"cert")+' not in the app (left alone)</summary><p class="hint">'+missing.map(m=>esc(m.cert+" "+m.name.slice(0,50)+" | "+money(m.value))).join("<br>")+"</p></details>":"")+
       (other.length?'<details class="sdmiss"><summary>'+plural(other.length,"row")+' not "received" (left alone)</summary><p class="hint">'+other.map(m=>esc(m.cert+" "+m.name.slice(0,40)+" | "+m.why)).join("<br>")+"</p></details>":"");

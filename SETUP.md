@@ -333,3 +333,6 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 
 ## Version 83: LastPack claims import fix
 - LastPack's claims CSV now only reads rows with status "received", whatever section (repack) they went into. Every other status (confirmed, pending, rejected...) is ignored.
+
+## Version 84: LastPack import uses every date by default
+- The LastPack claims import now reads every "received" row in the file by default, whatever week you're looking at. Slabs already marked sold are skipped, so re-importing the same file is safe. Untick "Every date in the file" to limit it to the week you're viewing.
