@@ -893,7 +893,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=82;
+const APP_VERSION=83;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3396,7 +3396,8 @@ async function importTriumphStatus(text){
   });
 }
 // LastPack's "my consignment claims" export: submitted_at, section, cert, card, grade, value, ...
-// Rows under an APPROVED section are slabs LastPack paid for: each is marked sold at value x LastPack's rate.
+// Only claims with status "received" are slabs LastPack has: each is marked sold at value x LastPack's rate.
+// Any other status (confirmed, pending, rejected...) is skipped. The section is just which repack it went into.
 const isLastPack=text=>{const h=(String(text).split(/\r?\n/)[0]||"").toLowerCase();return /\bsection\b/.test(h)&&/\bcert\b/.test(h)&&/\bvalue\b/.test(h)&&/submitted_at|claim_value/.test(h)};
 async function importLastPack(text){
   const rows=parseCSV(text);if(rows.length<2){toast("That file looks empty");return}
@@ -3413,7 +3414,7 @@ async function importLastPack(text){
     const cert=normalizeCert(g(r,iC));if(!cert||seen.has(cert))return;seen.add(cert);
     const date=localDay(g(r,iD));
     const item={cert,value:parseMoney(g(r,iV)),name:g(r,iN),grade:g(r,iG).replace(/^g/i,"PSA "),date:date||todayISO(),section:g(r,iSec),inRange:!!date&&date>=from&&date<=to};
-    if(!/approv/i.test(item.section)||/reject|declin|return/i.test(g(r,iSt))){item.kind="other";items.push(item);return}
+    if(iSt>=0&&g(r,iSt).toLowerCase()!=="received"){item.kind="other";item.why=g(r,iSt)||"no status";items.push(item);return}
     let found=null,wk=null;
     for(const w of all){const c=w.cards.find(x=>x.cert===cert);if(c){found=c;wk=w;break}}
     // a cert the scanner misread: the app has part of it (e.g. 871237 for 79871237) on the same card
@@ -3448,7 +3449,7 @@ async function importLastPack(text){
     $("#lpallw",el).hidden=!out&&!allDates;$("#lpallt",el).textContent="Include all "+plural(items.length,"row")+", not just this week's dates";
     $("#lpfixw",el).hidden=!f.length;$("#lpfixt",el).textContent="Also set the sale price on "+plural(f.length,"slab")+" already marked sold to "+rate+"% of LastPack's value";
     $("#lplists",el).innerHTML=(missing.length?'<details class="sdmiss"><summary>'+plural(missing.length,"cert")+' not in the app (left alone)</summary><p class="hint">'+missing.map(m=>esc(m.cert+" "+m.name.slice(0,50)+" | "+money(m.value))).join("<br>")+"</p></details>":"")+
-      (other.length?'<details class="sdmiss"><summary>'+plural(other.length,"row")+' not under an approved section (left alone)</summary><p class="hint">'+other.map(m=>esc(m.cert+" "+m.name.slice(0,40)+" | "+m.section)).join("<br>")+"</p></details>":"");
+      (other.length?'<details class="sdmiss"><summary>'+plural(other.length,"row")+' not "received" (left alone)</summary><p class="hint">'+other.map(m=>esc(m.cert+" "+m.name.slice(0,40)+" | "+m.why)).join("<br>")+"</p></details>":"");
     const go=$("#lpgo",el);go.disabled=!(hits.length||(f.length&&$("#lpfix",el).checked));go.textContent=hits.length?"Mark "+plural(hits.length,"slab")+" sold":"Update sale prices";
   };
   $("#lprate",el).addEventListener("input",e=>{rate=+e.target.value||0;paint()});

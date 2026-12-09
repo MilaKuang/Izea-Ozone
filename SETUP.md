@@ -330,3 +330,6 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 
 ## Version 82: Summary profit
 - Summary: Profit = Total sold - Spent. Total sold is the money that came in from sales and trades this week. The market value and x consignor % lines stay above it for reference.
+
+## Version 83: LastPack claims import fix
+- LastPack's claims CSV now only reads rows with status "received", whatever section (repack) they went into. Every other status (confirmed, pending, rejected...) is ignored.
