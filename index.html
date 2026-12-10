@@ -52,6 +52,7 @@ button{font:inherit;color:inherit}
 .prow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .quick.q2{grid-template-columns:1fr 1fr}
+.quick.q2 .qbtn:last-child:nth-child(odd){grid-column:span 2}
 .qbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 4px;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;box-shadow:var(--shadow);min-height:62px}
 .qbtn .ic{color:var(--acc)}
 .qbtn:active{transform:scale(.98)}
@@ -893,7 +894,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=83;
+const APP_VERSION=84;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1848,8 +1849,8 @@ function simpleSummary(w){
 function summaryView(){
   const w=VW();
   if(isPast())return simpleSummary(w)+'<div class="sech"><h3>Export this week</h3></div>'+exportButtons(w.id)+
-    '<div class="sech"><h3>Manage</h3></div><div class="quick q2">'+'<button class="qbtn'+(w.settledAt?"":" ok")+'" data-act="settle-week" data-id="'+w.id+'">'+ic(w.settledAt?"back":"check")+(w.settledAt?"Undo settled":"Mark settled")+"</button>"+'<button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button><button class="qbtn dz" data-act="del-hist" data-id="'+w.id+'">'+ic("trash")+"Export & delete</button></div>";
-  return simpleSummary(w)+'<div class="sech"><h3>Manage</h3></div><div class="quick q2">'+'<button class="qbtn'+(w.settledAt?"":" ok")+'" data-act="settle-week" data-id="'+w.id+'">'+ic(w.settledAt?"back":"check")+(w.settledAt?"Undo settled":"Mark settled")+"</button>"+'<button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button></div><div class="sech"><h3>Export this week</h3></div>'+exportButtons("current")+
+    '<div class="sech"><h3>Manage</h3></div><div class="quick q2">'+'<button class="qbtn'+(w.settledAt?"":" ok")+'" data-act="settle-week" data-id="'+w.id+'">'+ic(w.settledAt?"back":"check")+(w.settledAt?"Undo settled":"Mark settled")+"</button>"+'<button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button><button class="qbtn" data-act="combine-weeks" data-id="'+w.id+'">'+ic("layers")+'Combine weeks</button><button class="qbtn dz" data-act="del-hist" data-id="'+w.id+'">'+ic("trash")+"Export & delete</button></div>";
+  return simpleSummary(w)+'<div class="sech"><h3>Manage</h3></div><div class="quick q2">'+'<button class="qbtn'+(w.settledAt?"":" ok")+'" data-act="settle-week" data-id="'+w.id+'">'+ic(w.settledAt?"back":"check")+(w.settledAt?"Undo settled":"Mark settled")+"</button>"+'<button class="qbtn" data-act="rename-week" data-id="'+w.id+'">'+ic("edit")+'Rename week</button><button class="qbtn" data-act="combine-weeks" data-id="">'+ic("layers")+'Combine weeks</button></div><div class="sech"><h3>Export this week</h3></div>'+exportButtons("current")+
   '<div class="sech"><h3>End of week</h3></div><div class="cardbox"><h3>Close week and reset</h3><p class="hint">Saves this week to History for everyone, then clears cards, spend and payouts. Weeks reset on '+DAYS[state.settings.resetDay]+'s (change in Settings).</p><button class="btn block" data-act="close-week">Close week and start new</button></div>';
 }
 function historyView(){
@@ -1872,15 +1873,16 @@ function histDetail(h){
   return tilesFor(calc(h))+'<div class="sech"><h3>Partners</h3></div>'+partnerTable(h)+'<div class="sech"><h3>Export</h3></div>'+exportButtons(h.id)+
   '<div class="sech"><h3>Cards ('+h.cards.length+')</h3></div>'+(open?'<p class="hint" style="margin:-4px 2px 8px">'+plural(open,"slab")+" still selling. Tap a slab to mark it sold. The sale counts toward this week.</p>":"")+'<div class="hydr">'+(h.cards.length?h.cards.slice().reverse().map(c=>cardRowHTML(c,true,false).replace('data-act="edit-card"','data-act="edit-old"')).join(""):emptyBox("cards","No cards."))+"</div>"+
   '<div class="sech"><h3>Money</h3><button class="btn sm" data-act="add-entry" data-kind="payouts" data-week="'+h.id+'">'+ic("plus",16)+'Add payout</button></div>'+(h.spend.length+h.payouts.length?[...h.spend.map(x=>entryRow(x,"spend",true)),...h.payouts.map(x=>entryRow(x,"payouts",true))].join(""):emptyBox("money","Nothing recorded."))+
-  '<div class="sech"><h3>Manage</h3></div><div class="quick q2"><button class="qbtn" data-act="rename-week" data-id="'+h.id+'">'+ic("edit")+'Rename week</button><button class="qbtn dz" data-act="del-hist" data-id="'+h.id+'">'+ic("trash")+"Delete week</button></div>";
+  '<div class="sech"><h3>Manage</h3></div><div class="quick q2"><button class="qbtn" data-act="rename-week" data-id="'+h.id+'">'+ic("edit")+'Rename week</button><button class="qbtn" data-act="combine-weeks" data-id="'+h.id+'">'+ic("layers")+'Combine weeks</button><button class="qbtn dz" data-act="del-hist" data-id="'+h.id+'">'+ic("trash")+"Delete week</button></div>";
 }
 function weekMenu(id){
   const h=state.history.find(x=>x.id===id);if(!h)return;
-  const el=modal("<h2>"+esc(h.label)+'</h2><p class="hint">'+fmtDate(h.start)+" - "+fmtDate(h.end)+" | "+plural(h.cards.length,"card")+'</p><div class="menu"><button class="mi" data-m="open">'+ic("open")+'Open week</button><button class="mi" data-m="full">'+ic("download")+'Download full week CSV</button><button class="mi" data-m="rename">'+ic("edit")+'Rename week</button><button class="mi dz" data-m="del">'+ic("trash")+'Delete week</button></div><div class="actions"><button class="btn sec" data-act="close-modal">Cancel</button></div>');
+  const el=modal("<h2>"+esc(h.label)+'</h2><p class="hint">'+fmtDate(h.start)+" - "+fmtDate(h.end)+" | "+plural(h.cards.length,"card")+'</p><div class="menu"><button class="mi" data-m="open">'+ic("open")+'Open week</button><button class="mi" data-m="full">'+ic("download")+'Download full week CSV</button><button class="mi" data-m="rename">'+ic("edit")+'Rename week</button><button class="mi" data-m="combine">'+ic("layers")+'Combine with other weeks</button><button class="mi dz" data-m="del">'+ic("trash")+'Delete week</button></div><div class="actions"><button class="btn sec" data-act="close-modal">Cancel</button></div>');
   el.addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const m=b.dataset.m;
     if(m==="open"){closeModal();ui.vw=id;ui.hist=null;ui.tab="summary";ui.top=true;render()}
     else if(m==="full")doExport("full",id);
     else if(m==="rename")renameWeekModal(id);
+    else if(m==="combine")combineWeeksModal(id);
     else if(m==="del")deleteWeekModal(id);
   });
 }
@@ -1929,6 +1931,69 @@ async function deleteWeek(id){
   }
   removeFiles([...new Set([...((r&&Array.isArray(r.data))?r.data:[]),...local])]);
   return true;
+}
+
+// combine weeks: move every card, lot, spend and payout from the checked weeks into one week; emptied past weeks are removed
+function combineWeeksModal(id){
+  const T=id&&id!==state.week.id?state.history.find(x=>x.id===id):state.week;if(!T)return;
+  const tOpen=T===state.week,others=weekList().filter(w=>w!==T);
+  if(!others.length){toast("There is no other week to combine with");return}
+  const autoLbl=/^Week of \d{1,2}\/\d{1,2}\/\d{4} - \d{1,2}\/\d{1,2}\/\d{4}$/;
+  const pick=new Set();
+  const nm=w=>w===state.week?"This week":weekName(w);
+  const el=modal('<h2>Combine weeks</h2><p class="hint">Check the weeks to fold into <b>'+esc(nm(T))+'</b>. Their cards, lots, spend and payouts all move over, so nothing is lost. Past weeks you combine are removed once empty'+(tOpen?"":". This week stays open, just emptied")+'.</p><div class="cwbar"><span id="cbn"></span></div><div class="cwlist">'+others.map(w=>{const st=weekStatus(w);return '<label class="cwrow"><input type="checkbox" data-wid="'+w.id+'"><span class="main"><span class="desc">'+esc(nm(w))+'</span><span class="sub">'+(w===state.week?"Since "+shortD(w.start):weekRange(w))+" | "+plural(w.cards.length,"card")+" | "+plural(w.spend.length+w.payouts.length,"money entry").replace("entrys","entries")+'</span></span><span class="wkst '+st.cls+'">'+esc(st.txt)+"</span></label>"}).join("")+'</div><div id="cbwarn"></div><form id="cbf">'+field("Name of the combined week",'<input name="label" placeholder="'+esc(nm(T))+'">')+'<div class="actions"><button class="btn" type="submit" disabled>Continue</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
+  const f=$("#cbf",el),go=f.querySelector('[type="submit"]');
+  let dupes=[];
+  const srcs=()=>others.filter(w=>pick.has(w.id));
+  const range=()=>{const all=[T,...srcs()],s=all.map(w=>w.start).sort()[0],ends=all.map(w=>w===state.week?todayISO():w.end).filter(Boolean).sort();return{s,e:ends[ends.length-1]||null}};
+  const sync=()=>{
+    const S=srcs();$("#cbn",el).textContent=S.length?plural(S.length,"week")+" selected":"Pick at least one week";
+    // a cert can only be in a week once
+    const seen=new Map();dupes=[];
+    [T,...S].forEach(w=>w.cards.forEach(c=>{if(!c.cert)return;if(seen.has(c.cert)&&seen.get(c.cert)!==w)dupes.push(c);else seen.set(c.cert,w)}));
+    $("#cbwarn",el).innerHTML=dupes.length?'<div class="warnbox"><b>Same cert in two weeks.</b> Delete or fix the extra copy first: '+esc(dupes.slice(0,6).map(c=>c.cert+(c.desc?" ("+c.desc.slice(0,30)+")":"")).join(", "))+(dupes.length>6?" and "+(dupes.length-6)+" more":"")+"</div>":"";
+    go.disabled=!S.length||!!dupes.length;
+    if(!tOpen&&autoLbl.test(String(T.label||"").trim())&&!f.label.dataset.typed){const r=range();f.label.value=S.length?"Week of "+fmtDate(r.s)+" - "+fmtDate(r.e):""}
+  };
+  f.label.addEventListener("input",()=>{f.label.dataset.typed="1"});
+  el.querySelectorAll("[data-wid]").forEach(x=>x.addEventListener("change",()=>{x.checked?pick.add(x.dataset.wid):pick.delete(x.dataset.wid);sync()}));
+  sync();
+  f.addEventListener("submit",e=>{
+    e.preventDefault();if(go.disabled)return;
+    if(isOffline()){toast("No connection. Combine weeks when you are online.");return}
+    if(obList().length){toast("Some changes are still uploading. Try again in a moment.");return}
+    const S=srcs(),name=f.label.value.trim(),nCards=sum(S,w=>w.cards.length),nMoney=sum(S,w=>w.spend.length+w.payouts.length),nGone=S.filter(w=>w!==state.week).length;
+    el.innerHTML='<div class="grab"></div><div class="dzic" style="background:var(--warn);color:var(--warn-ink)">'+ic("layers",26)+'</div><h2 class="center">Combine for everyone?</h2><p class="hint center">'+plural(S.length,"week")+" move into <b>"+esc(name||nm(T))+'</b> on every phone.</p><div class="counts"><div><b>'+nCards+'</b><span>cards</span></div><div><b>'+nMoney+'</b><span>money entries</span></div><div><b>'+nGone+'</b><span>weeks removed</span></div></div><p class="hint center">Partner balances are worked out again for the combined week.</p><div class="actions"><button class="btn" id="cbyes" type="button">Yes, combine</button><button class="btn sec" id="cbback" type="button">Go back</button></div>';
+    $("#cbback",el).addEventListener("click",()=>combineWeeksModal(T===state.week?"":T.id));
+    $("#cbyes",el).addEventListener("click",async()=>{
+      el.querySelectorAll("button").forEach(b=>b.disabled=true);
+      const ok=await combineWeeks(T,S,name);
+      if(!ok){el.querySelectorAll("button").forEach(b=>b.disabled=false);return}
+      closeModal();ui.hist=null;if(S.some(w=>w.id===ui.vw))ui.vw=tOpen?null:T.id;ui.top=true;
+      await refreshRender();toast(plural(S.length,"week")+" combined");
+    });
+  });
+}
+async function combineWeeks(T,S,name){
+  const run=async p=>{let r;try{r=await p}catch(e){r={error:e}}if(r&&r.error){toast(errText(r.error));return false}return true};
+  const tOpen=T===state.week,chunk=async(ids,patch)=>{for(let i=0;i<ids.length;i+=200)if(!await run(sb.from("cards").update(patch).in("id",ids.slice(i,i+200))))return false;return true};
+  for(const w of S){
+    // slabs still selling become regular stock in the open week; unsold slabs leaving the open week keep selling in the past one
+    if(state.hasCarried){
+      const on=tOpen?[]:w===state.week?w.cards.filter(c=>!c.sold&&!c.carried).map(c=>c.id):[];
+      const off=tOpen?w.cards.filter(c=>c.carried).map(c=>c.id):[];
+      if(on.length&&!await chunk(on,{carried:true}))return false;
+      if(off.length&&!await chunk(off,{carried:false}))return false;
+    }
+    for(const t of ["cards","spend","payouts"].concat(state.hasLots?["lots"]:[]))
+      if(!await run(sb.from(t).update({week_id:T.id}).eq("week_id",w.id)))return false;
+    if(w!==state.week&&!await run(sb.from("weeks").delete().eq("id",w.id)))return false;
+  }
+  const all=[T,...S],patch={start_date:all.map(w=>w.start).sort()[0]};
+  if(!tOpen){const ends=all.map(w=>w===state.week?todayISO():w.end).filter(Boolean).sort();if(ends.length)patch.end_date=ends[ends.length-1]}
+  if(name)patch.label=name;
+  if(T.settledAt&&S.some(w=>!w.settledAt)){patch.settled_at=null;patch.settled_by=null}
+  return run(sb.from("weeks").update(patch).eq("id",T.id));
 }
 
 // ---------- scanning ----------
@@ -3742,6 +3807,7 @@ const actions={
   "week-step"(id){const L=weekList(),i=L.indexOf(VW()),j=Math.max(0,Math.min(L.length-1,i+(+id)));ui.vw=j===0?null:L[j].id;ui.sel=null;ui.top=true;render()},
   "del-hist"(id){deleteWeekModal(id)},
   "week-menu"(id){weekMenu(id)},
+  "combine-weeks"(id){combineWeeksModal(id)},
   "rename-week"(id){renameWeekModal(id)},
   "settle-week"(id){settleWeek(id)},
   exp(id,t){doExport(t.dataset.kind,id)},
