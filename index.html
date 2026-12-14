@@ -379,6 +379,23 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 div.thumb{cursor:zoom-in}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;animation:fade .15s}
 .lightbox{touch-action:none}
+.gallery{position:fixed;inset:0;z-index:45;background:#000;animation:fade .15s}
+.gscroll{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.gscroll::-webkit-scrollbar{display:none}
+.gslide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;padding:calc(64px + env(safe-area-inset-top)) 10px calc(52px + env(safe-area-inset-bottom));position:relative}
+.gslide img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;opacity:0;transition:opacity .2s;user-select:none;-webkit-user-drag:none}
+.gslide.ok img{opacity:1}.gslide.ok .gspin{display:none}
+.gspin{position:absolute;width:28px;height:28px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:upspin .8s linear infinite}
+.gtop{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;color:#fff;pointer-events:none}
+.gtop .gx{position:absolute;right:12px;pointer-events:auto}
+.gcount{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.gdots{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;z-index:2;pointer-events:none}
+.gdots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.35);transition:background .2s,transform .2s}
+.gdots i.on{background:#fff;transform:scale(1.2)}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:99px;border:0;background:rgba(255,255,255,.14);color:#fff;display:none;place-items:center;cursor:pointer}
+.gprev{left:12px}.gnext{right:12px}
+@media(hover:hover){.gnav{display:grid}}
+.thumbsm.tphoto{position:relative;cursor:zoom-in}.thumbsm.tphoto i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:10px;font-weight:700;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;padding:0 5px;line-height:1.5}
 .lightbox img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:10px;user-select:none;-webkit-user-drag:none}
 .lightbox .bar{display:flex;gap:10px;margin-top:14px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -680,6 +697,7 @@ function buildState(raw){
   if(!open)throw new Error("No open week found. Re-run setup.sql.");
   const history=raw.wk.filter(w=>w.closed).sort((a,b)=>(b.end_date||"").localeCompare(a.end_date||"")||b.start_date.localeCompare(a.start_date)).map(mk);
   const attach=new Map();raw.at.forEach(a=>{const k=a.card_id||a.spend_id||a.payout_id||a.lot_id;if(!attach.has(k))attach.set(k,[]);attach.get(k).push({id:a.id,path:a.path,caption:a.caption,at:a.created_at})});
+  const rank=a=>/\/psa-front-/.test(a.path)?0:/\/psa-back-/.test(a.path)?1:2;attach.forEach(l=>l.sort((x,y)=>rank(x)-rank(y)));
   const st=raw.st;
   return{hasSingles:!!(raw.f&&raw.f.singles),hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
 }
@@ -921,7 +939,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=87;
+const APP_VERSION=88;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1326,7 +1344,7 @@ function cardRowHTML(c,edit,view,inLot){
   const picked=edit==="sel"&&ui.sel&&ui.sel.has(c.id);
   const pre=edit==="sel"?'<span class="selc'+(picked?" on":"")+'">'+(picked?ic("check",15):"")+"</span>":"";
   const first=n?attachList(c.id)[0]:null;
-  const th='<div class="thumbsm '+(first?"":oc)+'">'+(first?'<img data-path="'+esc(first.path)+'" alt="">':ic("cards",20))+"</div>";
+  const th='<div class="thumbsm '+(first?"tphoto":oc)+'"'+(first&&edit!=="sel"?' data-act="gallery" data-id="'+c.id+'" role="button" aria-label="See photos"':"")+">"+(first?'<img data-path="'+esc(first.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":""):ic("cards",20))+"</div>";
   const pills=(c.owner&&c.owner!=="Shared"?'<span class="badge '+oc+'">'+esc(c.owner)+"</span>":"")+(c.sold?(c.saleType==="traded"?'<span class="badge trade">Traded</span>':'<span class="badge sold">Sold</span>'):"")+(!c.sold&&c.repack?'<span class="badge rp-'+c.repack+'">'+rpLabel(c)+"</span>":"")+(c.kind==="single"?'<span class="badge single">Single'+(c.cond?" | "+esc(c.cond):"")+"</span>":"")+(c.lot&&!inLot?'<span class="badge lotb">Lot</span>':"")+(c.fromCardId?'<span class="badge ok">Trade-in</span>':"")+(!c.sold&&c.carried?'<span class="badge rp-pending">Still selling</span>':"")+(+c.carryCost?'<span class="badge ok">From last week</span>':"")+flagsOf(c).map(x=>'<span class="badge flag">'+x+"</span>").join("")+(need&&!c.sold?'<span class="badge">Needs details</span>':"")+(!c.sold&&c.repack!=="accepted"&&dn!=null&&dn>0?'<span class="badge age'+(dn>=14?" old":"")+'">'+dn+"d in stock</span>":"")+(n?'<span class="badge ok">'+n+(n>1?" photos":" photo")+"</span>":"")+costPill;
   return '<div class="row'+(act?"":" static")+(picked?" picked":"")+'" '+(act?'data-act="'+act+'" data-id="'+c.id+'"':"")+">"+pre+th+'<div class="main"><div class="desc">'+esc(c.desc||"(no description yet)")+'</div><div class="sub one">Cert '+esc(c.cert||"n/a")+" | "+fmtDate(c.date)+(c.updatedBy?" | "+esc(c.updatedBy):"")+'</div><div class="pills">'+pills+'</div></div><div class="amt"><b>'+right+"</b><small>"+sub2+"</small></div></div>";
 }
@@ -1717,7 +1735,7 @@ function cardsView(){
 function entryRow(x,kind,act){
   const n=attachN(x.id),pay=kind!=="spend",loan=!pay&&x.kind==="loan",ph=n?attachList(x.id)[0]:null;
   // show the first photo (receipt or the cards bought) instead of the icon
-  const th=ph?'<div class="thumbsm entph" data-act="view-photo" data-id="'+ph.id+'" data-ent="'+x.id+'"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
+  const th=ph?'<div class="thumbsm entph" data-act="gallery" data-id="'+x.id+'"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
   return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
 }
 function ledgerList(list,kind){
@@ -2822,6 +2840,27 @@ function attachN(id){return attachList(id).length}
 const photoPaths=ids=>ids.flatMap(i=>attachList(i).map(a=>a.path));
 async function removeFiles(paths){if(paths.length){try{await sb.storage.from("receipts").remove(paths)}catch(e){}}}
 const urlCache=new Map();
+// full-screen photo viewer: swipe left/right between an item's photos
+function openGallery(list,start){
+  if(!list||!list.length)return;
+  const g=document.createElement("div");g.className="gallery";g.setAttribute("role","dialog");
+  g.innerHTML='<div class="gtop"><span class="gcount"></span><button class="fs-ib gx" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button></div><div class="gscroll">'+list.map(a=>'<div class="gslide"><img alt="" data-p="'+esc(a.path)+'"><span class="gspin"></span></div>').join("")+"</div>"+(list.length>1?'<div class="gdots">'+list.map(()=>"<i></i>").join("")+"</div>":"")+(list.length>1?'<button class="gnav gprev" type="button" aria-label="Previous">'+ic("back",22)+'</button><button class="gnav gnext" type="button" aria-label="Next">'+ic("back",22).replace("<svg ",'<svg style="transform:rotate(180deg)" ')+"</button>":"");
+  document.body.appendChild(g);
+  const sc=g.querySelector(".gscroll"),cnt=g.querySelector(".gcount"),dots=[...g.querySelectorAll(".gdots i")];
+  let cur=-1;
+  const mark=()=>{const i=Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));if(i===cur)return;cur=i;cnt.textContent=list.length>1?(i+1)+" / "+list.length:"";dots.forEach((d,k)=>d.classList.toggle("on",k===i))};
+  const go=i=>{i=Math.max(0,Math.min(list.length-1,i));sc.scrollTo({left:i*sc.clientWidth,behavior:"smooth"})};
+  sc.addEventListener("scroll",mark,{passive:true});
+  requestAnimationFrame(()=>{sc.scrollLeft=(start||0)*sc.clientWidth;mark()});
+  signedUrls(list.map(a=>a.path)).then(u=>{g.querySelectorAll(".gslide img").forEach((im,k)=>{if(u[k]){im.onload=()=>im.parentNode.classList.add("ok");im.src=u[k]}})}).catch(()=>{});
+  const close=()=>{g.remove();document.removeEventListener("keydown",key,true)};
+  const key=e=>{if(e.key==="Escape"){e.preventDefault();close()}else if(e.key==="ArrowRight")go(cur+1);else if(e.key==="ArrowLeft")go(cur-1)};
+  document.addEventListener("keydown",key,true);
+  g.querySelector(".gx").addEventListener("click",close);
+  const pv=g.querySelector(".gprev"),nx=g.querySelector(".gnext");if(pv){pv.addEventListener("click",()=>go(cur-1));nx.addEventListener("click",()=>go(cur+1))}
+  // tap the dark space around a photo to close
+  sc.addEventListener("click",e=>{if(e.target.classList.contains("gslide"))close()});
+}
 async function signedUrls(paths){
   const need=paths.filter(p=>!urlCache.has(p)||urlCache.get(p).exp<Date.now()+60000);
   if(need.length){const r=await sb.storage.from("receipts").createSignedUrls(need,3600);(r.data||[]).forEach(x=>{if(x.signedUrl)urlCache.set(x.path,{url:x.signedUrl,exp:Date.now()+3600000})})}
@@ -3948,7 +3987,7 @@ const actions={
   "psa-fill"(){psaFillModal()},
   back(){ui.hist=null;render()},
   filter(id){ui.filter=id;render()},
-  "view-photo"(id,t){const a=attachList(t.dataset.ent).find(x=>x.id===id);if(a)openLightbox(a,false)},
+  gallery(id){openGallery(attachList(id),0)},
   async "push-on"(){if(await pushOn())pushNudge="on";paintQueue()},
   "push-later"(){try{localStorage.setItem("repack-pushnudge","no")}catch(e){}pushNudge=null;paintQueue()},
   "up-del"(id){upDeleteModal(id)},

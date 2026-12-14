@@ -356,3 +356,7 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 - Zoom buttons (1x 2x 3x) and a flashlight button show on the scan screen when the phone allows it. 2x is the default, so you can hold the slab a hand's length away where it stays in focus.
 - The printed-number fallback is its own option ("If the barcode won't read, use the printed cert number"), on by default, and only kicks in after 3 seconds without a barcode.
 - New scan screen look: corner-bracket viewfinder with a sweep line that turns green on a read, a clean top bar (settings button, owner and % shown under the title), messages at the top, zoom and flashlight just above the panel, a camera-style shutter, and each scan listed by cert number.
+
+## Version 88: PSA photo first, full-screen photo viewer
+- When a slab has PSA's photos, PSA's front is its main photo (then PSA's back, then your scan photo).
+- Tap a photo in the Cards or Money list to open it full screen, then swipe left and right through that item's photos. Tap the X, the dark space around the photo, or press Esc to close.
