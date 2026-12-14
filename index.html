@@ -3670,7 +3670,8 @@ async function syncSalePayouts(o){
         else if(Math.abs(amt-(+x.amount||0))>=0.005||x.note!==autoNote(keep)){if(await api(sb.from("payouts").update({amount:amt,note:autoNote(keep)}).eq("id",pid))){x.amount=amt;out.updated++}}
       }
       // 2. sales with a pick and no payout yet (this phone's edits, or everything when asked)
-      const todo=w.cards.filter(c=>c.sold&&c.paidTo&&cashIn(c)>0&&!(c.payoutId&&pays.has(c.payoutId))&&(o.all||c.updatedBy===me.name||c.createdBy===me.name));
+      // sales with no pick are only linked when a payout photo matches (that payout tells us who has the money)
+      const todo=w.cards.filter(c=>c.sold&&cashIn(c)>0&&!(c.payoutId&&pays.has(c.payoutId))&&(o.all||c.updatedBy===me.name||c.createdBy===me.name)&&(c.paidTo||attachN(c.id)));
       if(!todo.length)continue;
       const manual=[...pays.values()].filter(x=>!x.auto),withPh=manual.filter(x=>attachN(x.id));
       const payHash=new Map();for(const x of withPh)payHash.set(x.id,await hashesOf(attachList(x.id).map(a=>a.path)));
@@ -3680,8 +3681,8 @@ async function syncSalePayouts(o){
         if(!hit&&withPh.length&&attachN(c.id)){const hs=await hashesOf(attachList(c.id).map(a=>a.path));
           hit=withPh.find(x=>(payHash.get(x.id)||[]).some(g=>hs.some(h=>hamming(g,h)<=5)))}
         if(hit){const patch={payout_id:hit.id};if(state.settings.partners.includes(hit.partner)&&hit.partner!==c.paidTo)patch.paid_to=hit.partner;
-          if(await api(sb.from("cards").update(patch).eq("id",c.id))){c.payoutId=hit.id;out.matched++}}
-        else left.push(c);
+          if(await api(sb.from("cards").update(patch).eq("id",c.id))){c.payoutId=hit.id;if(patch.paid_to)c.paidTo=patch.paid_to;out.matched++}}
+        else if(c.paidTo)left.push(c);
       }
       // 3. one payout per day + partner + repacker; join one the app already made for that group
       const groups=new Map();left.forEach(c=>{const k=c.paidTo+"|"+(c.soldDate||"")+"|"+saleKey(c);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c)});
