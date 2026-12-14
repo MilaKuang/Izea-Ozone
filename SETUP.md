@@ -343,3 +343,8 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 - A barcode has to read the same cert on two different frames before a new slab is added (about a tenth of a second), so one bad frame can't add a wrong cert.
 - Two labels in the box (a stack of slabs): the one closest to the middle of the box wins.
 - If the camera picture freezes or stops (a call, the app going to the background), the scanner restarts it by itself. A label reading that hangs is dropped after 8 seconds instead of locking the scanner.
+
+## Version 86: PSA names and photos from psacard.com (on request)
+- When you ask Claude to "run PSA", it opens psacard.com/cert in your Chrome, reads each slab's official PSA title, grade and PSA's own front and back photos of that exact slab, and writes them into the app (RepackBridge.psaTodo / RepackBridge.setPsa). No PSA API or daily limit involved.
+- The name becomes PSA's title plus the grade, e.g. "2023 Pokemon Clb-Trading Card Game Classic Blastoise & Suicune ex Deck #003 Blastoise PSA 8".
+- The photo taken while scanning stays first, and PSA's front and back photos are added after it (when PSA has them). Nothing is removed.

@@ -655,7 +655,7 @@ function buildState(raw){
   const open=raw.wk.find(w=>!w.closed);
   if(!open)throw new Error("No open week found. Re-run setup.sql.");
   const history=raw.wk.filter(w=>w.closed).sort((a,b)=>(b.end_date||"").localeCompare(a.end_date||"")||b.start_date.localeCompare(a.start_date)).map(mk);
-  const attach=new Map();raw.at.forEach(a=>{const k=a.card_id||a.spend_id||a.payout_id||a.lot_id;if(!attach.has(k))attach.set(k,[]);attach.get(k).push({id:a.id,path:a.path,caption:a.caption})});
+  const attach=new Map();raw.at.forEach(a=>{const k=a.card_id||a.spend_id||a.payout_id||a.lot_id;if(!attach.has(k))attach.set(k,[]);attach.get(k).push({id:a.id,path:a.path,caption:a.caption,at:a.created_at})});
   const st=raw.st;
   return{hasSingles:!!(raw.f&&raw.f.singles),hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
 }
@@ -897,7 +897,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=85;
+const APP_VERSION=86;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3457,6 +3457,45 @@ window.RepackBridge={
     });
     for(let k=0;k<todo.length;k+=8){const rs=await Promise.all(todo.slice(k,k+8).map(t=>api(sb.from("cards").update(t.patch).eq("id",t.c.id))));rs.forEach(r=>r?out.updated++:out.failed++)}
     if(todo.length){await refreshRender();toast("Card Ladder: updated "+plural(out.updated,"slab"))}
+    return out;
+  },
+  // PSA: slabs that still need PSA's official name and photos (from psacard.com/cert, read in Chrome when asked)
+  psaTodo(opts){
+    if(!this.ready())return{error:"Open the app and sign in first"};
+    const o=opts||{},weeks=o.all?[state.week,...state.history]:[state.week],seen=new Set(),out=[];
+    weeks.forEach(w=>w.cards.forEach(c=>{const cert=String(c.cert||"");if(!/^\d{7,10}$/.test(cert)||c.kind==="single"||seen.has(cert))return;seen.add(cert);
+      const done=attachList(c.id).some(a=>/\/psa-/.test(a.path));if(done&&!o.redo)return;out.push({cert,name:c.desc||"",sold:!!c.sold,week:w===state.week?"this week":weekRange(w)})}));
+    return out;
+  },
+  // list: [{cert,title,grade,front,back}] read off PSA's cert page. Sets the name to PSA's title + grade and adds PSA's front/back photos.
+  // The photo taken while scanning stays first; PSA's photos are added after it (opts.replaceSnap:true would remove the scan photo).
+  async setPsa(list,opts){
+    if(!this.ready())return{error:"Open the app and sign in first"};
+    const o=opts||{},all=[state.week,...state.history].flatMap(w=>w.cards),out={names:0,photos:0,snapsRemoved:0,missing:[],failed:[]};
+    const gradeTxt=g=>{g=String(g||"").trim().toUpperCase();if(!g)return "";if(/AUTHENTIC/.test(g))return "PSA Authentic";const m=g.match(/(\d+(?:\.5)?)\s*$/);return m?"PSA "+m[1]:""};
+    for(const x of list||[]){
+      const cert=normalizeCert(x&&x.cert),c=all.find(k=>k.cert===cert);if(!c){out.missing.push(cert);continue}
+      try{
+        const title=psaCase(String(x.title||"").replace(/\s+/g," ").trim()),gt=gradeTxt(x.grade),name=title?(title+(gt?" "+gt:"")).slice(0,200):"";
+        if(name&&name!==c.desc&&await api(sb.from("cards").update({description:name}).eq("id",c.id))){c.desc=name;out.names++}
+        const have=attachList(c.id),hasPsa=have.some(a=>/\/psa-/.test(a.path));
+        if(!hasPsa){
+          let added=0;
+          for(const [side,url] of [["front",x.front],["back",x.back]]){
+            if(!url||!/^https:\/\/d1htnxwo4o0jhw\.cloudfront\.net\/cert\//.test(url))continue;
+            const r=await fetch(url.replace(/\/(small|large)\//,"/medium/"),{mode:"cors"});if(!r.ok)continue;
+            const b=(await compressImage(await r.blob(),true))||await r.blob(),path="cards/"+c.id+"/psa-"+side+"-"+uid()+".jpg";
+            if(!await api(sb.storage.from("receipts").upload(path,b,{contentType:"image/jpeg"})))continue;
+            if(await api(sb.from("attachments").insert({path,card_id:c.id}))){added++;out.photos++}else await removeFiles([path]);
+          }
+          if(added&&o.replaceSnap===true){
+            const t0=Date.parse(c.createdAt||"")||0,snaps=have.filter(a=>!/\/psa-/.test(a.path)&&a.at&&t0&&Math.abs(Date.parse(a.at)-t0)<180000);
+            for(const a of snaps)if(await api(sb.from("attachments").delete().eq("id",a.id))){await removeFiles([a.path]);out.snapsRemoved++}
+          }
+        }
+      }catch(e){out.failed.push(cert)}
+    }
+    await refreshRender();toast("PSA: "+plural(out.names,"name")+" and "+plural(out.photos,"photo")+" added");
     return out;
   }
 };
