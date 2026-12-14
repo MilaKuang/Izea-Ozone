@@ -3798,7 +3798,7 @@ async function importLastPack(text){
   $("#lprate",el).addEventListener("input",e=>{rate=+e.target.value||0;paint()});
   $("#lpall",el).addEventListener("change",e=>{allDates=e.target.checked;paint()});
   $("#lpfix",el).addEventListener("change",paint);paint();
-  const lpt=state.hasPaidTo?paidToPicker($("#lppt",el),(()=>{try{return localStorage.getItem("repack-lp-paid")||""}catch(e){return ""}})()):null;
+  const lpt=state.hasPaidTo?paidToPicker($("#lppt",el),(()=>{try{return localStorage.getItem("repack-lp-paid")||"Ozone"}catch(e){return "Ozone"}})()):null;
   $("#lpgo",el).addEventListener("click",async()=>{
     if(!(rate>0&&rate<=100)){toast("Enter LastPack's % between 1 and 100");return}
     if(lpt&&pick("hit").length&&!lpt.get()){lpt.need();toast("Pick who LastPack paid");return}

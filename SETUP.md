@@ -377,3 +377,4 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v93
 - Photos: swipe down to close the full-screen viewer. In card details, tapping a saved photo opens the swipeable viewer (with delete).
 - Money: Buys and Payouts are separate tabs with counts and totals. Payouts have search and sort.
+- LastPack import: "Who took the money" starts on Ozone (LastPack always pays Ozone).
