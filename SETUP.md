@@ -378,3 +378,9 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Photos: swipe down to close the full-screen viewer. In card details, tapping a saved photo opens the swipeable viewer (with delete).
 - Money: Buys and Payouts are separate tabs with counts and totals. Payouts have search and sort.
 - LastPack import: "Who took the money" starts on Ozone (LastPack always pays Ozone).
+
+## v94 (needs upgrade-14.sql)
+- Sales make payouts: a sold card with "Who took the money" gets a payout (marked From sales). Sales on the same day, to the same partner and repacker share one payout ("LastPack | 60 slabs").
+- Before making one, a payout in that week with the same photo as the card (or made for that card) is used instead, so nothing is counted twice.
+- Unselling or changing a sale updates its payout. Deleting a From sales payout puts those sales back to "Who has the money?".
+- RepackBridge.syncPayouts() runs it for every week.
