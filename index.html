@@ -948,7 +948,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=94;
+const APP_VERSION=95;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3687,7 +3687,9 @@ async function syncSalePayouts(o){
       // 3. one payout per day + partner + repacker; join one the app already made for that group
       const groups=new Map();left.forEach(c=>{const k=c.paidTo+"|"+(c.soldDate||"")+"|"+saleKey(c);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c)});
       for(const cs of groups.values()){
-        const c0=cs[0],date=c0.soldDate||todayISO();
+        const c0=cs[0],date=c0.soldDate||todayISO(),rk=saleKey(c0).toLowerCase().replace(/\s+/g,"");
+        // someone already typed a payout for this repacker (e.g. "LASTPACK SLABS"): never make a second one; link it by hand
+        if(rk&&manual.some(x=>x.partner===c0.paidTo&&String(x.note||"").toLowerCase().replace(/\s+/g,"").includes(rk))){out.skipped=(out.skipped||0)+cs.length;continue}
         const ex=[...pays.values()].find(x=>x.auto&&x.partner===c0.paidTo&&x.date===date&&w.cards.some(c=>c.payoutId===x.id&&saleKey(c)===saleKey(c0)));
         let pid=ex&&ex.id;
         if(!pid){const r=await api(sb.from("payouts").insert({week_id:w.id,partner:c0.paidTo,amount:round2(sum(cs,cashIn)),entry_date:date,note:autoNote(cs),auto:true}).select("id").single());if(!r)continue;pid=r.data.id;out.made++}

@@ -385,3 +385,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Sales with no pick whose photo matches a payout get linked to it, and the pick is filled from that payout.
 - Unselling or changing a sale updates its payout. Deleting a From sales payout puts those sales back to "Who has the money?".
 - RepackBridge.syncPayouts() runs it for every week.
+
+## v95
+- No auto payout is made when a hand-typed payout in that week already names the repacker for that partner (e.g. "LASTPACK SLABS" to Ozone). Link those by hand.
