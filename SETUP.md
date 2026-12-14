@@ -360,3 +360,7 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 ## Version 88: PSA photo first, full-screen photo viewer
 - When a slab has PSA's photos, PSA's front is its main photo (then PSA's back, then your scan photo).
 - Tap a photo in the Cards or Money list to open it full screen, then swipe left and right through that item's photos. Tap the X, the dark space around the photo, or press Esc to close.
+
+## Version 89: older PSA labels scan
+- Older PSA labels use a different barcode (Interleaved 2 of 5) than newer ones (Code 128). The scanner only looked for the newer kind, so older slabs never scanned. It now reads both (and Code 39). An older-style read only counts when it's a full 8 or 10 digits, and still has to match on two frames.
+- The zoom buttons show the zoom the camera is really at.

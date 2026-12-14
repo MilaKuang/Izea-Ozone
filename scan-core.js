@@ -3,14 +3,18 @@
 (function(G){
 "use strict";
 const OPT={ys:2,band:true};
-const FORMATS=["Code128","QRCode"];
+// newer PSA labels use Code 128 (or a QR on the back); older labels use Interleaved 2 of 5 (ITF), some Code 39
+const FORMATS=["Code128","QRCode","ITF","Code39"];
 const certOf=t=>{const s=String(t||"").trim();const m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
 async function zread(id,opt){
   // one clean line across a Code 128 is enough: its checksum guards the read
   const r=await G.ZXingWASM.readBarcodes(id,Object.assign({formats:FORMATS,tryHarder:true,maxNumberOfSymbols:4,minLineCount:1},opt||{}));
   // more than one label in view (a stack of slabs): take the one closest to the middle of the box
   let best=null,bd=1e18;const cx=id.width/2,cy=id.height/2;
-  for(const x of r){if(!x.isValid)continue;const c=certOf(x.text);if(!c)continue;
+  for(const x of r){if(!x.isValid)continue;
+    // ITF has no built-in check: only a full 8-digit or 10-digit read counts (a 9-digit cert is printed as 0 + cert)
+    let t=String(x.text||"").trim();if(x.format==="ITF"){if(!/^\d{8}$|^\d{10}$/.test(t))continue;if(t.length===10&&t[0]==="0")t=t.slice(1)}
+    const c=certOf(t);if(!c)continue;
     const p=x.position,mx=p?(p.topLeft.x+p.topRight.x+p.bottomLeft.x+p.bottomRight.x)/4:cx,my=p?(p.topLeft.y+p.topRight.y+p.bottomLeft.y+p.bottomRight.y)/4:cy,d=(mx-cx)*(mx-cx)+(my-cy)*(my-cy);
     if(d<bd){bd=d;best={cert:c,format:x.format}}}
   return best;

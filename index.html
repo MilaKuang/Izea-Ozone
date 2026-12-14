@@ -939,7 +939,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=88;
+const APP_VERSION=89;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -2520,7 +2520,8 @@ function scanModal(mode,opt){
     if(z&&z.max>z.min){
       const base=Math.max(z.min||1,1),steps=[1,2,3].map(k=>Math.min(z.max,base*k)).filter((v,i,a)=>a.indexOf(v)===i);
       let want=+(lsGet(zoomKey)||2);if(!steps.some((v,i)=>i+1===want))want=Math.min(2,steps.length);
-      const apply=i=>{tr.applyConstraints({advanced:[{zoom:steps[i-1]}]}).catch(()=>{});zbox.querySelectorAll("[data-z]").forEach(b=>b.classList.toggle("on",+b.dataset.z===i))};
+      const mark=i=>zbox.querySelectorAll("[data-z]").forEach(b=>b.classList.toggle("on",+b.dataset.z===i));
+      const apply=i=>{mark(i);tr.applyConstraints({advanced:[{zoom:steps[i-1]}]}).then(()=>{let z=null;try{z=tr.getSettings().zoom}catch(e){}if(z!=null){let k=0,bd=1e9;steps.forEach((v,j)=>{if(Math.abs(v-z)<bd){bd=Math.abs(v-z);k=j+1}});mark(k)}}).catch(()=>mark(1))};
       steps.forEach((v,i)=>parts.push('<button type="button" data-z="'+(i+1)+'">'+(i+1)+"×</button>"));
       zbox.innerHTML=parts.join("");zbox.hidden=false;apply(want);
       zbox.onclick=e=>{const b=e.target.closest("[data-z]");if(b){e.stopPropagation();lsSet(zoomKey,b.dataset.z);apply(+b.dataset.z)}else{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});t.classList.toggle("on",torchOn)}}};
