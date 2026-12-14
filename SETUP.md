@@ -336,3 +336,10 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 
 ## Version 84: LastPack import uses every date by default
 - The LastPack claims import now reads every "received" row in the file by default, whatever week you're looking at. Slabs already marked sold are skipped, so re-importing the same file is safe. Untick "Every date in the file" to limit it to the week you're viewing.
+
+## Version 85: scanner fixes
+- No more pop-up that froze the scanner. When the barcode won't read and the app falls back to the printed cert number, it now shows a card on the scan screen ("The printed number looks like 8451 2376") with **Add** and **Not it**. The camera keeps running behind it.
+- A cert read only from the printed number is never added on its own when adding new slabs; you always check it first. When selling, finding or selecting, a printed number that matches a slab already in the app is used right away.
+- A barcode has to read the same cert on two different frames before a new slab is added (about a tenth of a second), so one bad frame can't add a wrong cert.
+- Two labels in the box (a stack of slabs): the one closest to the middle of the box wins.
+- If the camera picture freezes or stops (a call, the app going to the background), the scanner restarts it by itself. A label reading that hangs is dropped after 8 seconds instead of locking the scanner.

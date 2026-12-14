@@ -8,8 +8,12 @@ const certOf=t=>{const s=String(t||"").trim();const m=s.match(/(?:cert(?:ificate
 async function zread(id,opt){
   // one clean line across a Code 128 is enough: its checksum guards the read
   const r=await G.ZXingWASM.readBarcodes(id,Object.assign({formats:FORMATS,tryHarder:true,maxNumberOfSymbols:4,minLineCount:1},opt||{}));
-  for(const x of r){if(x.isValid){const c=certOf(x.text);if(c)return{cert:c,format:x.format}}}
-  return null;
+  // more than one label in view (a stack of slabs): take the one closest to the middle of the box
+  let best=null,bd=1e18;const cx=id.width/2,cy=id.height/2;
+  for(const x of r){if(!x.isValid)continue;const c=certOf(x.text);if(!c)continue;
+    const p=x.position,mx=p?(p.topLeft.x+p.topRight.x+p.bottomLeft.x+p.bottomRight.x)/4:cx,my=p?(p.topLeft.y+p.topRight.y+p.bottomLeft.y+p.bottomRight.y)/4:cy,d=(mx-cx)*(mx-cx)+(my-cy)*(my-cy);
+    if(d<bd){bd=d;best={cert:c,format:x.format}}}
+  return best;
 }
 function lumOf(id){const d=id.data,n=id.width*id.height,g=new Uint8ClampedArray(n);for(let i=0,j=0;i<n;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;return g}
 function grayID(g,w,h){const id=new ImageData(w,h),d=id.data,u=new Uint32Array(d.buffer);for(let i=0;i<w*h;i++){const v=g[i];u[i]=0xff000000|(v<<16)|(v<<8)|v}return id}
