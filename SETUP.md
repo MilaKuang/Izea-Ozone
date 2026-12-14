@@ -370,3 +370,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Marking anything sold now needs "Who took the money" (a card, Edit many, Scan to sell, a lot sale, the What sold CSV, the LastPack import, and trades where they added cash). It won't save until someone is picked.
 - Sold cards show "Izea has it" / "Ozone has it". Sales from before this show "Who has the money?" until you pick.
 - Summary > Partners: Still owed = Spent - Paid back - Took from sales + Half of sold profit. If that comes out negative it shows "Owes the others".
+
+## Version 91
+- Removed the PSA button next to Scan in the card editor ("run PSA" fills names and photos now).

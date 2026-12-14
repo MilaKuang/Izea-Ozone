@@ -942,7 +942,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=90;
+const APP_VERSION=91;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3081,7 +3081,7 @@ function cardModal(id,carry){
   const el=modal('<div class="ehead"><div class="thumbsm '+(fc?"":ownerCls(d.owner))+'" style="width:48px;height:48px">'+(fc?'<img data-path="'+esc(fc.path)+'" alt="">':ic("cards",22))+'</div><div style="min-width:0"><h2>'+(c?"Edit card":w===state.week?"Add card":"Add card to "+esc(weekRange(w)))+'</h2><div class="hint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(c?esc(c.desc||"Cert "+(c.cert||"n/a")):"Scan or type the cert to start")+"</div>"+(c?'<div class="pills" style="margin-top:4px"><span class="badge '+ownerCls(c.owner)+'">'+esc(c.owner)+"</span>"+(c.sold?(c.saleType==="traded"?'<span class="badge trade">Traded</span>':'<span class="badge sold">Sold</span>'):c.repack?'<span class="badge rp-'+c.repack+'">'+rpLabel(c)+"</span>":'<span class="badge ok">In stock</span>')+(c.lot&&lotById(w,c.lot)?'<button type="button" class="badge lotb" style="cursor:pointer" data-act="lot-open" data-id="'+c.lot+'">'+esc(lotName(w,c.lot))+" | open lot</button>":"")+"</div>":"")+"</div></div>"+(fromC?'<p class="hint">Received in a trade for '+esc(cardLabel(fromC))+"</p>":"")+'<form id="cf">'+
     '<div class="sech"><h3>Card</h3></div><div class="formbox">'+
     (state.hasSingles?'<div class="two"><div>'+field("Type",'<div class="seg" data-for="ckind"><button type="button" data-v="slab" data-h="">Slab</button><button type="button" data-v="single" data-h="">Single</button></div><select name="ckind" class="hidesel"><option value="slab"'+(d.kind!=="single"?" selected":"")+'>slab</option><option value="single"'+(d.kind==="single"?" selected":"")+">single</option></select>")+'</div><div id="condf"'+(d.kind==="single"?"":" hidden")+">"+field("Condition",'<select name="cond">'+CONDS.map(x=>"<option"+(x===(d.cond||"NM")?" selected":"")+">"+x+"</option>").join("")+"</select>")+"</div></div>":"")+
-    '<div id="certf"'+(d.kind==="single"?" hidden":"")+'>'+field("PSA cert #",'<div class="certrow"><input name="cert" inputmode="numeric" autocomplete="off" placeholder="Type, scan, or tap Scan" value="'+esc(d.cert)+'"><button type="button" class="btn sec" id="certcam">Scan</button><button type="button" class="btn sec" id="psab">PSA</button></div>'+camHTML("cv")+'<div id="camopts" class="hint" hidden><button class="linkbtn" id="certphb" type="button">Use the phone camera instead</button></div><input type="file" id="certph" accept="image/*" capture="environment" hidden><div class="psast" id="psast"></div>')+'</div>'+
+    '<div id="certf"'+(d.kind==="single"?" hidden":"")+'>'+field("PSA cert #",'<div class="certrow"><input name="cert" inputmode="numeric" autocomplete="off" placeholder="Type, scan, or tap Scan" value="'+esc(d.cert)+'"><button type="button" class="btn sec" id="certcam">Scan</button></div>'+camHTML("cv")+'<div id="camopts" class="hint" hidden><button class="linkbtn" id="certphb" type="button">Use the phone camera instead</button></div><input type="file" id="certph" accept="image/*" capture="environment" hidden><div class="psast" id="psast"></div>')+'</div>'+
     field("Description",'<input name="desc" placeholder="2023 Charizard ex PSA 10" value="'+esc(d.desc)+'">')+
     (false?field("Bought in",'<select name="buy"><option value="">Not linked to a buy</option>'+w.spend.filter(x=>x.kind!=="loan"&&x.kind!=="carry").map(x=>'<option value="'+x.id+'"'+(x.id===d.buyId?" selected":"")+">"+esc(fmtDate(x.date)+" | "+x.partner+" | "+money(x.amount)+(x.note?" | "+x.note:""))+"</option>").join("")+"</select>"):"")+
     '<div class="two"><div>'+field("Date purchased",'<input type="date" name="date" value="'+esc(d.date)+'">')+"</div><div>"+field("Owner",'<select name="owner">'+owners.map(o=>"<option"+(o===d.owner?" selected":"")+">"+esc(o)+"</option>").join("")+"</select>")+"</div></div></div>"+
@@ -3124,7 +3124,7 @@ function cardModal(id,carry){
   if(f.repack)f.repack.addEventListener("change",()=>{const wv=$("#rpwho",el);if(wv)wv.style.display=f.repack.value?"":"none"});
   f.cert.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key==="Tab"&&f.cert.value.trim()){e.preventDefault();f.cert.value=normalizeCert(f.cert.value);f.desc.focus()}});
   f.cert.addEventListener("change",()=>{f.cert.value=normalizeCert(f.cert.value)});
-  $("#psab",el).addEventListener("click",async()=>{
+  if($("#psab",el))$("#psab",el).addEventListener("click",async()=>{
     const f2=$("#cf",el),cert=normalizeCert(f2.cert.value),st=$("#psast",el);
     if(!cert){toast("Enter or scan a cert number first");return}
     f2.cert.value=cert;st.className="psast";st.textContent="Looking up PSA cert "+cert+"...";$("#psab",el).disabled=true;
