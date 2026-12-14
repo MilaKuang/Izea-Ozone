@@ -364,3 +364,9 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 ## Version 89: older PSA labels scan
 - Older PSA labels use a different barcode (Interleaved 2 of 5) than newer ones (Code 128). The scanner only looked for the newer kind, so older slabs never scanned. It now reads both (and Code 39). An older-style read only counts when it's a full 8 or 10 digits, and still has to match on two frames.
 - The zoom buttons show the zoom the camera is really at.
+
+## Version 90: who took the money
+Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
+- Marking anything sold now needs "Who took the money" (a card, Edit many, Scan to sell, a lot sale, the What sold CSV, the LastPack import, and trades where they added cash). It won't save until someone is picked.
+- Sold cards show "Izea has it" / "Ozone has it". Sales from before this show "Who has the money?" until you pick.
+- Summary > Partners: Still owed = Spent - Paid back - Took from sales + Half of sold profit. If that comes out negative it shows "Owes the others".
