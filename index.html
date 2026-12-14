@@ -293,12 +293,22 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .sheet.fullscan{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;padding:0;background:#000;position:relative;overflow:hidden;animation:fade .15s}
 .sheet.fullscan>.grab{display:none}
 .fs-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.fs-guide{position:absolute;left:13%;right:13%;top:18%;height:27%;border:3px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.32);transition:border-color .15s,transform .15s;pointer-events:none}
-.fs-guide.hit{border-color:#22c55e;transform:scale(1.03)}
-.fs-guide.steady{border-color:#facc15}
-.fs-guide.glare{border-color:#fb923c}
-.fs-guide.glare span{color:#fed7aa}
-.fs-guide span{position:absolute;left:0;right:0;bottom:-34px;text-align:center;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.fs-guide{position:absolute;left:13%;right:13%;top:18%;height:27%;border-radius:20px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);color:#fff;transition:color .15s,transform .2s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.fs-c{position:absolute;width:34px;height:34px;border:4px solid currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.fs-c.tl{top:-2px;left:-2px;border-right:0;border-bottom:0;border-top-left-radius:20px}
+.fs-c.tr{top:-2px;right:-2px;border-left:0;border-bottom:0;border-top-right-radius:20px}
+.fs-c.bl{bottom:-2px;left:-2px;border-right:0;border-top:0;border-bottom-left-radius:20px}
+.fs-c.br{bottom:-2px;right:-2px;border-left:0;border-top:0;border-bottom-right-radius:20px}
+.fs-sweep{position:absolute;left:8%;right:8%;top:50%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:sweep 2.2s ease-in-out infinite;opacity:.7}
+@keyframes sweep{0%,100%{transform:translateY(-38px);opacity:0}15%,85%{opacity:.7}50%{transform:translateY(38px)}}
+.fs-guide.hit{color:#34d399;transform:scale(1.04)}
+.fs-guide.hit .fs-sweep,.fullscan.busy .fs-sweep{display:none}
+.fs-guide.hit::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 0 3px rgba(52,211,153,.55),inset 0 0 40px rgba(52,211,153,.25);animation:hitglow .7s ease-out}
+@keyframes hitglow{from{opacity:1}to{opacity:0}}
+.fs-guide.steady{color:#facc15}
+.fs-guide.glare{color:#fb923c}
+.fs-guide span{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:13.5px;font-weight:600;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:7px 14px;border-radius:99px;letter-spacing:.01em}
+.fs-guide.glare span{background:rgba(154,52,18,.75);color:#fff}
 .fs-tap{position:absolute;inset:0;z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .camtap{position:absolute;inset:0;z-index:1;cursor:pointer}
 .camwrap .shutter{z-index:2}
@@ -307,25 +317,39 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .fs-msg{position:absolute;left:24px;right:24px;top:22%;color:#fff;text-align:center;z-index:2}
 .fs-msg p{margin:0 0 12px;font-size:15px}
 .fs-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px;color:#fff;z-index:4}
-.fs-top h2{flex:1;margin:0;font-size:17px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
-.fs-ib{width:40px;height:40px;border-radius:99px;border:0;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.fs-title{flex:1;min-width:0;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.fs-title h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.fs-title small{display:block;font-size:12px;opacity:.8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-ib{width:42px;height:42px;border-radius:99px;border:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
 .fs-chip{border:0;background:rgba(0,0,0,.5);color:#fff;border-radius:99px;padding:10px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
 .fs-extra{position:absolute;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top));z-index:5;background:var(--card);color:var(--ink);border-radius:18px;padding:4px 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 #sctype{padding-top:14px}
-.fs-flash{position:absolute;left:50%;top:calc(45% + 44px);transform:translateX(-50%);background:rgba(17,24,39,.85);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;z-index:3;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.fs-flash{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-8px);background:rgba(17,24,39,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:10px 16px;border-radius:16px;font-size:14px;font-weight:600;z-index:6;opacity:0;transition:opacity .18s,transform .25s cubic-bezier(.3,1.5,.5,1);pointer-events:none;max-width:88%;text-align:center;line-height:1.35}
+.fs-flash.show{transform:translate(-50%,0)}
+.fs-zoom{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 14px);z-index:4;display:flex;gap:4px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:4px;border-radius:99px}
+.fs-zoom button{border:0;background:transparent;color:#fff;font-weight:700;font-size:13px;min-width:38px;height:32px;border-radius:99px;cursor:pointer;display:grid;place-items:center;padding:0 8px}
+.fs-zoom button.on{background:rgba(255,255,255,.95);color:#111}
+.fs-zoom button[data-torch].on{background:#facc15;color:#111}
 .fs-ask{position:absolute;left:12px;right:12px;top:calc(45% + 30px);z-index:5;background:var(--card);color:var(--ink);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center}
 .fs-ask p{margin:0 0 4px;font-size:14px;color:var(--mute)}.fs-ask b{display:block;font-size:28px;letter-spacing:1px;font-variant-numeric:tabular-nums;margin-bottom:10px}
 .fs-askb{display:flex;gap:8px}.fs-askb .btn{flex:1}
 .fs-flash.show{opacity:1}.fs-flash.ok{background:#16a34a}.fs-flash.warn{background:#b45309}
-.fs-panel{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+.fs-panel{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:26px 26px 0 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+.fs-grab{width:38px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 8px}
 .fs-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
-.fs-count b{font-size:26px;display:block;line-height:1.05;letter-spacing:-.02em}
+.fs-count b{font-size:30px;display:block;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .fs-count span{font-size:12px;color:var(--mute)}
-.fs-snap{width:62px;height:62px;border-radius:99px;border:4px solid var(--acc);background:var(--acc-soft);color:var(--acc-soft-ink);display:grid;place-items:center;cursor:pointer;padding:0}
-.fs-snap:active{transform:scale(.95)}
+.fs-snap{width:68px;height:68px;border-radius:99px;border:4px solid var(--ink);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .12s}
+.fs-snap i{width:54px;height:54px;border-radius:99px;background:var(--ink);display:block;transition:transform .12s}
+.fs-snap:active i{transform:scale(.88)}
 .fullscan.busy .fs-snap{animation:pulse .8s infinite}
-.fs-tools{display:flex;gap:8px;margin-top:10px}
-.fs-list{max-height:30vh;overflow-y:auto;margin-top:8px;overscroll-behavior:contain}
+.fs-tools{display:flex;gap:8px;margin-top:12px}
+.fs-tool{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:var(--chip);color:var(--ink);border-radius:12px;padding:10px 8px;font-size:13.5px;font-weight:600;cursor:pointer}
+.fs-tool:active{transform:scale(.98)}
+.fs-empty{margin:10px 2px 2px;color:var(--mute);font-size:13.5px;line-height:1.45;text-align:center}
+.fs-dot{width:9px;height:9px;border-radius:99px;flex:0 0 auto;background:var(--pos)}.fs-dot.wait{background:#f59e0b}
+.fs-cert{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.fs-list{max-height:26vh;overflow-y:auto;margin-top:6px;overscroll-behavior:contain}
 .fs-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
 .fs-row .main{flex:1;min-width:0}
 .fs-row .desc{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -897,7 +921,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=86;
+const APP_VERSION=87;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1121,6 +1145,10 @@ async function enter(session){
 
 // ---------- rendering ----------
 const ICON={
+  sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
   bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   cards:'<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>',
   money:'<rect x="2" y="6" width="20" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10h.01M18 15h.01"/>',
@@ -2029,12 +2057,19 @@ function zxHints(){
   return H;
 }
 const camHTML=id=>'<div class="camwrap" id="'+id+'w" hidden><video id="'+id+'" playsinline muted autoplay></video><div class="camtap" id="'+id+'tap"></div><div class="guide"></div><div class="camtip">Fit the front label in the box, then tap to read the cert and card name.</div><button type="button" class="shutter" id="'+id+'snap" aria-label="Scan"></button></div>';
-async function startCamera(video,onCode,quiet){
+// iPhone Pro main lenses can't focus closer than ~15cm. Safari's "Back Triple Camera" / "Back Dual Wide Camera"
+// switch to the macro lens by themselves when a slab is close, like the Camera app does.
+async function backCameras(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&!/front|facetime|user/i.test(d.label))}catch(e){return []}}
+function pickScanCamera(list){for(const re of [/back triple camera/i,/back dual wide camera/i,/back dual camera/i]){const d=list.find(x=>re.test(x.label));if(d)return d}return null}
+async function startCamera(video,onCode,quiet,opt){
   stopCamera();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(!quiet)toast("Camera needs the app opened over https");return false}
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:3840},height:{ideal:2160}},audio:false})}
-  catch(e){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false})}catch(e2){if(!quiet)toast("Could not start the camera. Allow camera access in Settings and try again.");return false}}
+  let stream;const dev=opt&&opt.deviceId,size={width:{ideal:3840},height:{ideal:2160}};
+  try{stream=await navigator.mediaDevices.getUserMedia({video:Object.assign(dev?{deviceId:{exact:dev}}:{facingMode:{ideal:"environment"}},size),audio:false})}
+  catch(e){
+    if(dev&&opt.onBadDevice)opt.onBadDevice();
+    try{stream=await navigator.mediaDevices.getUserMedia({video:Object.assign({facingMode:{ideal:"environment"}},size),audio:false})}
+    catch(e1){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false})}catch(e2){if(!quiet)toast("Could not start the camera. Allow camera access in Settings and try again.");return false}}}
   video.setAttribute("playsinline","");video.muted=true;video.srcObject=stream;
   try{await video.play()}catch(e){}
   try{const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.focusMode&&cap.focusMode.includes("continuous"))await tr.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}
@@ -2080,18 +2115,21 @@ async function snapAndRead(video,wrap,guide){
 }
 // ---------- barcode reader: zxing-cpp in a background worker, with glare handling (scan-core.js) ----------
 // The old reader (zxing.min.js) is only used if the worker or WebAssembly cannot start.
-let scanW=null,scanSeq=0,scanDead=false,scanErrs=0;const scanCb=new Map();
-function scanWorker(){
-  if(scanW||scanDead)return scanW;
+let scanWs=[],scanSeq=0,scanDead=false,scanErrs=0;const scanCb=new Map();
+// phones with 4+ cores get two readers working on different camera frames at the same time
+const SCAN_LANES=(navigator.hardwareConcurrency||2)>=4?2:1;
+function scanWorker(i){
+  i=i||0;if(scanWs[i]||scanDead)return scanWs[i]||null;
   try{
-    scanW=new Worker("scan-worker.js");
-    scanW.onmessage=e=>{const cb=scanCb.get(e.data.id);if(cb){scanCb.delete(e.data.id);cb(e.data)}};
-    scanW.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();scanDead=true;scanW=null;scanCb.forEach(cb=>cb({err:"worker"}));scanCb.clear()};
-  }catch(e){scanDead=true;scanW=null}
-  return scanW;
+    const w=new Worker("scan-worker.js");
+    w.onmessage=e=>{const cb=scanCb.get(e.data.id);if(cb){scanCb.delete(e.data.id);cb(e.data)}};
+    w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();scanDead=true;scanWs.forEach(x=>{try{x.terminate()}catch(y){}});scanWs=[];scanCb.forEach(cb=>cb({err:"worker"}));scanCb.clear()};
+    scanWs[i]=w;
+  }catch(e){scanDead=true;scanWs=[]}
+  return scanWs[i]||null;
 }
-function workerRead(id,level,ms){
-  const w=scanWorker();if(!w)return Promise.resolve(null);
+function workerRead(id,level,ms,lane){
+  const w=scanWorker(lane||0);if(!w)return Promise.resolve(null);
   return new Promise(res=>{
     const n=++scanSeq,t=setTimeout(()=>{scanCb.delete(n);res(null)},ms||6000);
     scanCb.set(n,d=>{clearTimeout(t);if(d.err){if(++scanErrs>=3)scanDead=true;res(null);return}scanErrs=0;res(d.r)});
@@ -2149,37 +2187,41 @@ function scanModal(mode,opt){
   const collect=mode==="collect",find=mode==="find",pick=mode==="pick",sell=mode==="sell"||find||pick,picked=[],tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
   const session=[],pending=new Set();
   const owners=["Shared",...state.settings.partners];
-  const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><span>'+(autoSnapOn()?"Hold the front label in the box":"Fit the front label in the box, then tap")+'</span></div>'+
+  const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><i class="fs-c tl"></i><i class="fs-c tr"></i><i class="fs-c bl"></i><i class="fs-c br"></i><b class="fs-sweep"></b><span>'+(autoSnapOn()?"Point at the barcode on the label":"Fit the label in the frame, then tap")+'</span></div>'+
     '<div class="fs-msg" id="scmsg" hidden><p>Camera is off. Allow camera access, or use Photo of label or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
     '<div class="fs-flash" id="scflash"></div>'+
     '<div class="fs-ask" id="scask" hidden><p id="scaskq"></p><b id="scaskc"></b><div class="fs-askb"><button class="btn sec sm" id="scaskno" type="button">Not it</button><button class="btn sm" id="scaskok" type="button">Add it</button></div></div>'+
-    '<div class="fs-top"><button class="fs-ib" '+(collect?'id="scx"':'data-act="close-modal"')+' type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><h2>'+(collect?"Scan slabs into the lot":find?"Scan to find":pick?"Scan to select":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><button class="fs-chip" id="scopt" type="button"'+(sell?" hidden":"")+'></button></div>'+
-    '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Read the card name from the front label</label><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
+    '<div class="fs-top"><button class="fs-ib" '+(collect?'id="scx"':'data-act="close-modal"')+' type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><div class="fs-title"><h2>'+(collect?"Scan slabs into the lot":find?"Scan to find":pick?"Scan to select":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><small id="scsum"'+(sell?" hidden":"")+'></small></div><button class="fs-ib" id="scopt" type="button" aria-label="Scan settings"'+(sell?' style="visibility:hidden"':"")+'>'+ic("sliders",20)+"</button></div>"+
+    '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scdig"'+(digitsOn()?" checked":"")+'>If the barcode won\'t read, use the printed cert number (you check it)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Also read the card name from the label (slower; "run PSA" fills names)</label><div id="sccamw" hidden>'+field("Camera",'<select id="sccam"></select>')+'</div><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
     '<div class="fs-extra" id="sctype" hidden><div class="certrow"><input id="scin" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Type a cert number"><button class="btn" id="scadd" type="button">Add</button></div><p class="tiny">A Bluetooth or USB barcode scanner works without opening this.</p></div>'+
     '<input type="file" id="scph" accept="image/*" capture="environment" hidden>'+
-    '<div class="fs-panel"><div class="fs-head"><div class="fs-count"><b id="sccount">0</b><span id="scsub">scanned</span></div><button class="fs-snap" id="scvsnap" type="button" aria-label="Snap a photo and read it">'+ic("camera",24)+'</button><div style="text-align:right">'+(pick?'<button class="btn sec" id="scpend" type="button" disabled>Pending</button><button class="btn" id="scsell" type="button" disabled>Select</button>':sell?'<button class="btn" id="scsell" type="button" disabled>Sell</button>':collect?'<button class="btn" id="scdone" type="button">Done</button>':'<button class="btn" data-act="close-modal" type="button">Done</button>')+'</div></div>'+
-    '<div class="fs-tools"><button class="chip" id="scphb" type="button">Photo of label</button><button class="chip" id="sctypeb" type="button">Type a cert</button></div><div class="fs-list" id="sclist"></div></div>');
+    '<div class="fs-panel"><div class="fs-zoom" id="sczoom" hidden></div><div class="fs-grab"></div><div class="fs-head"><div class="fs-count"><b id="sccount">0</b><span id="scsub">scanned</span></div><button class="fs-snap" id="scvsnap" type="button" aria-label="Take a picture and read it"><i></i></button><div style="text-align:right">'+(pick?'<button class="btn sec" id="scpend" type="button" disabled>Pending</button><button class="btn" id="scsell" type="button" disabled>Select</button>':sell?'<button class="btn" id="scsell" type="button" disabled>Sell</button>':collect?'<button class="btn" id="scdone" type="button">Done</button>':'<button class="btn" data-act="close-modal" type="button">Done</button>')+'</div></div>'+
+    '<div class="fs-tools"><button class="fs-tool" id="scphb" type="button">'+ic("image",17)+'<span>From a photo</span></button><button class="fs-tool" id="sctypeb" type="button">'+ic("keyboard",17)+'<span>Type a cert</span></button></div><div class="fs-list" id="sclist"></div></div>');
   el.classList.add("fullscan");el.parentNode.classList.add("fullscan");
   const vid=$("#scv",el),inp=$("#scin",el),own=$("#scown",el),pct=$("#scpct",el),psaBox=$("#scpsa",el),ocrBox=$("#scocr",el);
-  ocrBox.addEventListener("change",e=>{try{localStorage.setItem("repack-ocr",e.target.checked?"1":"0")}catch(x){}optLabel();if(e.target.checked)ocrReady().catch(()=>{})});
-  if(ocrBox.checked)ocrReady().catch(()=>{});
+  const digBox=$("#scdig",el);
+  ocrBox.addEventListener("change",e=>{try{localStorage.setItem("repack-names",e.target.checked?"1":"0")}catch(x){}optLabel();if(e.target.checked)ocrReady().catch(()=>{})});
+  digBox.addEventListener("change",e=>{try{localStorage.setItem("repack-digits",e.target.checked?"1":"0")}catch(x){}});
+  // the label reader is only needed as a fallback; load it after the camera has started so it doesn't slow the start
+  if(ocrBox.checked)ocrReady().catch(()=>{});else if(digBox.checked)setTimeout(()=>{if(el.isConnected)ocrReady().catch(()=>{})},4000);
   let flashT;
   const flash=(msg,kind)=>{const f=$("#scflash",el);f.textContent=msg;f.className="fs-flash show "+(kind||"");clearTimeout(flashT);flashT=setTimeout(()=>{f.className="fs-flash"},1700)};
   const hit=()=>{const g=$("#scguide",el);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),700)};
-  const optLabel=()=>{const a=$("#scauto",el);$("#scopt",el).textContent=own.value+" | "+(+pct.value||state.settings.defaultPct)+"%"+(a&&a.checked?" | Auto":"")+(ocrBox.checked?" | Names":"")+(psaBox.checked?" | PSA":"")};
+  const optLabel=()=>{const a=$("#scauto",el);$("#scsum",el).textContent=own.value+" | "+(+pct.value||state.settings.defaultPct)+"%"+(a&&a.checked?" | Auto":"")+(ocrBox.checked?" | Names":"")+(digBox.checked?"":" | No # fallback")+(psaBox.checked?" | PSA":"")};
   const paint=()=>{
-    if(find){$("#sccount",el).textContent="";$("#scsub",el).textContent="";const b=$("#scsell",el);if(b)b.hidden=true;$("#sclist",el).innerHTML='<p class="hint" style="margin:8px 2px 2px">Hold a slab\'s label in the box. It opens Cards with that slab found.</p>';return}
+    if(find){$("#sccount",el).textContent="";$("#scsub",el).textContent="";const b=$("#scsell",el);if(b)b.hidden=true;$("#sclist",el).innerHTML='<p class="fs-empty">Point at a slab\'s barcode. It opens Cards with that slab found.</p>';return}
     if(sell){
       const mv=round2(sum(picked,c=>c.mv));
       $("#sccount",el).textContent=String(picked.length);$("#scsub",el).textContent="picked | "+money(mv)+" market";
       const b=$("#scsell",el);b.disabled=!picked.length;b.textContent=pick?(picked.length?"Select "+picked.length:"Select"):picked.length?"Sell "+picked.length:"Sell";if(pick)$("#scpend",el).disabled=!picked.length;
-      $("#sclist",el).innerHTML=picked.length?picked.map(c=>'<div class="fs-row"><div class="main"><div class="desc">'+esc(c.desc||"Cert "+c.cert)+'</div><div class="sub">Cert '+esc(c.cert)+" | "+money(+c.mv||0)+" market</div></div><button class=\"fs-del\" type=\"button\" data-del=\""+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="hint" style="margin:8px 2px 2px">'+(pick?"Scan each slab you are sending. Select opens them in Cards, ready for CSV. Pending marks them sent to a repacker.":"Scan each slab the customer is buying. When they are all picked, tap Sell to mark them sold together, at a % of market or a total for the lot.")+"</p>";
+      $("#sclist",el).innerHTML=picked.length?picked.map(c=>'<div class="fs-row"><span class="fs-dot ok"></span><div class="main"><div class="desc">'+esc(c.desc||"Cert "+c.cert)+'</div><div class="sub">'+esc(String(c.cert).replace(/(\d{4})(?=\d)/g,"$1 "))+" | "+money(+c.mv||0)+" market</div></div><button class=\"fs-del\" type=\"button\" data-del=\""+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="fs-empty">'+(pick?"Scan each slab you are sending. Select opens them in Cards, ready for CSV. Pending marks them sent to a repacker.":"Scan each slab the customer is buying. When they are all picked, tap Sell to mark them sold together, at a % of market or a total for the lot.")+"</p>";
       return;
     }
     const n=session.length,named=session.filter(x=>x.title).length;
     $("#sccount",el).textContent=String(n);
-    $("#scsub",el).textContent=(n===1?"card":"cards")+" added";
-    $("#sclist",el).innerHTML=n?session.map(x=>'<div class="fs-row'+(x.fresh?" new":"")+'"><div class="main"><div class="desc">'+esc(x.title||"Cert "+x.cert)+'</div><div class="sub">'+(x.title?"Cert "+esc(x.cert)+" | ":"")+esc(x.owner)+'</div></div><span class="badge '+(x.st==="queued"?"rp-pending":x.st==="err"?"ok":x.st==="busy"?"ok":"sold")+'">'+(x.st==="collect"?"In lot":x.st==="queued"?"Saved offline":x.st==="busy"?"Looking up":x.st==="err"?"Saved, no PSA":x.st==="ok"?"PSA added":x.title?"Name read":"Saved")+'</span><button class="fs-del" type="button" data-del="'+esc(x.cert)+'" aria-label="Remove '+esc(x.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="hint" style="margin:8px 2px 2px">Hold the front label in the box. It snaps by itself once the label is still, or tap anywhere. The cert and card name are saved right away.</p>';
+    $("#scsub",el).textContent=(n===1?"slab":"slabs")+(collect?" in the lot":" added");
+    const stTxt=x=>x.st==="collect"?"In the lot":x.st==="queued"?"Saved on the phone | uploads with signal":x.st==="busy"?"Saved | looking up PSA":x.st==="err"?"Saved":x.st==="ok"?"Saved | PSA added":"Saved",stCls=x=>x.st==="queued"?"wait":"ok";
+    $("#sclist",el).innerHTML=n?session.map(x=>'<div class="fs-row'+(x.fresh?" new":"")+'"><span class="fs-dot '+stCls(x)+'"></span><div class="main"><div class="fs-cert">'+esc(String(x.cert).replace(/(\d{4})(?=\d)/g,"$1 "))+'</div><div class="sub">'+(x.title?esc(x.title)+" | ":"")+esc(stTxt(x))+(x.owner&&x.owner!=="Lot"&&x.owner!=="Shared"?" | "+esc(x.owner):"")+'</div></div><button class="fs-del" type="button" data-del="'+esc(x.cert)+'" aria-label="Remove '+esc(x.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="fs-empty">Point the camera at the barcode on a slab\'s label. It scans by itself and saves right away. Keep going: each new slab adds another.</p>';
     session.forEach(x=>{x.fresh=false});
   };
   let chain=Promise.resolve();
@@ -2301,7 +2343,7 @@ function scanModal(mode,opt){
   // live state: the slab in view, cert reads waiting for a second agreeing read, and the glare tip
   const live={cert:"",seen:0,hit:0,acc:0,naming:false,nameTry:0,votes:new Map(),glareN:0,glare:0,tip:"",cand:"",candT:0};
   const autoBox=$("#scauto",el),gtxt=$("#scguide span",el);
-  const baseTip=()=>autoBox.checked?"Hold the front label in the box":"Fit the front label in the box, then tap";
+  const baseTip=()=>autoBox.checked?"Point at the barcode on the label":"Fit the label in the frame, then tap";
   const setTip=t=>{if(live.tip===t)return;live.tip=t;gtxt.textContent=t||baseTip();guide.classList.toggle("glare",!!t)};
   autoBox.addEventListener("change",e=>{try{localStorage.setItem("repack-autosnap",e.target.checked?"1":"0")}catch(x){}optLabel();live.tip="x";setTip("")});
   const fullFrame=()=>{const W=vid.videoWidth,H=vid.videoHeight;return W&&keepBox.checked?scaledCanvas(vid,0,0,W,H,1600):null};
@@ -2350,7 +2392,7 @@ function scanModal(mode,opt){
     let c=null,o=null,p=null;
     try{
       c=await readBarcodeFromImage(file);
-      if(ocrBox.checked){const cv=await imageCanvas(file,2200).catch(()=>null);if(cv){o=await readName(Promise.resolve(cv));if(!c){const d=await ocrDigits(cv).catch(()=>null);p=pickOcr(o&&o.cert,d)}}}
+      if(ocrBox.checked||!c&&digBox.checked){const cv=await imageCanvas(file,2200).catch(()=>null);if(cv){o=await readName(Promise.resolve(cv));if(!c&&digBox.checked){const d=await ocrDigits(cv).catch(()=>null);p=pickOcr(o&&o.cert,d)}}}
     }catch(e){}finally{el.classList.remove("busy")}
     if(c){live.cert="";accept(c,o&&o.desc,file)}else if(!useOcr(p,o&&o.desc,file)){beep(false);flash("No cert found in that photo","warn")}});
   let snapping=false;
@@ -2368,12 +2410,12 @@ function scanModal(mode,opt){
       const gcv=cropCanvas(shot.cv,shot.W,shot.H,shot.f,true);
       const nameP=readName(Promise.resolve(gcv)).catch(()=>null);
       c=await readShot(shot).catch(()=>null);
-      if(!c&&ocrBox.checked){[o,d]=await Promise.all([nameP,ocrDigits(gcv).catch(()=>null)])}else o=await nameP;
+      if(!c&&digBox.checked){[o,d]=await Promise.all([nameP,ocrDigits(gcv).catch(()=>null)])}else o=await nameP;
     }catch(e){}
     finally{snapping=false;el.classList.remove("busy");if(un)setTimeout(un,250)}
     if(!el.isConnected||!shot)return;
     if(c){live.cert="";accept(c,o&&o.desc,shot.cv)}
-    else if(!(ocrBox.checked&&useOcr(pickOcr(o&&o.cert,d),o&&o.desc,shot.cv))){beep(false);flash("No cert found. Fit the label in the box and tap again.","warn")}
+    else if(!(digBox.checked&&useOcr(pickOcr(o&&o.cert,d),o&&o.desc,shot.cv))){beep(false);flash("No cert found. Fit the label in the box and tap again.","warn")}
   };
   $("#sctap",el).addEventListener("click",()=>snap());
   $("#scvsnap",el).addEventListener("click",()=>snap());
@@ -2382,9 +2424,14 @@ function scanModal(mode,opt){
   // hands-free: every camera frame goes to the barcode reader in the background, and the first clear frame wins.
   // Glare usually covers part of the label; as the slab moves a little, a clear frame comes through.
   const lcv=document.createElement("canvas"),lctx=lcv.getContext("2d",{willReadFrequently:true});
-  const grab=max=>{const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f||vid.readyState<2)return null;
-    const sw=f.w*W,sh=f.h*H,k=Math.min(1,max/sw);lcv.width=Math.max(1,Math.round(sw*k));lcv.height=Math.max(1,Math.round(sh*k));
-    lctx.drawImage(vid,f.x*W,f.y*H,sw,sh,0,0,lcv.width,lcv.height);return lctx.getImageData(0,0,lcv.width,lcv.height)};
+  const lcvs=[lcv,document.createElement("canvas")],lctxs=[lctx,lcvs[1].getContext("2d",{willReadFrequently:true})];let grabN=0;
+  const grab=(max,lane)=>{const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f||vid.readyState<2)return null;
+    const cv=lcvs[lane||0],cx=lctxs[lane||0];
+    let x=f.x*W,y=f.y*H,sw=f.w*W,sh=f.h*H;
+    // every other frame, when the camera gives more pixels than we read: the middle 60% of the box at full detail
+    if(sw>max*1.25&&(grabN++&1)){x+=sw*0.2;y+=sh*0.2;sw*=0.6;sh*=0.6}
+    const k=Math.min(1,max/sw);cv.width=Math.max(1,Math.round(sw*k));cv.height=Math.max(1,Math.round(sh*k));
+    cx.drawImage(vid,x,y,sw,sh,0,0,cv.width,cv.height);return cx.getImageData(0,0,cv.width,cv.height)};
   const perf={n:0,grab:0,read:0,down:false,ev:0,calm:0};
   const track=()=>vid.srcObject&&vid.srcObject.getVideoTracks&&vid.srcObject.getVideoTracks()[0];
   const tune=()=>{
@@ -2397,11 +2444,14 @@ function scanModal(mode,opt){
     else if(!live.glareN&&++perf.calm>40&&perf.ev<0){want=Math.min(0,perf.ev+0.5);perf.calm=0}
     if(want!==perf.ev){perf.ev=want;tr.applyConstraints({advanced:[{exposureCompensation:want}]}).catch(()=>{})}
   };
-  const barLoop=async()=>{
+  let lastFt=-1;
+  const barLoop=async lane=>{
+    lane=lane||0;const again=ms=>setTimeout(()=>barLoop(lane),ms);
     if(!el.isConnected)return;
-    if(idle()||!autoBox.checked){setTimeout(barLoop,250);return}
-    const g0=performance.now(),ft=vid.currentTime,id=grab(1400);if(!id){setTimeout(barLoop,200);return}
-    const g1=performance.now(),r=await liveRead(id);
+    if(idle()||!autoBox.checked){again(250);return}
+    const ft=vid.currentTime;if(ft===lastFt&&SCAN_LANES>1){again(8);return}lastFt=ft;
+    const g0=performance.now(),id=grab(1400,lane);if(!id){again(200);return}
+    const g1=performance.now(),r=await liveRead(id,lane);
     if(perf.n<30){perf.n++;perf.grab+=g1-g0;perf.read+=performance.now()-g1}
     if(perf.n%6===0||live.glareN>=5)tune();
     if(!el.isConnected)return;
@@ -2416,9 +2466,9 @@ function scanModal(mode,opt){
       // a lot of blown-out white in the box for a while: tell them to tilt the slab
       live.glare=r.glare||0;live.glareN=live.glare>0.025?live.glareN+1:0;
       const now=Date.now();
-      if(live.glareN>=5&&now-live.hit>1500&&now-live.acc>4000)setTip("Glare on the label | tilt it a little");else if(!live.glareN||now-live.acc<=4000)setTip("");
+      if(live.glareN>=5&&now-live.hit>1500&&now-live.acc>4000)setTip("Glare on the barcode | tilt the slab a little");else if(!live.glareN||now-live.acc<=4000)setTip("");
     }
-    setTimeout(barLoop,scanDead?350:15);
+    again(scanDead?350:(SCAN_LANES>1?4:15));
   };
   // when the barcode will not read (glare across it), read the printed cert number instead, while the label is held steady
   let prevPx=null;
@@ -2431,17 +2481,53 @@ function scanModal(mode,opt){
   };
   const ocrLoop=async()=>{
     if(!el.isConnected)return;
-    const m=!idle()&&askEl.hidden&&!live.naming&&autoBox.checked&&ocrBox.checked&&Date.now()-live.hit>2500?frameStats(vid,guide,prevPx):null;if(m)prevPx=m.px;
+    const m=!idle()&&askEl.hidden&&!live.naming&&autoBox.checked&&digBox.checked&&Date.now()-live.hit>3000?frameStats(vid,guide,prevPx):null;if(m)prevPx=m.px;
     if(!m||m.spread<AUTO.content||m.motion>AUTO.moved){setTimeout(ocrLoop,350);return}
     const cv=labelCanvas(vid,guide,"ocr"),t0=Date.now();
     const c=cv?await ocrDigits(cv).catch(()=>null):null;
     if(!el.isConnected)return;
-    if(c&&!idle()&&askEl.hidden&&Date.now()-live.hit>2500&&c!==live.cert)vote(c);
+    if(c&&!idle()&&askEl.hidden&&Date.now()-live.hit>3000&&c!==live.cert)vote(c);
     setTimeout(ocrLoop,Math.max(250,1000-(Date.now()-t0)));
   };
-  scanWorker();
+  for(let i=0;i<SCAN_LANES;i++)scanWorker(i);
   // camera starts right away
-  const cam=async()=>{$("#scmsg",el).hidden=true;const ok=await startCamera(vid,null,true);if(!ok&&el.isConnected)$("#scmsg",el).hidden=false};
+  const camKey="repack-cam",zoomKey="repack-zoom",camSel=$("#sccam",el),zbox=$("#sczoom",el);
+  const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+  let torchOn=false;
+  // zoom so the slab can be held a hand's length away (past the lens's closest focus) and still fill the box, like Apple's own scanners
+  const setupZoom=()=>{
+    const tr=track();zbox.hidden=true;zbox.innerHTML="";if(!tr)return;
+    let caps={},st={};try{caps=tr.getCapabilities?tr.getCapabilities():{};st=tr.getSettings?tr.getSettings():{}}catch(e){}
+    const z=caps.zoom,parts=[];
+    if(z&&z.max>z.min){
+      const base=Math.max(z.min||1,1),steps=[1,2,3].map(k=>Math.min(z.max,base*k)).filter((v,i,a)=>a.indexOf(v)===i);
+      let want=+(lsGet(zoomKey)||2);if(!steps.some((v,i)=>i+1===want))want=Math.min(2,steps.length);
+      const apply=i=>{tr.applyConstraints({advanced:[{zoom:steps[i-1]}]}).catch(()=>{});zbox.querySelectorAll("[data-z]").forEach(b=>b.classList.toggle("on",+b.dataset.z===i))};
+      steps.forEach((v,i)=>parts.push('<button type="button" data-z="'+(i+1)+'">'+(i+1)+"×</button>"));
+      zbox.innerHTML=parts.join("");zbox.hidden=false;apply(want);
+      zbox.onclick=e=>{const b=e.target.closest("[data-z]");if(b){e.stopPropagation();lsSet(zoomKey,b.dataset.z);apply(+b.dataset.z)}else{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});t.classList.toggle("on",torchOn)}}};
+    }
+    if(caps.torch){zbox.insertAdjacentHTML("beforeend",'<button type="button" data-torch="1" aria-label="Flashlight">'+ic("bolt",16)+"</button>");zbox.hidden=false;
+      if(!zbox.onclick)zbox.onclick=e=>{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});t.classList.toggle("on",torchOn)}};
+      if(torchOn)tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{})}
+  };
+  const fillCams=async()=>{
+    const list=await backCameras();if(list.length<2){$("#sccamw",el).hidden=true;return}
+    const cur=lsGet(camKey)||"";camSel.innerHTML='<option value="">Automatic (best for close-ups)</option>'+list.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?" selected":"")+">"+esc(d.label||"Camera "+(i+1))+"</option>").join("");
+    $("#sccamw",el).hidden=false;
+  };
+  camSel.addEventListener("change",()=>{lsSet(camKey,camSel.value||null);lsSet(camKey+"-auto",null);cam()});
+  const cam=async()=>{
+    $("#scmsg",el).hidden=true;
+    const saved=lsGet(camKey)||lsGet(camKey+"-auto");
+    let ok=await startCamera(vid,null,true,{deviceId:saved,onBadDevice:()=>{lsSet(camKey,null);lsSet(camKey+"-auto",null)}});
+    if(!ok){if(el.isConnected)$("#scmsg",el).hidden=false;return}
+    // first time on this phone: switch to the lens that focuses close, if there is one
+    if(!saved){const best=pickScanCamera(await backCameras()),tr=track(),cur=tr&&tr.getSettings&&tr.getSettings().deviceId;
+      if(best&&best.deviceId&&best.deviceId!==cur&&el.isConnected){const ok2=await startCamera(vid,null,true,{deviceId:best.deviceId});if(ok2)lsSet(camKey+"-auto",best.deviceId);else await startCamera(vid,null,true)}}
+    if(!el.isConnected){stopCamera();return}
+    setupZoom();fillCams();
+  };
   $("#scretry",el).addEventListener("click",cam);
   if(collect){const done=()=>{const list=session.slice().reverse().map(x=>({cert:x.cert,desc:x.title||""}));closeModal();opt&&opt.onDone&&opt.onDone(list)};$("#scdone",el).addEventListener("click",done);$("#scx",el).addEventListener("click",done)}
   let wdT=-1,wdN=0,wdBusy=false;
@@ -2457,7 +2543,7 @@ function scanModal(mode,opt){
   };
   const onVis=()=>{if(!el.isConnected){document.removeEventListener("visibilitychange",onVis);return}if(!document.hidden){wdN=0;setTimeout(()=>{if(el.isConnected&&vid.srcObject&&vid.paused)vid.play().catch(()=>{})},300)}};
   document.addEventListener("visibilitychange",onVis);
-  optLabel();paint();cam();barLoop();ocrLoop();setTimeout(watchdog,2500);
+  optLabel();paint();cam();for(let i=0;i<SCAN_LANES;i++)setTimeout(()=>barLoop(i),i*40);ocrLoop();setTimeout(watchdog,2500);
 }
 
 // ---------- profile photos ----------
@@ -2649,8 +2735,8 @@ async function readShot(shot){
   return c;
 }
 // live video: the background reader, or the old reader on this thread if the new one cannot run
-async function liveRead(id){
-  if(!scanDead){const r=await workerRead(id,"fast",5000);if(r||!scanDead)return r||{cert:null,glare:0}}
+async function liveRead(id,lane){
+  if(!scanDead){const r=await workerRead(id,"fast",5000,lane);if(r||!scanDead)return r||{cert:null,glare:0}}
   try{await loadZX()}catch(e){return null}
   const g=new Uint8ClampedArray(id.width*id.height),d=id.data;for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
   try{const rd=new ZXing.MultiFormatReader();rd.setHints(zxHints());const t=rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,id.width,id.height)))).getText();const c=normalizeCert(t);return{cert:/^\d{7,10}$/.test(c)?c:null,glare:0}}catch(e){return{cert:null,glare:0}}
@@ -2661,7 +2747,10 @@ async function imageCanvas(blob,max){
   const cv=document.createElement("canvas");cv.width=Math.round(W*k);cv.height=Math.round(H*k);
   const ctx=cv.getContext("2d");ctx.filter="grayscale(1) contrast(1.25)";ctx.drawImage(bmp,0,0,cv.width,cv.height);return cv;
 }
-function ocrOn(){try{return localStorage.getItem("repack-ocr")!=="0"}catch(e){return true}}
+// reading the card name off the label is off by default now: names and photos come from "run PSA"
+function ocrOn(){try{return localStorage.getItem("repack-names")==="1"}catch(e){return false}}
+// when the barcode won't read, fall back to the printed cert number (you confirm it)
+function digitsOn(){try{return localStorage.getItem("repack-digits")!=="0"}catch(e){return true}}
 
 // ---------- PSA lookup ----------
 const PSA_UP=new Set(["GX","EX","V","VMAX","VSTAR","IR","SIR","SAR","AR","UR","HR","CHR","TG","GG","PSA","SV","SWSH","XY","SM","BW","DX","CS","CBB","JP","EN","PR","LV.X","TAG","TEAM","BREAK","PRIME","MEGA"].map(x=>x.toUpperCase()));

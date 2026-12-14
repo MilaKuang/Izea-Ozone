@@ -348,3 +348,11 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 - When you ask Claude to "run PSA", it opens psacard.com/cert in your Chrome, reads each slab's official PSA title, grade and PSA's own front and back photos of that exact slab, and writes them into the app (RepackBridge.psaTodo / RepackBridge.setPsa). No PSA API or daily limit involved.
 - The name becomes PSA's title plus the grade, e.g. "2023 Pokemon Clb-Trading Card Game Classic Blastoise & Suicune ex Deck #003 Blastoise PSA 8".
 - The photo taken while scanning stays first, and PSA's front and back photos are added after it (when PSA has them). Nothing is removed.
+
+## Version 87: scanner tuned for the cert barcode only
+- Card-name reading is off by default (names and photos come from "run PSA"), so the phone spends all its effort on the barcode. Turn it back on in scan options if you want.
+- Two barcode readers work on different camera frames at once (phones with 4+ cores), and every other frame reads the middle of the box at full detail, so small or far-away barcodes read too.
+- iPhone Pro: the scanner picks the camera that switches to the macro lens up close (Back Triple / Dual Wide Camera), like the Camera app. You can pick a different camera in scan options.
+- Zoom buttons (1x 2x 3x) and a flashlight button show on the scan screen when the phone allows it. 2x is the default, so you can hold the slab a hand's length away where it stays in focus.
+- The printed-number fallback is its own option ("If the barcode won't read, use the printed cert number"), on by default, and only kicks in after 3 seconds without a barcode.
+- New scan screen look: corner-bracket viewfinder with a sweep line that turns green on a read, a clean top bar (settings button, owner and % shown under the title), messages at the top, zoom and flashlight just above the panel, a camera-style shutter, and each scan listed by cert number.
