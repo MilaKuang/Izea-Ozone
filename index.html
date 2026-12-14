@@ -149,6 +149,8 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .ssum .sline.neg b{color:var(--neg,#dc2626)}
 .btools{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin:2px 0 8px}
 .btools .search{margin:0}
+.ptools{grid-template-columns:1fr auto}
+.mseg{margin:10px 0 2px}.mseg button i{font-style:normal;opacity:.75}
 .btools select{padding:8px 6px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:132px}
 .dupbar{display:flex;align-items:center;gap:6px;width:100%;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:12px;padding:9px 12px;font-weight:650;font-size:13.5px;margin:0 0 10px;cursor:pointer;text-align:left}
 .dupw{display:flex;align-items:center;gap:5px;color:#c2410c;font-size:12.5px;font-weight:600;margin-top:4px}
@@ -382,7 +384,7 @@ div.thumb{cursor:zoom-in}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;animation:fade .15s}
 .lightbox{touch-action:none}
 .gallery{position:fixed;inset:0;z-index:45;background:#000;animation:fade .15s}
-.gscroll{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.gscroll{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pinch-zoom;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .gscroll::-webkit-scrollbar{display:none}
 .gslide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;padding:calc(64px + env(safe-area-inset-top)) 10px calc(52px + env(safe-area-inset-bottom));position:relative}
 .gslide img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;opacity:0;transition:opacity .2s;user-select:none;-webkit-user-drag:none}
@@ -390,6 +392,7 @@ div.thumb{cursor:zoom-in}
 .gspin{position:absolute;width:28px;height:28px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:upspin .8s linear infinite}
 .gtop{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;color:#fff;pointer-events:none}
 .gtop .gx{position:absolute;right:12px;pointer-events:auto}
+.gtop .gdel{position:absolute;left:12px;pointer-events:auto}
 .gcount{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .gdots{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;z-index:2;pointer-events:none}
 .gdots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.35);transition:background .2s,transform .2s}
@@ -725,6 +728,7 @@ async function softRefresh(){
   const a=document.activeElement;
   if(a&&a.id==="q"&&$("#cardlist")){paintList();return}
   if(a&&a.id==="bq"&&$("#buylist")){paintBuys();return}
+  if(a&&a.id==="pq"&&$("#paylist")){paintPays();return}
   render();
 }
 function errText(e){
@@ -942,7 +946,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=92;
+const APP_VERSION=93;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1849,8 +1853,23 @@ function moneyFilter(kind,list){
   const tot=sum(pick.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount);
   const chips=list.length?'<div class="chips mf">'+opts.map(o=>'<button class="chip '+(cur===o[0]?"on":"")+'" data-act="money-f" data-kind="'+kind+'" data-id="'+esc(o[0])+'">'+esc(o[1])+"</button>").join("")+'</div><div class="mftot">'+pick.length+(pick.length===1?" entry":" entries")+(cur==="__loan"?"":" | "+money(tot))+"</div>":"";
   if(kind==="spend"){if(list.some(x=>attachN(x.id)))setTimeout(hashSpendPhotos,300);return chips+(list.length?buysTools(pick):"")+'<div id="buylist">'+(list.length&&!pick.length?emptyBox("cart","Nothing for this filter."):buysList(pick))+"</div>"}
-  return chips+(list.length&&!pick.length?emptyBox(kind==="spend"?"cart":"send","Nothing for this filter."):ledgerList(pick,kind));
+  return chips+(list.length?payTools():"")+'<div id="paylist">'+(list.length&&!pick.length?emptyBox("send","Nothing for this filter."):payList(pick))+"</div>";
 }
+function payTools(){
+  const f=ui.pf||(ui.pf={q:"",sort:"new"});
+  return '<div class="btools ptools"><input class="search" id="pq" type="search" placeholder="Search payouts" value="'+esc(f.q)+'">'+
+    '<select id="psort" aria-label="Sort"><option value="new">Newest</option><option value="old"'+(f.sort==="old"?" selected":"")+'>Oldest</option><option value="high"'+(f.sort==="high"?" selected":"")+'>Biggest</option><option value="low"'+(f.sort==="low"?" selected":"")+">Smallest</option></select></div>";
+}
+function payList(list){
+  const f=ui.pf||(ui.pf={q:"",sort:"new"}),q=f.q.trim().toLowerCase();
+  let l=list.slice();
+  if(q)l=l.filter(x=>[x.note,x.partner,String(+x.amount||0),money(+x.amount||0),fmtDate(x.date),x.date].some(v=>String(v||"").toLowerCase().includes(q)));
+  const by={new:(a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""),old:(a,b)=>(a.date||"").localeCompare(b.date||""),high:(a,b)=>(+b.amount||0)-(+a.amount||0),low:(a,b)=>(+a.amount||0)-(+b.amount||0)}[f.sort];
+  if(by)l.sort(by);
+  if(!l.length)return emptyBox("send",list.length?"No payouts match.":"No payouts yet.");
+  return (q?'<div class="mftot">'+plural(l.length,"match")+" | "+money(sum(l,x=>x.amount))+"</div>":"")+l.map(x=>entryRow(x,"payouts",true)).join("");
+}
+function paintPays(){const box=$("#paylist");if(!box)return render();const w=VW(),cur=(ui.mf||{}).payouts||"",list=w.payouts,pick=cur?list.filter(x=>x.partner===cur):list;box.innerHTML=payList(pick);hydrateThumbs(box)}
 function profitBox(w){
   const t=calc(w),line=(lbl,v,how)=>'<div class="xrow"><div><b>'+lbl+'</b><small>'+how+'</small></div><b class="'+(v<0?"neg":"")+'">'+money(v)+"</b></div>";
   return '<div class="cardbox profitbox"><div class="pbtop"><span class="lbl">Sold profit</span><b class="big'+(t.soldProfit<0?" neg":"")+'">'+money(t.soldProfit)+'</b></div><div class="pbrk"><span>Sales</span><span>'+money(t.proceeds)+'</span><span>+ Accepted by repackers</span><span>'+money(t.accDue)+'</span><span>- Total spent</span><span>'+money(t.spent)+'</span></div>'+
@@ -1870,9 +1889,12 @@ function earlierMoney(){
   }).join("");
 }
 function moneyView(){
-  const w=VW(),wk=isPast()?' data-week="'+w.id+'"':"";
-  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>"+earlierMoney())+'<div class="sech"><h3>Buys and spend</h3><button class="btn sm" data-act="add-entry" data-kind="spend"'+wk+'>'+ic("plus",16)+'Add buy</button></div>'+moneyFilter("spend",w.spend)+
-  '<div class="sech"><h3>Payouts</h3><button class="btn sm" data-act="add-entry" data-kind="payouts"'+wk+'>'+ic("plus",16)+"Add payout</button></div>"+moneyFilter("payouts",w.payouts);
+  const w=VW(),wk=isPast()?' data-week="'+w.id+'"':"",mt=ui.mtab==="payouts"?"payouts":"spend";
+  // Buys and Payouts are separate tabs so a long list of buys never buries the payouts
+  const seg='<div class="seg mseg"><button type="button" data-act="money-tab" data-id="spend"'+(mt==="spend"?' class="on"':"")+">Buys <i>"+w.spend.length+"</i> | "+money(sum(w.spend.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount))+'</button><button type="button" data-act="money-tab" data-id="payouts"'+(mt==="payouts"?' class="on"':"")+">Payouts <i>"+w.payouts.length+"</i> | "+money(sum(w.payouts,x=>x.amount))+"</button></div>";
+  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>"+earlierMoney())+seg+
+    (mt==="spend"?'<div class="sech"><h3>Buys and spend</h3><button class="btn sm" data-act="add-entry" data-kind="spend"'+wk+'>'+ic("plus",16)+'Add buy</button></div>'+moneyFilter("spend",w.spend)
+    :'<div class="sech"><h3>Payouts</h3><button class="btn sm" data-act="add-entry" data-kind="payouts"'+wk+'>'+ic("plus",16)+"Add payout</button></div>"+moneyFilter("payouts",w.payouts));
 }
 function tilesFor(t){
   const line=(lbl,v,how)=>'<div class="xrow"><div><b>'+lbl+'</b><small>'+how+'</small></div><b>'+money(v)+"</b></div>";
@@ -2851,10 +2873,11 @@ const photoPaths=ids=>ids.flatMap(i=>attachList(i).map(a=>a.path));
 async function removeFiles(paths){if(paths.length){try{await sb.storage.from("receipts").remove(paths)}catch(e){}}}
 const urlCache=new Map();
 // full-screen photo viewer: swipe left/right between an item's photos
-function openGallery(list,start){
+function openGallery(list,start,opts){
   if(!list||!list.length)return;
+  const o=opts||{};
   const g=document.createElement("div");g.className="gallery";g.setAttribute("role","dialog");
-  g.innerHTML='<div class="gtop"><span class="gcount"></span><button class="fs-ib gx" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button></div><div class="gscroll">'+list.map(a=>'<div class="gslide"><img alt="" data-p="'+esc(a.path)+'"><span class="gspin"></span></div>').join("")+"</div>"+(list.length>1?'<div class="gdots">'+list.map(()=>"<i></i>").join("")+"</div>":"")+(list.length>1?'<button class="gnav gprev" type="button" aria-label="Previous">'+ic("back",22)+'</button><button class="gnav gnext" type="button" aria-label="Next">'+ic("back",22).replace("<svg ",'<svg style="transform:rotate(180deg)" ')+"</button>":"");
+  g.innerHTML='<div class="gtop"><span class="gcount"></span>'+(o.onDelete?'<button class="fs-ib gdel" type="button" aria-label="Delete photo">'+ic("trash",20)+"</button>":"")+'<button class="fs-ib gx" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button></div><div class="gscroll">'+list.map(a=>'<div class="gslide"><img alt="" data-p="'+esc(a.path)+'"><span class="gspin"></span></div>').join("")+"</div>"+(list.length>1?'<div class="gdots">'+list.map(()=>"<i></i>").join("")+"</div>":"")+(list.length>1?'<button class="gnav gprev" type="button" aria-label="Previous">'+ic("back",22)+'</button><button class="gnav gnext" type="button" aria-label="Next">'+ic("back",22).replace("<svg ",'<svg style="transform:rotate(180deg)" ')+"</button>":"");
   document.body.appendChild(g);
   const sc=g.querySelector(".gscroll"),cnt=g.querySelector(".gcount"),dots=[...g.querySelectorAll(".gdots i")];
   let cur=-1;
@@ -2870,6 +2893,21 @@ function openGallery(list,start){
   const pv=g.querySelector(".gprev"),nx=g.querySelector(".gnext");if(pv){pv.addEventListener("click",()=>go(cur-1));nx.addEventListener("click",()=>go(cur+1))}
   // tap the dark space around a photo to close
   sc.addEventListener("click",e=>{if(e.target.classList.contains("gslide"))close()});
+  // swipe down to close; side to side still flips photos
+  let y0=null,x0=0,t0=0,dy=0,pid=null,vert=false,im=null;
+  const set=(d,anim)=>{if(!im)return;im.style.transition=g.style.transition=anim?"transform .2s ease,background-color .2s ease,opacity .2s ease":"none";im.style.transform=d?"translateY("+d+"px) scale("+Math.max(.85,1-Math.abs(d)/1500)+")":"";g.style.backgroundColor="rgba(0,0,0,"+Math.max(.2,1-Math.max(0,d)/450)+")"};
+  g.addEventListener("pointerdown",e=>{if(e.target.closest("button")||pid!==null)return;pid=e.pointerId;y0=e.clientY;x0=e.clientX;t0=Date.now();dy=0;vert=false;im=g.querySelectorAll(".gslide img")[Math.max(0,cur)]||null});
+  g.addEventListener("pointermove",e=>{if(e.pointerId!==pid||y0===null)return;const d=e.clientY-y0,dx=e.clientX-x0;
+    if(!vert){if(Math.abs(d)<10||Math.abs(dx)>Math.abs(d))return;vert=true}
+    dy=d>0?d:d/4;set(dy,false)});
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;if(y0===null)return;y0=null;
+    if(!vert){dy=0;return}
+    const fast=dy>40&&dy/Math.max(1,Date.now()-t0)>0.5;
+    if(dy>110||fast){set(window.innerHeight,true);g.style.opacity="0";setTimeout(close,200)}else set(0,true);
+    // a drag is not a tap on the dark area
+    const stop=ev=>{ev.stopPropagation();ev.preventDefault()};g.addEventListener("click",stop,{capture:true,once:true});setTimeout(()=>g.removeEventListener("click",stop,{capture:true}),350)};
+  g.addEventListener("pointerup",end);g.addEventListener("pointercancel",e=>{if(e.pointerId===pid){pid=null;y0=null;if(vert)set(0,true)}});
+  const del=g.querySelector(".gdel");if(del)del.addEventListener("click",async()=>{const a=list[Math.max(0,cur)];if(a&&await o.onDelete(a))close()});
 }
 async function signedUrls(paths){
   const need=paths.filter(p=>!urlCache.has(p)||urlCache.get(p).exp<Date.now()+60000);
@@ -3026,7 +3064,9 @@ function photoWidget(el,kind,entityId){
     const t=e.target.closest(".thumb");if(!t)return;
     // tap a photo to see it full screen; the x removes it
     if(t.dataset.pend!==undefined){const i=+t.dataset.pend,p=pending[i];if(p)openLightbox({url:p.url},true,()=>rmP(pending.indexOf(p)));return}
-    const a=attachList(entityId).find(x=>x.id===t.dataset.aid);if(a)openLightbox(a,true,paint);
+    const L=attachList(entityId),k=L.findIndex(x=>x.id===t.dataset.aid);
+    if(k>=0)openGallery(L,k,{onDelete:async a=>{if(!confirm("Delete this photo for everyone?"))return false;
+      if(!await api(sb.from("attachments").delete().eq("id",a.id)))return false;await removeFiles([a.path]);try{await loadAll()}catch(e){}paint();return true}});
   });
   const add=async(files,quiet)=>{for(const f of files){const b=(await compressImage(f,quiet))||(quiet?f:null);if(b)pending.push({blob:b,url:URL.createObjectURL(b)})}paint();if(wd.onAdd&&files.length)wd.onAdd(files)};
   const fc=$("#ph-cam",el),fp=$("#ph-file",el);
@@ -3999,6 +4039,7 @@ const actions={
   "sel-trade"(){const ids=[...(ui.sel||[])];if(ids.length)tradeModal({outIds:ids})},
   "sel-cancel"(){ui.sel=null;render()},
   "buys-dupes"(){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).show="dupe";render()},
+  "money-tab"(id){ui.mtab=id;render()},
   "money-f"(id,b){ui.mf=ui.mf||{};ui.mf[b.dataset.kind]=id||"";render()},
   "toggle-sel"(id,row){const c=VW().cards.find(x=>x.id===id);if(!c||!ui.sel)return;if(ui.sel.has(id))ui.sel.delete(id);else ui.sel.add(id);
     // update just this row and the bar so the list never redraws or jumps
@@ -4046,7 +4087,7 @@ const actions={
   "open-hist"(id){ui.vw=id;ui.hist=null;ui.sel=null;ui.tab="summary";ui.top=true;render()},
   "week-pick"(){weekPicker()},
   "nudge-off"(){try{sessionStorage.setItem("repack-nudge",state.week.id+todayISO())}catch(e){}render()},
-  "week-go"(id,b){closeModal();ui.vw=id||null;ui.sel=null;if(b&&b.dataset.tab)ui.tab=b.dataset.tab;ui.top=true;render()},
+  "week-go"(id,b){closeModal();ui.vw=id||null;ui.sel=null;if(b&&b.dataset.tab){ui.tab=b.dataset.tab;if(b.dataset.tab==="money")ui.mtab="payouts"}ui.top=true;render()},
   "week-step"(id){const L=weekList(),i=L.indexOf(VW()),j=Math.max(0,Math.min(L.length-1,i+(+id)));ui.vw=j===0?null:L[j].id;ui.sel=null;ui.top=true;render()},
   "del-hist"(id){deleteWeekModal(id)},
   "week-menu"(id){weekMenu(id)},
@@ -4086,9 +4127,9 @@ function startQuickSelect(id){
   render();
 }
 document.addEventListener("click",e=>{if(lpSuppress&&e.target.closest("[data-act]")){lpSuppress=false;e.preventDefault();return}const t=e.target.closest("[data-act]");if(!t)return;const fn=actions[t.dataset.act];if(fn){e.preventDefault();fn(t.dataset.id,t,e)}});
-document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}else if(e.target.id==="pq"){(ui.pf=ui.pf||{q:"",sort:"new"}).q=e.target.value;paintPays()}});
 function paintBuys(){const box=$("#buylist");if(!box)return render();const w=VW(),cur=(ui.mf||{}).spend||"",list=w.spend,pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;box.innerHTML=buysList(pick)}
-document.addEventListener("change",e=>{const id=e.target.id;if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
+document.addEventListener("change",e=>{const id=e.target.id;if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
 $("#csvin").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const mode=ui.importMode;const r=new FileReader();r.onload=()=>mode==="collectr"||(mode==="new"&&isCollectr(String(r.result)))?importCollectr(String(r.result),f.name):mode!=="new"&&isLastPack(String(r.result))?importLastPack(String(r.result)):mode==="sold"?importSoldCSV(String(r.result)):mode==="triumph"?importTriumphStatus(String(r.result)):importCSVText(String(r.result));r.readAsText(f)});
 let awayAt=0;
 document.addEventListener("visibilitychange",()=>{if(!sb||!me)return;if(document.hidden){awayAt=Date.now();try{pc&&pc.untrack()}catch(e){}lastTrack=""}else{softRefresh();if(awayAt&&Date.now()-awayAt>20000)reconnectLive();else if(pcStatus!=="SUBSCRIBED"||rtStatus!=="SUBSCRIBED")retryLive(true);trackMe(true)}});

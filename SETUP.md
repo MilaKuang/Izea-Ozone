@@ -373,3 +373,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 91
 - Removed the PSA button next to Scan in the card editor ("run PSA" fills names and photos now).
+
+## v93
+- Photos: swipe down to close the full-screen viewer. In card details, tapping a saved photo opens the swipeable viewer (with delete).
+- Money: Buys and Payouts are separate tabs with counts and totals. Payouts have search and sort.
