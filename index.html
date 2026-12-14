@@ -3656,8 +3656,9 @@ async function syncSalePayouts(o){
   if(!state||!state.hasPayLink||!state.hasPaidTo||!me||paySyncBusy)return null;
   paySyncBusy=true;const out={made:0,joined:0,matched:0,unlinked:0,updated:0,removed:0,changed:false};
   try{
-    for(const w of [state.week,...state.history]){
-      if(w.settledAt&&!o.all)continue;
+    // new feature: only this week; past weeks stay as they were recorded
+    for(const w of [state.week]){
+      if(w.settledAt)continue;
       const pays=new Map(w.payouts.map(x=>[x.id,x]));
       // 1. links that no longer fit: unsold, no cash, or moved to the other partner
       const byPay=new Map();w.cards.forEach(c=>{if(c.payoutId&&pays.has(c.payoutId)){if(!byPay.has(c.payoutId))byPay.set(c.payoutId,[]);byPay.get(c.payoutId).push(c)}});
@@ -3725,7 +3726,7 @@ window.RepackBridge={
     if(todo.length){await refreshRender();toast("Card Ladder: updated "+plural(out.updated,"slab"))}
     return out;
   },
-  // sales -> payouts for every sale with a pick (not just this phone's); report what changed
+  // sales -> payouts for every sale this week with a pick (not just this phone's); report what changed
   async syncPayouts(opts){if(!this.ready())return{error:"Open the app and sign in first"};const r=await syncSalePayouts(Object.assign({all:true},opts||{}));if(r&&r.changed)await refreshRender();return r||{error:state.hasPayLink?"busy":"Run upgrade-14.sql first"}},
   // PSA: slabs that still need PSA's official name and photos (from psacard.com/cert, read in Chrome when asked)
   psaTodo(opts){
