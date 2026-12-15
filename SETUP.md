@@ -422,3 +422,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 104
 - Undo approval: Intake & QC > Waiting to arrive has Undo approval for a whole claim and for each slab. It puts them back in Review. The slab sheet's button is called Undo approval too.
+
+## Version 105
+- Review claim: in Review, each claim has a Review claim button. Mark every slab Approve or Deny (each denied slab gets its own reason, with quick picks), see the approved total, and save the whole claim at once. Slabs that fail a rule start on Deny with the rule as the reason.

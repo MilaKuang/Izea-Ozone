@@ -232,6 +232,10 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .qhead .who{font-weight:800;font-size:16px}
 .qhead .meta{color:var(--mute);font-size:13px}
 .qhead .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
+.crow{padding:8px 0 12px;border-top:1px solid var(--line)}.crow:first-child{border-top:0}
+.crseg button{display:flex;align-items:center;justify-content:center;gap:6px}
+.crseg button.on.ok{background:var(--acc);color:var(--acc-ink)}.crseg button.on.bad{background:var(--neg);color:#fff}
+.crr{margin-top:8px}.crr input{padding:10px}
 .qbtns{margin-left:auto;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}.qbtns .btn{margin-left:0}
 .arow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .arow:first-of-type{border-top:0}
@@ -813,7 +817,38 @@ function aReview(){
   if(!q.length)return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3></div><div class="empty"><b>All caught up</b>New claims show up here when consigners submit them.</div>';
   return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3><span class="tiny">'+plural(sum(q,x=>x.items.length),"slab")+"</span></div>"+q.map(({c,items})=>{
     const ok=items.filter(i=>!i.ineligible&&i.estimate_value!=null);
-    return'<section class="box queue">'+claimHead(c,items,ok.length?'<button class="btn sm" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===items.length?"all":ok.length)+"</button>":"")+items.map(i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">'+ic("x",16)+'Deny</button>'+(i.estimate_value==null?'<button class="btn sm sec" data-act="set-est" data-id="'+i.id+'">Set price</button>':"")+'<button class="btn sm" data-act="approve" data-id="'+i.id+'">'+ic("check",16)+"Approve</button>")).join("")+"</section>"}).join("");
+    return'<section class="box queue">'+claimHead(c,items,'<span class="qbtns"><button class="btn sm" data-act="review-claim-admin" data-id="'+c.id+'">Review claim</button>'+(ok.length?'<button class="btn sm sec" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===items.length?"all":ok.length)+"</button>":"")+"</span>")+items.map(i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">'+ic("x",16)+'Deny</button>'+(i.estimate_value==null?'<button class="btn sm sec" data-act="set-est" data-id="'+i.id+'">Set price</button>':"")+'<button class="btn sm" data-act="approve" data-id="'+i.id+'">'+ic("check",16)+"Approve</button>")).join("")+"</section>"}).join("");
+}
+// review a whole claim at once: each slab is marked Approve or Deny (with its reason), then saved together
+function claimReview(cid){
+  const c=S.claims.find(x=>x.id===cid)||{},items=S.items.filter(i=>i.claim_id===cid&&i.status==="submitted").sort((a,b)=>a.seq-b.seq);
+  if(!items.length){toast("Nothing left to review in this claim");return}
+  const R=["Not a PSA slab","Below PSA 7","Over the value limit","Duplicate cert","Not a card we buy right now","Price too high to buy"];
+  const pick=new Map(items.map(i=>[i.id,{d:i.ineligible?"deny":"approve",r:i.ineligible||""}]));
+  const el=sheet('<h2>Review claim #'+esc(c.seq)+'</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+plural(items.length,"slab")+'. Mark each one, then save. Slabs that fail a rule start on Deny.</p><div id="crl"></div><div class="calc" id="crt" style="margin-top:12px"></div><div class="actions"><button class="btn" id="crgo">'+ic("check",20)+'Save review</button><button class="btn sec" data-close>Cancel</button></div>');
+  const paint=()=>{
+    $("#crl",el).innerHTML=items.map(it=>{const p=pick.get(it.id),v=valOf(it),f=flagsOf(it);
+      return'<div class="crow"><div class="arow" style="border-top:0;padding-bottom:6px"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+'</b><small>'+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+'</small></div></div>'+
+        '<div class="seg crseg" data-id="'+it.id+'"><button type="button" data-v="approve" class="'+(p.d==="approve"?"on ok":"")+'">'+ic("check",16)+'Approve</button><button type="button" data-v="deny" class="'+(p.d==="deny"?"on bad":"")+'">'+ic("x",16)+"Deny</button></div>"+
+        (p.d==="deny"?'<div class="crr"><input data-r="'+it.id+'" value="'+esc(p.r)+'" placeholder="Reason the consigner sees" autocomplete="off"><div class="chips" style="margin:6px 0 0">'+R.map(r=>'<button class="chip" type="button" data-q="'+it.id+'" data-t="'+esc(r)+'">'+esc(r)+"</button>").join("")+"</div></div>":"")+"</div>"}).join("");
+    const ap=items.filter(i=>pick.get(i.id).d==="approve"),dn=items.length-ap.length;
+    $("#crt",el).innerHTML='<div><span>Approve</span><b class="num">'+plural(ap.length,"slab")+" | "+money(sum(ap,i=>valOf(i).p))+'</b></div><div><span>Deny</span><b class="num">'+plural(dn,"slab")+"</b></div>";
+    $$(".crseg button",el).forEach(b=>b.addEventListener("click",()=>{const id=b.parentNode.dataset.id;pick.get(id).d=b.dataset.v;paint()}));
+    $$("[data-r]",el).forEach(i=>i.addEventListener("input",()=>{pick.get(i.dataset.r).r=i.value}));
+    $$("[data-q]",el).forEach(b=>b.addEventListener("click",()=>{pick.get(b.dataset.q).r=b.dataset.t;paint()}));
+  };
+  paint();
+  $("#crgo",el).addEventListener("click",async()=>{
+    const miss=items.find(i=>pick.get(i.id).d==="deny"&&!pick.get(i.id).r.trim());
+    if(miss){toast("Add a reason for "+nameOf(miss));return}
+    const b=$("#crgo",el);b.disabled=true;b.innerHTML='<span class="spin"></span> Saving';
+    let ok=0,dn=0,bad=0;
+    for(const it of items){const p=pick.get(it.id);
+      const r=await sb.from("consign_items").update(p.d==="approve"?{status:"approved"}:{status:"denied",status_reason:p.r.trim()}).eq("id",it.id);
+      if(r.error)bad++;else if(p.d==="approve")ok++;else dn++}
+    closeSheet(el);await loadAll();render();
+    toast([ok?ok+" approved":"",dn?dn+" denied":"",bad?bad+" failed":""].filter(Boolean).join(" | ")||"Saved");
+  });
 }
 function denySheet(ids){
   const R=["Not a PSA slab","Below PSA 7","Over the value limit","Duplicate cert","Not a card we buy right now","Price too high to buy"];
@@ -1029,6 +1064,7 @@ const ACT={
   "sign-out":async()=>{try{await sb.auth.signOut()}catch(e){}S.me=null;sessionStorage.removeItem("repack-area");location.replace(SIGNIN)},
   "forget-area":()=>{localStorage.removeItem("repack-area-default");toast("You'll be asked which area to open next time")},
   consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),
+  "review-claim-admin":d=>claimReview(d.id),
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
   unapprove:d=>setStatus([d.id],"submitted",null,true).then(()=>toast("Back in review")),
