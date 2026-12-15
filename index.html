@@ -588,6 +588,10 @@ img.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;dis
 .selbar .btn{white-space:nowrap;padding:6px 10px;font-size:13.5px}
 .selbar b{font-size:15px}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""></div>
@@ -921,7 +925,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=87;
+const APP_VERSION=88;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1127,12 +1131,37 @@ function renderNewPassword(){
     const {data}=await sb.auth.getSession();if(data.session)await enter(data.session);else render();
   });
 }
+// ---------- area chooser for admins: Repack Ledger or Consigner portal ----------
+const AREA_S="repack-area",AREA_L="repack-area-default";
+function renderAreas(session,name){
+  $("#app").innerHTML='<div class="areas"><img class="wlogo" src="icon-192.png" alt="" style="width:56px;height:56px;border-radius:14px;margin-bottom:18px"><h1>Hi '+esc(name)+'</h1><p class="hint">Where do you want to go?</p>'+
+    '<button class="area" type="button" data-go="ledger"><span class="aic">'+ic("cards",24)+'</span><span><b>Repack Ledger</b><small>Slabs, buys, sales and the weekly split</small></span><span class="go">'+ic("open",20)+'</span></button>'+
+    '<button class="area consign" type="button" data-go="consign"><span class="aic">'+ic("users",24)+'</span><span><b>Consigner portal</b><small>Review claims, QC, lock and pay consigners</small></span><span class="go">'+ic("open",20)+'</span></button>'+
+    '<label class="remember"><input type="checkbox" id="areamem">Always open my choice on this phone</label>'+
+    '<button class="out" type="button" data-act="sign-out">Sign out</button></div>';
+  $("#app").querySelectorAll(".area").forEach(b=>b.addEventListener("click",()=>{
+    const go=b.dataset.go;if($("#areamem").checked)localStorage.setItem(AREA_L,go);
+    if(go==="consign"){location.href="partner/";return}
+    sessionStorage.setItem(AREA_S,"ledger");ui.areaOk=true;enter(session);
+  }));
+}
 async function enter(session){
   try{
     const email=(session.user.email||"").toLowerCase();
     const m=await sb.from("members").select("name").eq("email",email).maybeSingle();
     if(m.error)throw m.error;
-    if(!m.data){ui.denied=email;me=null;render();return}
+    if(!m.data){
+      // consigners have their own area and never see the repack ledger
+      let p=null;try{p=await sb.from("profiles").select("role,active").eq("id",session.user.id).maybeSingle()}catch(x){}
+      if(p&&p.data&&p.data.role==="consigner"){location.replace("partner/");return}
+      ui.denied=email;me=null;render();return}
+    // admins pick an area each time the app opens (or the one they told this phone to remember)
+    if(!ui.areaOk&&!/[?&]ledger=1/.test(location.search)&&sessionStorage.getItem(AREA_S)!=="ledger"){
+      const pref=localStorage.getItem(AREA_L);
+      if(pref==="consign"){location.replace("partner/");return}
+      if(pref!=="ledger"){renderAreas(session,m.data.name);return}
+    }
+    ui.areaOk=true;sessionStorage.setItem(AREA_S,"ledger");
     ui.denied="";me={name:m.data.name,email};
     await loadAll();subscribe();render();setTimeout(drainUploads,1500);pushState().then(st=>{pushNudge=st;if(st=="on")pushRefresh();paintQueue()});
   }catch(e){
@@ -3418,7 +3447,7 @@ function settingsModal(){
   const kv=(k,v,cls)=>'<div class="kv"><span>'+esc(k)+'</span><span class="'+(cls||"")+'">'+v+"</span></div>";
   const el=modal('<div class="prof"><button class="profav" id="avch" type="button" aria-label="'+(hasAv?"Change":"Add")+' profile photo">'+avatarHTML(me.name,84)+'<span class="cam">'+ic("camera",16)+'</span></button><div class="profname">'+esc(me.name)+'</div><div class="profmail">'+esc(me.email)+'</div><div class="proflinks"><button class="linkbtn" id="avch2" type="button">'+(hasAv?"Change photo":"Add photo")+"</button>"+(hasAv?'<button class="linkbtn dz" id="avrm" type="button">Remove</button>':"")+'</div><input type="file" id="avin" accept="image/*" hidden></div>'+
     '<div class="sech"><h3>Notifications</h3></div><div class="menu" style="margin-top:0"><button class="mi" id="pushrow" type="button">'+ic("bell")+'<span class="mt">Buys and sales<small>Checking...</small></span><span class="pushtg">Off</span></button></div>'+
-    '<div class="sech"><h3>Account</h3></div><div class="menu" style="margin-top:0"><button class="mi" data-act="change-pw" type="button">'+ic("lock")+'<span class="mt">Change password</span><span class="chev">'+ic("open",18)+'</span></button><button class="mi" data-act="faceid-toggle" type="button">'+ic("lock")+'<span class="mt">Face ID lock</span><span class="chev">'+(lockInfo()?"On":"Off")+'</span></button><button class="mi dz" data-act="sign-out" type="button">'+ic("logout")+'<span class="mt">Sign out</span></button></div>'+
+    '<div class="sech"><h3>Account</h3></div><div class="menu" style="margin-top:0"><a class="mi" href="partner/" style="color:inherit;text-decoration:none" onclick="localStorage.removeItem(AREA_L)">'+ic("users")+'<span class="mt">Consigner portal</span><span class="chev">'+ic("open",18)+'</span></a><button class="mi" data-act="change-pw" type="button">'+ic("lock")+'<span class="mt">Change password</span><span class="chev">'+ic("open",18)+'</span></button><button class="mi" data-act="faceid-toggle" type="button">'+ic("lock")+'<span class="mt">Face ID lock</span><span class="chev">'+(lockInfo()?"On":"Off")+'</span></button><button class="mi dz" data-act="sign-out" type="button">'+ic("logout")+'<span class="mt">Sign out</span></button></div>'+
     '<div class="sech"><h3>Business settings</h3></div><form id="sf" class="formbox"><div class="two"><div>'+field("Partner 1",'<input name="p0" value="'+esc(s.partners[0])+'">')+"</div><div>"+field("Partner 2",'<input name="p1" value="'+esc(s.partners[1])+'">')+'</div></div><div class="two"><div>'+field("Default consignor %",'<input name="pct" type="number" step="0.1" inputmode="decimal" value="'+s.defaultPct+'">')+"</div><div>"+field("Weekly reset day",'<select name="day">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(i===s.resetDay?" selected":"")+">"+d+"</option>").join("")+"</select>")+'</div></div>'+(state.hasRepackerList?field("Repackers (comma separated)",'<input name="rps" value="'+esc(s.repackers.join(", "))+'">'):"")+'<button class="btn block" type="submit">Save settings</button></form>'+
     '<div class="sech"><h3>Data</h3></div><div class="menu" style="margin-top:0"><button class="mi" data-act="backup" type="button">'+ic("download")+'<span class="mt">Export backup<small>Everything in one file</small></span><span class="chev">'+ic("open",18)+"</span></button></div>"+
     '<div class="sech"><h3>About</h3></div><div class="kvlist">'+kv("App version",String(APP_VERSION))+(()=>{let n=0;(state.attach||new Map()).forEach(l=>{n+=l.length});const av=(state.members||[]).filter(m=>m.avatar_path).length,mb=Math.round((n*0.22+av*0.04)*10)/10;return kv("Photo storage",n+" photo"+(n===1?"":"s")+" | about "+(mb<1?"under 1":mb)+" MB of 1 GB",mb>800?"bad":"")})()+kv("Live sync",esc(live),liveOk?"ok":"bad")+kv("Online now",esc([me.name+" (you)",...others].join(", ")))+'</div><p class="tiny">Screen '+Math.round(screen.height)+" | view "+innerHeight+" | app "+Math.round(document.documentElement.getBoundingClientRect().height)+(navigator.standalone?" | home screen":"")+'</p>'+
@@ -3993,7 +4022,7 @@ const actions={
   "act-scope"(id){ui.actScope=id;ui.top=true;render()},
   backup(){backup()},
   "change-pw"(){passwordModal()},
-  async "sign-out"(){closeModal();ui.denied="";disableFaceId();try{await sb.auth.signOut()}catch(e){}teardown();render()},
+  async "sign-out"(){closeModal();ui.denied="";ui.areaOk=false;sessionStorage.removeItem(AREA_S);disableFaceId();try{await sb.auth.signOut()}catch(e){}teardown();render()},
   async "faceid-toggle"(){if(lockInfo()){disableFaceId();toast("Face ID is off for this phone");closeModal();settingsModal()}else if(await faceIdAvailable()){if(await enrollFaceId()){closeModal();settingsModal()}}else toast("Face ID is not available on this device")},
   async forgot(){
     const f=$("#lf"),email=f&&f.email.value.trim();

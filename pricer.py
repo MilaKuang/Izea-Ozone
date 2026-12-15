@@ -11,7 +11,7 @@ Setup, once (Windows: in PowerShell):
 The first run asks for your Repack Ledger email and password (the password is not saved) and opens a Chrome
 window on Card Ladder. Sign in to Card Ladder in that window. After that it remembers both.
 It also watches this week on its own and prices any slab that has no value yet, usually within seconds of the scan,
-without anyone asking. Run with --no-auto to only price when someone asks from the app.
+without anyone asking. Slabs consigners scan in the consigner portal are priced first (Card Ladder value and recent sales). Run with --no-auto to only price when someone asks from the app.
 Stop it with Ctrl+C. Run with --signout to forget the Repack Ledger sign-in.
 """
 import getpass
@@ -238,6 +238,46 @@ class CardLadder:
         return None
 
 
+# ---------- consigner portal: Card Ladder requests for slabs consigners scanned ----------
+CONSIGN = {"on": True}
+
+
+def consign_jobs(cl, me):
+    """work the consigner queue first: someone is waiting on an estimate. Returns True if it did anything."""
+    if not CONSIGN["on"]:
+        return False
+    try:
+        jobs = rest("GET", "consign_price_requests?status=eq.pending&select=id,cert,purpose&order=requested_at.asc&limit=5")
+    except RuntimeError as e:
+        if "404" in str(e) or "PGRST" in str(e) or "does not exist" in str(e):
+            CONSIGN["on"] = False  # consign.sql not run yet; the ledger works as before
+            return False
+        raise
+    did = False
+    for j in jobs or []:
+        claimed = rest("PATCH", "consign_price_requests?id=eq.%s&status=eq.pending" % j["id"],
+                       {"status": "working", "started_at": now(), "worker": me}, "return=representation")
+        if not claimed:
+            continue
+        did = True
+        try:
+            if not cl.ready():
+                raise RuntimeError("Card Ladder is signed out or not loading on the pricer computer.")
+            r = cl.lookup(j["cert"])
+            if not r:
+                rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"], {"status": "notfound", "finished_at": now()})
+                log("  Consigner cert %s: not on Card Ladder" % j["cert"])
+                continue
+            # newest sales first, as Card Ladder lists them; the database picks the value by each category's rule
+            rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"],
+                 {"status": "done", "cl_green": r["cl"], "sales": r["prices"][:10], "profile": r["profile"], "finished_at": now()})
+            log("  Consigner cert %s: $%.2f | last 3 sales %s" % (j["cert"], r["cl"], ", ".join("$%.2f" % p for p in r["prices"][:3]) or "none"))
+        except Exception as e:
+            rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"], {"status": "error", "message": str(e)[:300], "finished_at": now()})
+            log("  Consigner cert %s: %s" % (j["cert"], e))
+    return did
+
+
 # ---------- the job ----------
 def week_cards(scope, skip=()):
     wk = rest("GET", "weeks?closed=eq.false&select=id")
@@ -322,6 +362,8 @@ def main():
                 rows = set_pricer({"last_seen": now(), "worker": me + (" | prices new slabs automatically" if auto else "")})
                 if not rows:
                     sys.exit("This account cannot see the pricer. Run upgrade-7.sql and sign in with a member account.")
+                if rows[0]["status"] != "working" and consign_jobs(cl, me):
+                    continue
                 if rows[0]["status"] == "pending":
                     claimed = set_pricer({"status": "working", "started_at": now(), "progress": 0, "total": 0, "message": None, "result": None}, "&status=eq.pending")
                     if claimed:

@@ -356,3 +356,9 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 - Zoom buttons (1x 2x 3x) and a flashlight button show on the scan screen when the phone allows it. 2x is the default, so you can hold the slab a hand's length away where it stays in focus.
 - The printed-number fallback is its own option ("If the barcode won't read, use the printed cert number"), on by default, and only kicks in after 3 seconds without a barcode.
 - New scan screen look: corner-bracket viewfinder with a sweep line that turns green on a read, a clean top bar (settings button, owner and % shown under the title), messages at the top, zoom and flashlight just above the panel, a camera-style shutter, and each scan listed by cert number.
+
+## Version 88: consigner portal and a new look
+- New consigner portal at /partner/ for outside consigners (slabs only for now). Setup, deploy steps and a security test checklist are in **SETUP-PARTNERS.md**.
+- After signing in, admins pick Repack Ledger or Consigner portal (tick "Always open my choice on this phone" to skip it). Profile > Consigner portal switches over any time. Consigner logins never see the ledger.
+- Design pass: new type (Manrope), quieter colours, sentence-case labels, a foil edge on the week card, cleaner tabs, sheets and buttons. It all lives in theme.css and theme.js; nothing in the ledger's numbers changed.
+- Upload index.html, sw.js, theme.css, theme.js, pricer.py and the partner folder. Run consign.sql (see SETUP-PARTNERS.md).
