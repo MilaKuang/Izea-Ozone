@@ -190,8 +190,11 @@ textarea{min-height:70px;resize:vertical}
 .scan .guide::after{content:"";position:absolute;inset:0;border-radius:18px;border:3px solid #fff;opacity:.9}
 .scan .guide.hit::after{border-color:#3fcf9e}
 .scan .guide.hit{transform:scale(1.03)}
-.scan .sweep{position:absolute;left:6%;right:6%;top:50%;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);animation:sweep 1.6s ease-in-out infinite}
-@keyframes sweep{0%,100%{transform:translateY(-34px)}50%{transform:translateY(34px)}}
+.zoomb{justify-self:center;align-self:center;display:flex;gap:4px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:4px;border-radius:99px}
+.zoomb button{border:0;background:transparent;color:#fff;font-weight:700;font-size:13px;min-width:40px;height:34px;border-radius:99px;cursor:pointer;display:grid;place-items:center;padding:0 9px}
+.zoomb button.on{background:rgba(255,255,255,.95);color:#111}
+.zoomb button[data-torch].on{background:#facc15;color:#111}
+.scan .pnl .zoomb{background:var(--chip)}.scan .pnl .zoomb button{color:var(--ink)}.scan .pnl .zoomb button.on{background:var(--ink);color:var(--bg)}
 .scan .top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:10px}
 .scan .top div{flex:1;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .scan .top b{display:block;font-size:17px}
@@ -559,8 +562,8 @@ async function openScanner(opt){
   opt=opt||{};
   if(!opt.onCert&&!S.rules.some(r=>r.active&&r.kind==="slab")){toast("We're not taking slabs right now");return}
   const o=document.createElement("div");o.className="scan"+(opt.panel?" haspanel":"");
-  o.innerHTML='<video playsinline muted autoplay></video><div class="guide"><div class="sweep"></div></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm"></div>'+
-    (opt.panel?'<div class="bot pnl" id="scp"></div>':'<div class="bot"><button class="btn sec block" id="sct">'+ic("keyboard",20)+"Type the cert number</button></div>");
+  o.innerHTML='<video playsinline muted autoplay></video><div class="guide"></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm"></div>'+
+    (opt.panel?'<div class="bot pnl"><div class="zoomb" id="scz" hidden></div><div id="scp" class="pk"></div></div>':'<div class="bot"><div class="zoomb" id="scz" hidden></div><button class="btn sec block" id="sct">'+ic("keyboard",20)+"Type the cert number</button></div>");
   document.body.appendChild(o);document.body.classList.add("noscroll");
   const st=scanState={o,stop:false,stream:null,worker:null,busy:false,last:"",lastAt:0};
   const paintPanel=()=>{if(!opt.panel)return;$("#scp",o).innerHTML=opt.panel()+'<div class="pktype"><input id="pkc" inputmode="numeric" placeholder="Or type a cert" autocomplete="off"><button class="btn sm sec" id="pkgo">Check</button></div>';
@@ -576,6 +579,7 @@ async function openScanner(opt){
   }catch(e){$("#scm",o).textContent="Camera is blocked. Allow camera access for this site, or type the cert number.";return}
   if(st.stop){st.stream.getTracks().forEach(t=>t.stop());return}
   const v=$("video",o);v.srcObject=st.stream;await v.play().catch(()=>{});
+  setupZoom(st,$("#scz",o));
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
   const hit=cert=>{if(st.stop)return;
     if(opt.continuous){if(cert===st.last&&Date.now()-st.lastAt<2500)return;st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert);return}
@@ -596,6 +600,26 @@ async function openScanner(opt){
     setTimeout(tick,90);
   };
   tick();
+}
+// zoom (1x 2x 3x, remembered on this phone, same as the ledger's scanner) and the flashlight, where the camera allows them
+const ICON_BOLT='<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>';
+function setupZoom(st,box){
+  const tr=st.stream&&st.stream.getVideoTracks()[0];if(!tr||!box)return;
+  let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
+  const parts=[],z=caps.zoom,key="repack-zoom";let steps=[];
+  if(z&&z.max>z.min){
+    const base=Math.max(z.min||1,1);steps=[1,2,3].map(k=>Math.min(z.max,base*k)).filter((x,i,a)=>a.indexOf(x)===i);
+    steps.forEach((x,i)=>parts.push('<button type="button" data-z="'+(i+1)+'">'+(i+1)+"×</button>"));
+  }
+  if(caps.torch)parts.push('<button type="button" data-torch="1" aria-label="Flashlight"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON_BOLT+"</svg></button>");
+  if(!parts.length)return;
+  box.innerHTML=parts.join("");box.hidden=false;
+  const mark=i=>box.querySelectorAll("[data-z]").forEach(b=>b.classList.toggle("on",+b.dataset.z===i));
+  const apply=i=>{mark(i);tr.applyConstraints({advanced:[{zoom:steps[i-1]}]}).catch(()=>mark(1))};
+  if(steps.length){let want=+(localStorage.getItem(key)||2);if(want<1||want>steps.length)want=Math.min(2,steps.length);apply(want)}
+  let torch=false;
+  box.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-z]");if(b){try{localStorage.setItem(key,b.dataset.z)}catch(x){}apply(+b.dataset.z);return}
+    const t=e.target.closest("[data-torch]");if(t){torch=!torch;tr.applyConstraints({advanced:[{torch}]}).catch(()=>{});t.classList.toggle("on",torch)}});
 }
 const certFrom=t=>{const s=String(t||"").trim(),m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
 function stopScanner(){const st=scanState;if(!st)return;st.stop=true;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());if(st.worker)st.worker.terminate();st.o.remove();scanState=null;if(!$(".overlay"))document.body.classList.remove("noscroll")}
@@ -909,7 +933,7 @@ function pickupStart(){
 function pickupScan(cid){
   const exp=S.items.filter(i=>i.status==="approved"&&i.consigner_id===cid),got=new Set(),extra=[];
   const name=profOf(cid).display_name;
-  const panel=()=>'<div class="pk"><div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+esc(i.cert)+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button></div>';
+  const panel=()=>'<div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+esc(i.cert)+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button>';
   openScanner({title:"Pickup from "+name,sub:"Scan each slab. Matches tick off below.",continuous:true,panel,
     onCert:cert=>{
       if(got.has(cert))return{ok:true,msg:"Already scanned"};

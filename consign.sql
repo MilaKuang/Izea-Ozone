@@ -383,7 +383,7 @@ begin
         it.grade := p.grade; it.grade_label := p.grade_label; it.language := p.language;
         it.flags := array_remove(it.flags, 'psa_missing');
       elsif not ('psa_missing' = any(it.flags)) then
-        it.flags := it.flags || 'psa_missing';
+        it.flags := array_append(it.flags, 'psa_missing');
       end if;
       -- newest Card Ladder answer for this cert (within 3 days)
       select * into pr from public.consign_price_requests q
@@ -397,7 +397,7 @@ begin
         end if;
         it.flags := array_remove(it.flags, 'cl_missing');
       elsif pr.id is not null and pr.status = 'notfound' and not ('cl_missing' = any(it.flags)) then
-        it.flags := it.flags || 'cl_missing';
+        it.flags := array_append(it.flags, 'cl_missing');
       end if;
     end if;
   else

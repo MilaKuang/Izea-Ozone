@@ -127,3 +127,6 @@ label{font-weight:600;color:var(--ink2)}
    screen height plus that strip keeps the tab bar on the bottom edge. */
 html{min-height:calc(100% + env(safe-area-inset-top))}
 body{min-height:100vh}
+
+/* no moving scan line in the ledger's scanner either; the corner brackets and the green flash on a read are enough */
+.fs-sweep{display:none!important}

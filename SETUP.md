@@ -407,3 +407,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 100
 - Fix: on iPhone (home screen app), short pages in the consigner portal (Overview, Review, Intake & QC) left a gap under the bottom tab bar. Upload theme.css, sw.js and index.html.
+
+## Version 101
+- Consigner portal scanner: no moving line; zoom (1x 2x 3x, remembered) and flashlight buttons like the ledger's scanner, where the phone's camera allows them. The ledger's scanner drops the moving line too.
+- Fix: scanning a cert with no PSA details yet said "malformed array literal". Already fixed in Supabase; consign.sql and consign-2.sql have the fix for new setups.
