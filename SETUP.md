@@ -431,3 +431,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v107
 - Profit = total sold - spent, always. Each partner gets half, and a loss is split 50/50 too, even while slabs are still unsold (the Summary says how many are left; the loss shrinks as they sell).
+
+## v108
+- Summary: removed the "x consignor %" line under Total market this week.
