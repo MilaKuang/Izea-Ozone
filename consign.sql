@@ -332,12 +332,23 @@ end $$;
 create or replace function public.consign_psa_parse(info jsonb, out name text, out set_name text, out num text,
   out grade numeric, out grade_label text, out language text, out game text)
 language plpgsql immutable as $$
-declare brand text := upper(coalesce(info ->> 'Brand', '') || ' ' || coalesce(info ->> 'Category', ''));
+declare brand text := upper(coalesce(info ->> 'Brand', '') || ' ' || coalesce(info ->> 'Category', '') || ' ' || coalesce(info ->> 'Title', ''));
         g text := coalesce(nullif(info ->> 'CardGrade', ''), info ->> 'GradeDescription', '');
+        m text[];
 begin
-  name := trim(concat_ws(' ', nullif(info ->> 'Subject', ''), nullif(info ->> 'Variety', '')));
-  set_name := trim(concat_ws(' ', nullif(info ->> 'Year', ''), nullif(info ->> 'Brand', '')));
-  num := coalesce(info ->> 'CardNumber', '');
+  if coalesce(info ->> 'Title', '') <> '' and coalesce(info ->> 'Subject', '') = '' then
+    -- psacard.com cert page title: "2023 POKEMON SVP EN-SV BLACK STAR PROMO #085 PIKACHU WITH GREY FELT HAT"
+    m := regexp_match(info ->> 'Title', '^\s*(\d{4})?\s*(.*?)\s+#(\S+)\s+(.+?)\s*$');
+    if m is not null then
+      name := m[4]; set_name := trim(concat_ws(' ', m[1], m[2])); num := m[3];
+    else
+      name := info ->> 'Title'; set_name := ''; num := '';
+    end if;
+  else
+    name := trim(concat_ws(' ', nullif(info ->> 'Subject', ''), nullif(info ->> 'Variety', '')));
+    set_name := trim(concat_ws(' ', nullif(info ->> 'Year', ''), nullif(info ->> 'Brand', '')));
+    num := coalesce(info ->> 'CardNumber', '');
+  end if;
   grade_label := g;
   grade := nullif(substring(g from '([0-9]+(\.[05])?)\s*$'), '')::numeric;
   language := case
@@ -364,7 +375,9 @@ begin
       select pc.info, (select e ->> 'url' from jsonb_array_elements(coalesce(pc.images, '[]')) e
                         order by (e ->> 'front')::boolean desc nulls last limit 1)
         into info, it.image_url from public.psa_cache pc where pc.cert = it.cert;
-      if info is not null then
+      if info is not null and (info ->> 'NotFound') = 'true' then
+        it.details := info; it.flags := array_remove(it.flags, 'psa_missing');
+      elsif info is not null then
         p := public.consign_psa_parse(info);
         it.details := info; it.card_name := p.name; it.set_name := p.set_name; it.card_number := p.num;
         it.grade := p.grade; it.grade_label := p.grade_label; it.language := p.language;
@@ -427,12 +440,15 @@ begin
                and x.status = 'draft' and x.consigner_id = it.consigner_id) then
       return 'This cert is already in your claim';
     end if;
+    if it.details is not null and (it.details ->> 'NotFound') = 'true' then
+      return 'PSA has no slab with cert ' || it.cert || '. Check the number';
+    end if;
     if it.details is not null then
       p := public.consign_psa_parse(it.details);
       if p.game <> r.game then
         return 'This slab is not a ' || case r.game when 'pokemon' then 'Pokemon' else 'Dragon Ball' end || ' card';
       end if;
-      txt := upper(coalesce(it.details ->> 'Brand', '') || ' ' || coalesce(it.details ->> 'Variety', ''));
+      txt := upper(coalesce(it.details ->> 'Brand', '') || ' ' || coalesce(it.details ->> 'Variety', '') || ' ' || coalesce(it.details ->> 'Title', ''));
       for k in select jsonb_object_keys(r.excluded_sets) loop
         if txt like '%' || upper(k) || '%' then return r.excluded_sets ->> k; end if;
       end loop;
@@ -653,6 +669,19 @@ begin
     'cert', it.cert);
 end $$;
 
+-- what we already know about a cert (from the PSA cache), so the app can pick the category
+create or replace function public.consign_peek(p_cert text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare info jsonb; p record;
+begin
+  if not (public.c_is_consigner() or public.c_is_admin()) then raise exception 'not allowed'; end if;
+  select pc.info into info from public.psa_cache pc where pc.cert = regexp_replace(coalesce(p_cert, ''), '\D', '', 'g');
+  if info is null then return jsonb_build_object('known', false); end if;
+  if (info ->> 'NotFound') = 'true' then return jsonb_build_object('known', true, 'notfound', true); end if;
+  p := public.consign_psa_parse(info);
+  return jsonb_build_object('known', true, 'game', p.game, 'name', p.name, 'set', p.set_name, 'grade', p.grade, 'language', p.language);
+end $$;
+
 -- add a card to my draft claim (made if needed); refuses cards that fail a rule
 create or replace function public.consign_add(p_rule text, p_grader text default 'PSA', p_cert text default null,
   p_sku text default null, p_condition text default null) returns uuid
@@ -857,7 +886,8 @@ create table if not exists public.consign_notify_cfg (
 );
 insert into public.consign_notify_cfg (id, url, secret)
 values (1, 'https://cqzvybrykzuqfqjffzqc.supabase.co/functions/v1/consign-notify', 'PASTE_NOTIFY_SECRET')
-on conflict (id) do update set url = excluded.url, secret = excluded.secret;
+on conflict (id) do update set url = excluded.url, secret = excluded.secret
+  where excluded.secret <> 'PASTE_NOTIFY_SECRET';
 
 create or replace function public.consign_notify(p_user uuid, p_kind text, p_title text, p_body text, p_url text default 'partner/') returns void
 language plpgsql security definer set search_path = public as $$
@@ -980,7 +1010,7 @@ begin
     'consign_evaluate(text,text,text,text,text)', 'consign_add(text,text,text,text,text)', 'consign_remove(uuid)',
     'consign_set_condition(uuid,text)', 'consign_submit(uuid,text,text,text)', 'consign_set_tracking(uuid,text)',
     'consign_save_profile(text,text,text)', 'consign_search(text,text,int)', 'consign_pay(uuid[],numeric,date,text,text,text)',
-    'consign_unpay(uuid)', 'consign_record_sale(uuid,text,numeric,numeric,date,text)', 'consign_week_of(timestamptz)', 'c_is_admin()', 'c_is_consigner()', 'c_my_name()', 'consign_need_consigner()'] loop
+    'consign_unpay(uuid)', 'consign_peek(text)', 'consign_record_sale(uuid,text,numeric,numeric,date,text)', 'consign_week_of(timestamptz)', 'c_is_admin()', 'c_is_consigner()', 'c_my_name()', 'consign_need_consigner()'] loop
     execute 'revoke all on function public.' || f || ' from public, anon';
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;

@@ -11,14 +11,14 @@ The consigner portal lives at `/partner/`. It's a separate area from the Repack 
 | File I sent | Where it goes in the repo | New or changed |
 |---|---|---|
 | consign.sql | consign.sql | new |
+| consign-2.sql | consign-2.sql | new (update for PSA from psacard.com; already in consign.sql) |
 | partner-index.html | partner/index.html | new (make the `partner` folder) |
 | partner-manifest.webmanifest | partner/manifest.webmanifest | new |
 | theme.css | theme.css | new |
 | theme.js | theme.js | new |
 | index.html | index.html | changed (area picker, consigner redirect, new look) |
 | sw.js | sw.js | changed (v88, caches the portal) |
-| pricer.py | pricer.py | changed (works the consigner Card Ladder queue first) |
-| psa-lookup.ts | psa-lookup.ts **and** supabase/functions/psa-lookup/index.ts | changed (consigners allowed, with a daily cap) |
+| pricer.py | pricer.py | changed (reads PSA cert pages and Card Ladder for consigner slabs first) |
 | consign-admin-index.ts | supabase/functions/consign-admin/index.ts | new |
 | consign-notify-index.ts | supabase/functions/consign-notify/index.ts | new |
 | SETUP-PARTNERS.md | SETUP-PARTNERS.md | new |
@@ -42,11 +42,10 @@ A PSA cert can only be in one live claim across every consigner. A unique index 
 
 ## 2. Edge Functions
 
-All three use secrets you already have.
+Both use secrets you already have. The psa-lookup function is not used by the portal: PSA details come from the pricer computer reading psacard.com cert pages, the same way "run PSA" does.
 
-1. **psa-lookup (update):** open the existing function, replace its code with psa-lookup.ts and deploy. Leave Verify JWT off, as before.
-2. **consign-admin (new):** Deploy a new function > Via editor, name it exactly `consign-admin`, paste consign-admin-index.ts and deploy. Leave **Verify JWT on**. It creates consigner logins, sets their passwords and turns logins off. It checks the caller is an admin before doing anything.
-3. **consign-notify (new):** name it exactly `consign-notify`, paste consign-notify-index.ts and deploy. Then turn **Verify JWT off**. The database calls it with NOTIFY_SECRET.
+1. **consign-admin (new):** Deploy a new function > Via editor, name it exactly `consign-admin`, paste consign-admin-index.ts and deploy. Leave **Verify JWT on**. It creates consigner logins, sets their passwords and turns logins off. It checks the caller is an admin before doing anything.
+2. **consign-notify (new):** name it exactly `consign-notify`, paste consign-notify-index.ts and deploy. Then turn **Verify JWT off**. The database calls it with NOTIFY_SECRET.
 
 ### VAPID keys for push
 
@@ -63,11 +62,15 @@ If you ever make new keys:
 
 Replace pricer.py on the pricer computer with the new one and restart it (`python pricer.py`). Nothing else changes.
 
-Slabs that consigners scan are priced before the ledger's own slabs, because someone is waiting on the estimate. The database picks the value from what Card Ladder returns:
+Slabs that consigners scan are handled before the ledger's own slabs, because someone is waiting on the estimate. For each one, the pricer:
+1. Opens the slab's psacard.com cert page in a second tab of its Chrome and reads the name, grade and photos. Reads are 4 seconds apart. If PSA's security check blocks it, it waits an hour before reading again.
+2. Looks up the Card Ladder value and recent sales.
+
+The database picks the value from what Card Ladder returns:
 - **Pokemon slabs:** the green value if it's under $250, otherwise the lowest of the last 3 sales.
 - **Dragon Ball slabs:** the green value.
 
-If the computer is off, slabs show "Price pending" and fill in by themselves once it's back on. Admins can also set an estimate by hand.
+If the computer is off, slabs show "Checking PSA and Card Ladder" and fill in by themselves once it's back on. Admins can also set an estimate by hand. A slab whose PSA page couldn't be read shows "PSA details missing" in Review, so you can check it there.
 
 ## 4. Upload and create the first consigner
 

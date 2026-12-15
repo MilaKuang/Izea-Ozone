@@ -361,4 +361,4 @@ On each phone: tap Turn on on the Cards tab (or profile > Notifications). On iPh
 - New consigner portal at /partner/ for outside consigners (slabs only for now). Setup, deploy steps and a security test checklist are in **SETUP-PARTNERS.md**.
 - After signing in, admins pick Repack Ledger or Consigner portal (tick "Always open my choice on this phone" to skip it). Profile > Consigner portal switches over any time. Consigner logins never see the ledger.
 - Design pass: new type (Manrope), quieter colours, sentence-case labels, a foil edge on the week card, cleaner tabs, sheets and buttons. It all lives in theme.css and theme.js; nothing in the ledger's numbers changed.
-- Upload index.html, sw.js, theme.css, theme.js, pricer.py and the partner folder. Run consign.sql (see SETUP-PARTNERS.md).
+- Upload index.html, sw.js, theme.css, theme.js, pricer.py and the partner folder. Run consign.sql (see SETUP-PARTNERS.md). The pricer computer now also reads psacard.com cert pages for slabs consigners scan.

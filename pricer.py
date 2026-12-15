@@ -11,7 +11,8 @@ Setup, once (Windows: in PowerShell):
 The first run asks for your Repack Ledger email and password (the password is not saved) and opens a Chrome
 window on Card Ladder. Sign in to Card Ladder in that window. After that it remembers both.
 It also watches this week on its own and prices any slab that has no value yet, usually within seconds of the scan,
-without anyone asking. Slabs consigners scan in the consigner portal are priced first (Card Ladder value and recent sales). Run with --no-auto to only price when someone asks from the app.
+without anyone asking. Slabs consigners scan in the consigner portal come first: it reads the slab's PSA cert page
+(name, grade, photos) in a second Chrome tab, then looks up its Card Ladder value and recent sales. Run with --no-auto to only price when someone asks from the app.
 Stop it with Ctrl+C. Run with --signout to forget the Repack Ledger sign-in.
 """
 import getpass
@@ -238,8 +239,68 @@ class CardLadder:
         return None
 
 
-# ---------- consigner portal: Card Ladder requests for slabs consigners scanned ----------
-CONSIGN = {"on": True}
+# ---------- PSA cert pages (psacard.com), read the same way as "run PSA": same-origin fetch, 4 s apart ----------
+PSA_JS = r"""
+async (cert) => {
+  const t = await (await fetch('/cert/' + cert + '/psa', { credentials: 'include' })).text();
+  if (/Performing security verification|challenge-platform/.test(t)) return { cert, err: 'challenge' };
+  const d = new DOMParser().parseFromString(t, 'text/html'), title = ((d.querySelector('h1') || {}).textContent || '').trim();
+  const ids = [...new Set([...t.matchAll(/d1htnxwo4o0jhw\.cloudfront\.net\/cert\/\d+\/(?:small|medium|large)\/([\w-]+)\.jpg/g)].map(m => m[0].replace(/\/(small|large)\//, '/medium/')))];
+  const g = t.match(/Item Grade[\s\S]{0,300}?>([A-Z][A-Z \-]*\d+(?:\.5)?|AUTHENTIC[^<]*)</);
+  return { cert, title, grade: g ? g[1].trim() : '', front: ids[0] ? 'https://' + ids[0] : '', back: ids[1] ? 'https://' + ids[1] : '' };
+}
+"""
+
+
+class PSA:
+    """reads PSA cert pages in a second tab of the same Chrome; backs off for an hour if PSA's security check blocks it"""
+    def __init__(self, ctx):
+        self.ctx, self.page, self.last, self.blocked = ctx, None, 0, 0
+
+    def read(self, cert):
+        if time.time() < self.blocked:
+            return {"err": "challenge"}
+        if not self.page:
+            self.page = self.ctx.new_page()
+            self.page.goto("https://www.psacard.com/cert/%s/psa" % cert, wait_until="domcontentloaded", timeout=60000)
+            for _ in range(20):  # the security check usually clears by itself
+                if "Performing security verification" not in self.page.content():
+                    break
+                time.sleep(1)
+        wait = 4 - (time.time() - self.last)
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            r = self.page.evaluate(PSA_JS, str(cert))
+        except Exception as e:
+            self.page = None
+            return {"err": str(e)[:200]}
+        self.last = time.time()
+        if r.get("err") == "challenge":
+            self.blocked = time.time() + 3600
+            log("  PSA's security check is blocking reads. Trying again in an hour.")
+        return r
+
+
+def psa_fill(psa, cert):
+    """make sure the PSA details for a consigner cert are saved; returns a short note for the log"""
+    have = rest("GET", "psa_cache?cert=eq.%s&select=cert" % cert)
+    if have:
+        return "PSA cached"
+    r = psa.read(cert)
+    if r.get("err"):
+        return "PSA not read (%s)" % r["err"]
+    if not r.get("title"):
+        info, imgs = {"NotFound": True, "Source": "psacard.com"}, []
+    else:
+        info = {"Title": r["title"], "CardGrade": r.get("grade", ""), "Source": "psacard.com"}
+        imgs = [x for x in [{"front": True, "url": r.get("front")}, {"front": False, "url": r.get("back")}] if x["url"]]
+    rest("POST", "psa_cache", {"cert": str(cert), "info": info, "images": imgs, "fetched_at": now()}, "resolution=merge-duplicates")
+    return "PSA: " + (r.get("title") or "no such cert") + (" " + r["grade"] if r.get("grade") else "")
+
+
+# ---------- consigner portal: PSA details and Card Ladder values for slabs consigners scanned ----------
+CONSIGN = {"on": True, "psa": None}
 
 
 def consign_jobs(cl, me):
@@ -261,6 +322,10 @@ def consign_jobs(cl, me):
             continue
         did = True
         try:
+            if CONSIGN["psa"] is None:
+                CONSIGN["psa"] = PSA(cl.ctx)
+            note = psa_fill(CONSIGN["psa"], j["cert"])
+            log("  Consigner cert %s: %s" % (j["cert"], note))
             if not cl.ready():
                 raise RuntimeError("Card Ladder is signed out or not loading on the pricer computer.")
             r = cl.lookup(j["cert"])

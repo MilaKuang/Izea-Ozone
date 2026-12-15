@@ -605,42 +605,37 @@ function typeCert(){
   const go=()=>{const c=$("#cn",el).value.replace(/\D/g,"");if(g==="PSA"&&!/^\d{6,10}$/.test(c)){toast("Enter the 7-10 digit cert number");return}closeSheet(el);lookupCert(c,g)};
   $("#cgo",el).addEventListener("click",go);$("#cn",el).addEventListener("keydown",e=>{if(e.key==="Enter")go()});setTimeout(()=>$("#cn",el).focus(),60);
 }
-// look a cert up at PSA, check it against our rules and show the estimate
+// check a cert against our rules; the pricer computer reads PSA and Card Ladder for it in the background
 async function lookupCert(cert,grader){
   grader=grader||"PSA";
   const slabRules=S.rules.filter(r=>r.active&&r.kind==="slab");
-  const el=sheet('<div id="lk"><h2>Checking cert '+esc(cert||"")+'</h2><p class="hint"><span class="spin"></span> Looking it up at '+esc(grader)+"</p></div>");
-  let info=null,photo=null,err="";
-  if(grader!=="PSA"){return showVerdict(el,{cert,grader,rule:slabRules[0],res:{eligible:false,reason:"PSA only"}})}
-  const r=await sb.functions.invoke("psa-lookup",{body:{cert,images:true}}).catch(e=>({error:e}));
-  if(r.data&&r.data.info){info=r.data.info;photo=(r.data.urls||[])[0]||null}else err=(r.data&&r.data.error)||errText(r.error);
-  const brand=((info&&info.Brand)||"").toUpperCase();
-  const game=/POKEMON|POKÉMON/.test(brand)?"pokemon":/DRAGON BALL/.test(brand)?"dbfw":null;
-  let rule=game?slabRules.find(x=>x.game===game):null;
-  if(info&&!game)return showVerdict(el,{cert,grader,info,photo,res:{eligible:false,reason:"We only buy "+slabRules.map(x=>x.name.replace(/ slabs$/i,"")).join(" and ")+" slabs"}});
-  if(info&&!rule)return showVerdict(el,{cert,grader,info,photo,res:{eligible:false,reason:"We're not buying these slabs right now"}});
-  if(!info){
-    // no PSA details (limit reached or PSA could not find it): let them pick the category, we check it by hand
-    if(/No PSA data|not found|invalid/i.test(err)){return showVerdict(el,{cert,grader,res:{eligible:false,reason:"PSA has no slab with cert "+cert+". Check the number."}})}
+  const el=sheet('<div id="lk"><h2>Checking cert '+esc(cert||"")+'</h2><p class="hint"><span class="spin"></span> One moment</p></div>');
+  if(grader!=="PSA")return showVerdict(el,{cert,grader,rule:slabRules[0],res:{eligible:false,reason:"PSA only"}});
+  const pk=await sb.rpc("consign_peek",{p_cert:cert});
+  const k=(pk&&pk.data)||{};
+  if(k.notfound)return showVerdict(el,{cert,grader,res:{eligible:false,reason:"PSA has no slab with cert "+cert+". Check the number"}});
+  let rule=k.game?slabRules.find(x=>x.game===k.game):null;
+  if(k.known&&k.game&&!rule)return showVerdict(el,{cert,grader,res:{eligible:false,name:k.name,set:k.set,grade:k.grade,reason:k.game==="other"?"We only buy "+slabRules.map(x=>x.name.replace(/ slabs$/i,"")).join(" and ")+" slabs":"We're not buying these slabs right now"}});
+  if(!rule){
     if(slabRules.length===1)rule=slabRules[0];
-    else{rule=await new Promise(res=>{$("#lk",el).innerHTML='<h2>Cert '+esc(cert)+'</h2><p class="hint">'+esc(err||"We couldn't get the details from PSA right now.")+' Pick what it is and we\'ll check the details.</p><div class="menu">'+slabRules.map(x=>'<button class="mi" data-r="'+x.id+'">'+ic("cards")+"<span>"+esc(x.name)+"</span></button>").join("")+"</div>";
-      $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>res(slabRules.find(x=>x.id===b.dataset.r))))})}
+    else rule=await new Promise(res=>{$("#lk",el).innerHTML='<h2>Cert '+esc(cert)+'</h2><p class="hint">What kind of slab is it?</p><div class="menu">'+slabRules.map(x=>'<button class="mi" data-r="'+x.id+'">'+ic("cards")+"<span>"+esc(x.name)+"</span></button>").join("")+"</div>";
+      $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>res(slabRules.find(x=>x.id===b.dataset.r))))});
   }
   const ev=await sb.rpc("consign_evaluate",{p_rule:rule.id,p_grader:grader,p_cert:cert});
   if(ev.error){closeSheet(el);toast(errText(ev.error));return}
-  showVerdict(el,{cert,grader,info,photo,rule,res:ev.data,psaErr:info?"":err});
+  showVerdict(el,{cert,grader,rule,res:ev.data});
 }
 function showVerdict(el,x){
-  const res=x.res||{},rule=x.rule||{},name=res.name||(x.info&&[x.info.Subject,x.info.Variety].filter(Boolean).join(" "))||("Cert "+x.cert);
+  const res=x.res||{},rule=x.rule||{},name=res.name||("Cert "+x.cert),noPsa=(res.flags||[]).includes("psa_missing");
   const sub=res.set||(x.info&&[x.info.Year,x.info.Brand].filter(Boolean).join(" "))||"";
   const grade=res.grade!=null?String(+res.grade):"";
   let v;
   if(!res.eligible)v='<div class="verdict bad"><div class="vt">'+ic("x",18)+"Not eligible</div><p>"+esc(res.reason||"This slab doesn't fit what we buy")+"</p></div>";
-  else if(res.pending)v='<div class="verdict wait"><div class="vt"><span class="spin"></span>Eligible | price pending</div><p>Card Ladder is checking this slab. This usually takes under a minute. You can add it now and the estimate fills in on its own.</p></div>';
+  else if(res.pending||noPsa)v='<div class="verdict wait"><div class="vt"><span class="spin"></span>'+(noPsa?"Checking PSA and Card Ladder":"Price pending")+"</div><p>"+(noPsa?"We're reading this slab's PSA page and Card Ladder value. ":"Card Ladder is checking this slab. ")+"This usually takes under a minute. You can add it now and the details and estimate fill in on their own.</p></div>";
   else v='<div class="verdict ok"><div class="vt">'+ic("check",18)+"Eligible</div></div>";
   const calc=res.eligible?'<div class="calc"><div><span>Market value<small>'+esc(res.source||"Waiting on Card Ladder")+'</small></span><b class="num">'+(res.value!=null?money(res.value):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(rule.name||"")+'</small></span><b class="num">'+(+res.pct||+rule.pay_pct||0)+'%</b></div><div class="tot"><span>Estimated buyout<span class="est">Estimate</span></span><b class="num">'+(res.payout!=null?money(res.payout):"Pending")+"</b></div></div>"+(rule.payout_note?'<p class="tiny" style="margin:8px 2px 0">'+esc(rule.payout_note)+". Final price is set at QC.</p>":'<p class="tiny" style="margin:8px 2px 0">Final price is set at QC.</p>'):"";
   el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(x.photo||res.image?'<img src="'+esc(x.photo||res.image)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+
-    (x.psaErr&&res.eligible?'<p class="tiny">'+esc(x.psaErr)+" We'll confirm the details at review.</p>":"")+
+
     '<div class="actions">'+(res.eligible?'<button class="btn" id="vadd">'+ic("plus",20)+"Add to claim</button>":"")+'<button class="btn sec" id="vnext">'+ic("scan",20)+"Scan "+(res.eligible?"another":"a different slab")+"</button></div>";
   el.parentNode.onclick=e=>{if(e.target===el.parentNode)closeSheet(el)};
   $("#vnext",el).addEventListener("click",()=>{closeSheet(el);openScanner()});
@@ -655,9 +650,10 @@ function showVerdict(el,x){
     el.querySelector("[data-close]").addEventListener("click",()=>{closeSheet(el);render()});
   });
   // keep asking for the price while the sheet is open
-  if(res.eligible&&res.pending&&x.rule&&!x.polls){
+  if(res.eligible&&(res.pending||noPsa)&&x.rule&&!x.polls){
     let n=0;const poll=async()=>{if(!document.body.contains(el)||n++>30)return;const ev=await sb.rpc("consign_evaluate",{p_rule:x.rule.id,p_grader:x.grader,p_cert:x.cert});
-      if(ev.data&&!ev.data.pending&&!$("#vn2",el)&&document.body.contains(el)){showVerdict(el,Object.assign({},x,{res:ev.data,polls:true}));return}setTimeout(poll,3000)};
+      const d=ev.data,done=d&&(!d.eligible||(!d.pending&&!(d.flags||[]).includes("psa_missing")));
+      if(d&&!$("#vn2",el)&&document.body.contains(el)&&(done||(d.name&&!res.name))){showVerdict(el,Object.assign({},x,{res:d,polls:!done}));if(done)return}setTimeout(poll,3000)};
     setTimeout(poll,3000);
   }
 }
@@ -849,11 +845,11 @@ function paySheet(ids){
 function aSettings(){
   const st=S.settings||{},DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   let h='<div class="sech" style="margin-top:8px"><h3>What we buy</h3><span class="tiny">Same rates for every consigner</span></div><div class="menu">'+S.rules.map(r=>'<button class="mi'+(r.active?"":" off")+'" data-act="rule" data-id="'+r.id+'"><span class="ruleh"><span class="rt"><b>'+esc(r.name)+'</b><em>'+esc(r.kind==="single"?"Off for now | slabs only":r.active?ruleBlurb(r):"Not accepting")+'</em></span><span class="pct num">'+(+r.pay_pct)+"%</span></span></button>").join("")+"</div>";
-  h+='<div class="sech"><h3>Consigner area</h3></div><div class="box"><form id="csf"><div class="row2"><div><label for="rd">Week starts on</label><select id="rd" name="rd">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(+st.reset_day===i?" selected":"")+">"+d+"</option>").join("")+'</select></div><div><label for="cap">PSA lookups per consigner per day</label><input id="cap" name="cap" inputmode="numeric" value="'+esc(st.psa_daily_cap??20)+'"></div></div><p class="tiny">Weeks are kept forever. Claims stay in the week they were submitted in.</p><div class="actions"><button class="btn sec block" type="submit">Save</button></div></form></div>';
+  h+='<div class="sech"><h3>Consigner area</h3></div><div class="box"><form id="csf"><label for="rd">Week starts on</label><select id="rd" name="rd">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(+st.reset_day===i?" selected":"")+">"+d+"</option>").join("")+'</select><p class="tiny">Weeks are kept forever. Claims stay in the week they were submitted in.</p><div class="actions"><button class="btn sec block" type="submit">Save</button></div></form></div>';
   h+='<div class="sech"><h3>Export</h3></div><div class="box"><div class="row2"><div><label for="xc">Consigner</label><select id="xc"><option value="">Everyone</option>'+consigners().map(p=>'<option value="'+p.id+'">'+esc(p.display_name)+"</option>").join("")+'</select></div><div><label for="xw">Week</label><select id="xw"><option value="">All weeks</option>'+[...new Set(S.items.map(i=>i.week_start).filter(Boolean))].sort().reverse().map(w=>'<option value="'+w+'">'+esc(weekLabel(w))+"</option>").join("")+'</select></div><div><label for="xr">Category</label><select id="xr"><option value="">All</option>'+S.rules.map(r=>'<option value="'+r.id+'">'+esc(r.name)+"</option>").join("")+'</select></div><div><label for="xs">Status</label><select id="xs"><option value="">All</option>'+Object.entries(ADMIN_STATUS).filter(([k])=>k!=="draft").map(([k,v])=>'<option value="'+k+'">'+v+"</option>").join("")+'</select></div></div><div class="actions"><button class="btn block" data-act="export-all">'+ic("download",20)+"Download CSV</button></div></div>";
   h+='<div class="menu"><button class="mi" data-act="add-consigner">'+ic("plus")+'<span>Add consigner</span></button><button class="mi" data-act="push">'+ic("bell")+'<span>Notify me about new claims</span><em id="pushst">Checking</em></button><a class="mi" href="../index.html?ledger=1">'+ic("cards")+'<span>Repack Ledger</span></a><button class="mi" data-act="forget-area">'+ic("history")+'<span>Ask which area on open</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
   setTimeout(()=>{const f=$("#csf");if(f)f.addEventListener("submit",async e=>{e.preventDefault();
-    if(await api(sb.from("consign_settings").update({reset_day:+f.rd.value,psa_daily_cap:Math.max(0,parseInt(f.cap.value)||0),updated_by:S.me.name}).eq("id",1))){toast("Saved");await loadAll();render()}});pushLabel()},0);
+    if(await api(sb.from("consign_settings").update({reset_day:+f.rd.value,updated_by:S.me.name}).eq("id",1))){toast("Saved");await loadAll();render()}});pushLabel()},0);
   return h;
 }
 function ruleSheet(r){
