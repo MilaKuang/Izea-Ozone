@@ -658,7 +658,7 @@ function cfg(){
 const num=v=>v==null?"":+v;
 const mapCard=r=>({paidTo:r.paid_to||"",payoutId:r.payout_id||null,id:r.id,date:r.date_purchased||"",cert:r.cert||"",desc:r.description||"",owner:r.owner,mv:num(r.market_value),pct:+r.consignor_pct,sold:!!r.sold,soldPrice:num(r.sold_price),soldDate:r.sold_date||"",splitDone:!!r.split_done,saleType:r.sale_type||(r.sold?"sold":""),tradeCash:num(r.trade_cash),fromCardId:r.from_card_id||null,carried:!!r.carried,carryCost:num(r.carry_cost),cost:num(r.cost),spendId:r.spend_id||null,repack:r.repack_status||(r.notes==="Pending Triumph approval"?"pending":""),repacker:r.repacker||(r.repack_status||r.notes==="Pending Triumph approval"?"Triumph":""),repackDate:r.repack_date||"",notes:r.notes||"",lot:r.lot_id||null,kind:r.kind||"slab",cond:r.cond||"",buyId:r.buy_id||null,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
 const mapLot=r=>({id:r.id,label:r.label||"",note:r.note||"",kind:r.kind||"sale",cash:+r.cash||0,paidBy:r.paid_by||"",spendId:r.spend_id||null,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
-const mapEntry=r=>({id:r.id,auto:!!r.auto,partner:r.partner,amount:+r.amount,kind:r.kind||"buy",to:r.to_partner||"",date:r.entry_date||"",note:r.note||"",cardId:r.card_id,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
+const mapEntry=r=>({id:r.id,auto:!!r.auto,fromBank:!!r.from_bank,partner:r.partner,amount:+r.amount,kind:r.kind||"buy",to:r.to_partner||"",date:r.entry_date||"",note:r.note||"",cardId:r.card_id,createdBy:r.created_by,createdAt:r.created_at,updatedBy:r.updated_by,updatedAt:r.updated_at});
 const cardRow=r=>{const o=cardRow0(r);if(state&&state.hasPaidTo&&r.paidTo!==undefined)o.paid_to=r.sold&&r.paidTo?r.paidTo:null;if(state&&state.hasSingles&&r.kind!==undefined){o.kind=r.kind==="single"?"single":"slab";o.cond=o.kind==="single"?(r.cond||null):null;o.buy_id=r.buyId||null}if(state&&state.hasLots&&!r.sold)o.lot_id=null;if(state&&state.hasRepack){o.repack_status=r.repack||null;o.repack_date=r.repack?(r.repackDate||todayISO()):null}if(state&&state.hasRepacker)o.repacker=r.repack?(r.repacker||state.settings.repackers[0]):null;if(state&&state.hasCost){o.cost=(r.cost===""||r.cost==null)?null:+r.cost;o.spend_id=r.spendId||null}return o};
 const cardRow0=r=>({date_purchased:r.date||null,cert:r.cert||null,description:r.desc||"",owner:r.owner,market_value:r.mv===""?null:+r.mv,consignor_pct:+r.pct,sold:!!r.sold,sale_type:r.sold?(r.saleType||"sold"):null,sold_price:(r.soldPrice===""||r.soldPrice==null)?null:+r.soldPrice,sold_date:r.soldDate||null,trade_cash:(r.sold&&r.saleType==="traded"&&r.tradeCash!==""&&r.tradeCash!=null)?+r.tradeCash:null,notes:r.notes||""});
 
@@ -677,7 +677,7 @@ async function fetchAll(table,order){
 let RAW=null,VIEW=null;
 const withTO=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("Failed to fetch (timed out)")),ms||12000))]);
 async function fetchRaw(){
-  const [st,wk,cd,sp,po,at,au,mb,rp,rq,lq,kq,pq,lo,tq,sq,ptq,plq]=await withTO(Promise.all([
+  const [st,wk,cd,sp,po,at,au,mb,rp,rq,lq,kq,pq,lo,tq,sq,ptq,plq,bkq]=await withTO(Promise.all([
     sb.from("settings").select("*").eq("id",1).single(),
     sb.from("weeks").select("*").order("start_date",{ascending:true}),
     fetchAll("cards"),fetchAll("spend"),fetchAll("payouts"),fetchAll("attachments","created_at"),
@@ -692,10 +692,11 @@ async function fetchRaw(){
     Promise.resolve(sb.from("lots").select("kind").limit(1)).catch(e=>({error:e})),
     Promise.resolve(sb.from("cards").select("kind").limit(1)).catch(e=>({error:e})),
     Promise.resolve(sb.from("cards").select("paid_to").limit(1)).catch(e=>({error:e})),
-    Promise.resolve(sb.from("cards").select("payout_id").limit(1)).catch(e=>({error:e}))
+    Promise.resolve(sb.from("cards").select("payout_id").limit(1)).catch(e=>({error:e})),
+    Promise.resolve(sb.from("payouts").select("from_bank").limit(1)).catch(e=>({error:e}))
   ]),20000);
   for(const r of [st,wk,au])if(r.error)throw r.error;
-  return{st:st.data,wk:wk.data,cd,sp,po,at,lo:lo||[],au:au.data,mb:(mb&&!mb.error&&mb.data)||[],f:{paylink:!!(plq&&!plq.error),paidto:!!(ptq&&!ptq.error),singles:!!(sq&&!sq.error),lots:!!lo,trades:!!(lo&&tq&&!tq.error),pricer:!!(pq&&!pq.error),carried:!!(kq&&!kq.error),loan:!!(lq&&!lq.error),repack:!!(rp&&!rp.error),repacker:!!(rq&&!rq.error)}};
+  return{st:st.data,wk:wk.data,cd,sp,po,at,lo:lo||[],au:au.data,mb:(mb&&!mb.error&&mb.data)||[],f:{bank:!!(bkq&&!bkq.error),paylink:!!(plq&&!plq.error),paidto:!!(ptq&&!ptq.error),singles:!!(sq&&!sq.error),lots:!!lo,trades:!!(lo&&tq&&!tq.error),pricer:!!(pq&&!pq.error),carried:!!(kq&&!kq.error),loan:!!(lq&&!lq.error),repack:!!(rp&&!rp.error),repacker:!!(rq&&!rq.error)}};
 }
 function buildState(raw){
   const by=(rows,map)=>{const m=new Map();rows.forEach(r=>{if(!m.has(r.week_id))m.set(r.week_id,[]);m.get(r.week_id).push(map(r))});return m};
@@ -707,7 +708,7 @@ function buildState(raw){
   const attach=new Map();raw.at.forEach(a=>{const k=a.card_id||a.spend_id||a.payout_id||a.lot_id;if(!attach.has(k))attach.set(k,[]);attach.get(k).push({id:a.id,path:a.path,caption:a.caption,at:a.created_at})});
   const rank=a=>/\/psa-front-/.test(a.path)?0:/\/psa-back-/.test(a.path)?1:2;attach.forEach(l=>l.sort((x,y)=>rank(x)-rank(y)));
   const st=raw.st;
-  return{hasPayLink:!!(raw.f&&raw.f.paylink),hasPaidTo:!!(raw.f&&raw.f.paidto),hasSingles:!!(raw.f&&raw.f.singles),hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
+  return{hasBank:!!(raw.f&&raw.f.bank),hasPayLink:!!(raw.f&&raw.f.paylink),hasPaidTo:!!(raw.f&&raw.f.paidto),hasSingles:!!(raw.f&&raw.f.singles),hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
 }
 // rebuild what the app shows: the server copy with this phone's not-yet-uploaded changes on top
 function rebuild(){VIEW=applyOutbox(RAW);state=buildState(VIEW)}
@@ -948,7 +949,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=96;
+const APP_VERSION=97;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1027,7 +1028,7 @@ function calc(w){
   // slabs carried out of a week count at their payout there; in the next week they arrive with that payout as their cost
   const stock=w.cards.filter(c=>!c.sold),sold=w.cards.filter(c=>c.sold),out=[],carriedN=w.cards.filter(c=>!c.sold&&c.carried).length;
   const mv=sum(stock,c=>c.mv),due=sum(stock,payoutOf),proceeds=sum(sold,cashIn),carriedOut=round2(sum(out,payoutOf)),carryIn=round2(sum(w.cards,c=>+c.carryCost||0)),carryInDone=round2(sum(w.cards.filter(c=>c.sold||c.carried||c.repack==="accepted"),c=>+c.carryCost||0));
-  const spent=sum(w.spend.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount),paid=sum(w.payouts,x=>x.amount),cost=round2(spent+carryIn);
+  const spent=sum(w.spend.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount),paid=round2(sum(w.payouts,x=>x.amount)-fromBankSum(w)),cost=round2(spent+carryIn);
   const so=sold.filter(c=>c.saleType!=="traded"&&+c.mv>0&&c.soldPrice!==""&&c.soldPrice!=null),smv=sum(so,c=>c.mv),ssp=sum(so,c=>c.soldPrice);
   const acc=stock.filter(c=>c.repack==="accepted"),pend=stock.filter(c=>c.repack==="pending"),accBy={};
   acc.forEach(c=>{const n=c.repacker||"Repacker";accBy[n]=round2((accBy[n]||0)+payoutOf(c))});
@@ -1041,7 +1042,7 @@ function pcalc(w,p){
   const mine=w.spend.filter(x=>x.partner===p);
   const spent=round2(sum(mine.filter(x=>x.kind!=="carry"),x=>x.amount)-sum(w.spend.filter(x=>x.kind==="loan"&&x.to===p),x=>x.amount));
   const opening=round2(sum(mine.filter(x=>x.kind==="carry"),x=>x.amount));
-  const paid=sum(w.payouts.filter(x=>x.partner===p),x=>x.amount),t=calc(w),n=Math.max(1,state.settings.partners.length);
+  const paid=round2(sum(w.payouts.filter(x=>x.partner===p),x=>x.amount)-(p===bankOf()?fromBankSum(w):0)),t=calc(w),n=Math.max(1,state.settings.partners.length);
   // sale money this partner took in hand counts as already paid to them
   const pids=new Set(w.payouts.map(x=>x.id)),took=round2(sum(w.cards.filter(c=>c.sold&&c.paidTo===p&&!(c.payoutId&&pids.has(c.payoutId))),cashIn));
   // profit = sold money - spent money, split evenly between partners; a loss is split evenly too
@@ -1051,6 +1052,9 @@ function pcalc(w,p){
   if(w.settledAt)return{spent,paid,took,opening,back:now.back,share:now.share,expBack:all.back,expShare:all.share,left:0,ifAll:0};
   return{spent,paid,took,opening,back:now.back,share:now.share,expBack:all.back,expShare:all.share,left:round2(opening+now.back+now.share-paid-took),ifAll:round2(opening+all.back+all.share-paid-took)};
 }
+// Ozone is the bank: a payout to another partner marked "from the bank" came out of Ozone's money
+const bankOf=()=>state&&state.hasBank&&state.settings.partners.includes("Ozone")?"Ozone":"";
+const fromBankSum=w=>{const b=bankOf();return b?round2(sum(w.payouts.filter(x=>x.fromBank&&x.partner!==b),x=>x.amount)):0};
 const cardLabel=c=>(c.desc||"(no description)")+(c.cert?" | cert "+c.cert:"");
 const whoText=o=>{if(!o||!o.createdBy)return "";let s="Added by "+o.createdBy+" on "+fmtTime(o.createdAt);if(o.updatedAt&&o.updatedAt!==o.createdAt)s+=" | Last edited by "+o.updatedBy+" on "+fmtTime(o.updatedAt);return esc(s)};
 
@@ -1750,7 +1754,7 @@ function entryRow(x,kind,act){
   const n=attachN(x.id),pay=kind!=="spend",loan=!pay&&x.kind==="loan",ph=n?attachList(x.id)[0]:null;
   // show the first photo (receipt or the cards bought) instead of the icon
   const th=ph?'<div class="thumbsm entph" data-act="gallery" data-id="'+x.id+'"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
-  return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':pay&&x.auto?'<span class="badge sold" style="margin-left:6px">From sales</span>':act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
+  return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':pay&&x.auto?'<span class="badge sold" style="margin-left:6px">From sales</span>':pay&&x.fromBank&&bankOf()&&x.partner!==bankOf()?'<span class="badge rp-accepted" style="margin-left:6px">From '+esc(bankOf())+"</span>":act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
 }
 function ledgerList(list,kind){
   if(!list.length)return emptyBox(kind==="spend"?"cart":"send",kind==="spend"?"No buys or spend yet.":"No payouts yet.");
@@ -3297,7 +3301,8 @@ function entryModal(kind,id,weekId){
   const nm=kind==="spend"?"spend (a buy)":"payout",P=state.settings.partners,canLoan=false,isLoan=canLoan&&d.kind==="loan";
   const loanHTML=canLoan?field("Type",'<div class="seg" data-for="ekind"><button type="button" data-v="buy">Buy</button><button type="button" data-v="loan">Loan to partner</button></div><select name="ekind" class="hidesel"><option value="buy"'+(isLoan?"":" selected")+'>buy</option><option value="loan"'+(isLoan?" selected":"")+">loan</option></select>"):"";
   const toHTML=canLoan?'<div id="loanto"'+(isLoan?"":" hidden")+">"+field("Lent to",'<select name="to">'+P.map(p=>"<option"+(p===(d.to||P.find(q=>q!==d.partner))?" selected":"")+">"+esc(p)+"</option>").join("")+"</select>")+'<p class="hint">A loan is not spend. It moves that amount from the borrower\'s balance to the lender\'s, so the lender gets it back at payout.</p></div>':"";
-  const el=modal("<h2>"+(x?"Edit ":"Add ")+nm+'</h2><form id="ef">'+loanHTML+field('<span id="plbl">'+(isLoan?"Lent by":"Partner")+"</span>",'<select name="partner">'+(kind==="payouts"&&!x?'<option value="__both" selected>Both, split 50/50</option>':"")+state.settings.partners.map(p=>"<option"+(x&&p===d.partner?" selected":"")+">"+esc(p)+"</option>").join("")+"</select>")+(kind==="payouts"&&!x?'<p class="hint" id="bothhint">Enter the total you are paying out. Each partner gets half.</p>':"")+toHTML+
+  const el=modal("<h2>"+(x?"Edit ":"Add ")+nm+'</h2><form id="ef">'+loanHTML+field('<span id="plbl">'+(isLoan?"Lent by":"Partner")+"</span>",'<select name="partner">'+(kind==="payouts"&&!x?'<option value="__both" selected>Both, split 50/50</option>':"")+state.settings.partners.map(p=>"<option"+(x&&p===d.partner?" selected":"")+">"+esc(p)+"</option>").join("")+"</select>")+(kind==="payouts"&&!x?'<p class="hint" id="bothhint">Enter the total you are paying out. Each partner gets half.</p>':"")+
+    (kind==="payouts"&&bankOf()?'<label class="chk" id="bankw"><input type="checkbox" name="frombank"'+((x?x.fromBank:true)?" checked":"")+"><span>Paid out of "+esc(bankOf())+"'s money ("+esc(bankOf())+" is the bank, so it comes off "+esc(bankOf())+"'s paid back)</span></label>":"")+toHTML+
     '<div class="two"><div>'+field("Amount ($)",'<input name="amount" type="number" step="0.01" inputmode="decimal" required value="'+esc(d.amount)+'">')+"</div><div>"+field("Date",'<input type="date" name="date" value="'+esc(d.date)+'">')+"</div></div>"+
     field("Note",'<input name="note" placeholder="Zelle, cash, lot name" value="'+esc(d.note||"")+'">')+
     photoHTML(kind==="spend"?"Photos of the buy (receipt, screenshots, the slabs)":"Photos (Zelle screenshot, receipt)")+
@@ -3317,9 +3322,11 @@ function entryModal(kind,id,weekId){
   if(canLoan){const ef=$("#ef",el),sync=()=>{const ln=ef.ekind.value==="loan";$("#loanto",el).hidden=!ln;$("#plbl",el).textContent=ln?"Lent by":"Partner";if(ln&&ef.to.value===ef.partner.value){const o=P.find(q=>q!==ef.partner.value);if(o)ef.to.value=o}};
     wireSeg(el);ef.ekind.addEventListener("change",sync);ef.partner.addEventListener("change",sync);sync()}
   const bh=$("#bothhint",el);if(bh)$("#ef",el).partner.addEventListener("change",e=>{bh.hidden=e.target.value!=="__both"});
+  const bw=$("#bankw",el);if(bw){const sb2=()=>{const v=$("#ef",el).partner.value;bw.hidden=v===bankOf()||v==="__both"};$("#ef",el).partner.addEventListener("change",sb2);sb2()}
   $("#ef",el).addEventListener("submit",async e=>{
     e.preventDefault();const f=e.target;busy(f,true);
     const row={partner:f.partner.value,amount:+f.amount.value,entry_date:f.date.value||todayISO(),note:f.note.value.trim()};
+    if(kind==="payouts"&&bankOf()&&f.frombank)row.from_bank=row.partner!==bankOf()&&row.partner!=="__both"&&f.frombank.checked;
     if(kind==="spend"&&row.amount>0&&(!x||+x.amount!==row.amount||x.date!==row.entry_date)){
       const twin=[state.week,...state.history].flatMap(wk=>wk.spend).find(y=>y.id!==id&&y.kind!=="loan"&&y.kind!=="carry"&&Math.abs(+y.amount-row.amount)<0.005&&Math.abs(dayNum(y.date)-dayNum(row.entry_date))<=3);
       if(twin&&!confirm("There is already a "+money(row.amount)+" buy by "+twin.partner+" on "+fmtDate(twin.date)+(twin.note?" ("+twin.note+")":"")+".\n\nSave this one too?")){busy(f,false);return}

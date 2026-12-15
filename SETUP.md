@@ -392,3 +392,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v96
 - Profit = sold money - spent money, split evenly, and a loss is split evenly too. Summary shows "- Half of the loss" when sales are under spend.
+
+## v97 (needs upgrade-15.sql)
+- Ozone is the bank. A payout to Ferex has "Paid out of Ozone's money" ticked by default, so it comes off Ozone's paid back automatically (and isn't counted twice in Paid out). Untick it for money Ferex got straight from a buyer. Existing payouts are left as they were.
