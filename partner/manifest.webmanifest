@@ -3,7 +3,7 @@
   "short_name": "Consign",
   "description": "Scan slabs, see your estimated buyout, submit claims and track payouts",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#172033",

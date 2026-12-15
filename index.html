@@ -953,7 +953,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=101;
+const APP_VERSION=102;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1139,7 +1139,7 @@ function renderLogin(){
   if(ui.denied){
     $("#app").innerHTML='<div class="welcome"><h1>No access</h1><p class="hint">'+esc(ui.denied)+' is signed in but is not on the members list. Ask Alex to add this email, then sign in again.</p><button class="btn block" data-act="sign-out">Sign out</button></div>';return;
   }
-  $("#app").innerHTML='<div class="welcome"><img class="wlogo" src="icon-192.png" alt=""><h1>Repack Ledger</h1><p class="hint">Sign in with your email and password.</p><form id="lf"><input name="email" type="email" autocomplete="username" placeholder="Email" required value="'+esc(localStorage.getItem(EMAIL_KEY)||"")+'"><input name="pw" type="password" autocomplete="current-password" placeholder="Password" style="margin-top:8px" required><div class="lopts"><label class="chk"><input type="checkbox" name="remember"'+(localStorage.getItem(EMAIL_KEY)?" checked":"")+'>Remember email</label><label class="chk"><input type="checkbox" name="stay"'+(localStorage.getItem(EPHEMERAL_KEY)==="1"?"":" checked")+'>Stay signed in</label><label class="chk" id="fidopt" hidden><input type="checkbox" name="faceid"'+(lockInfo()?" checked":"")+'>Use Face ID to unlock</label></div><button class="btn block" style="margin-top:12px" type="submit">Sign in</button></form><button class="btn sec block" data-act="forgot">Forgot password</button></div>';
+  $("#app").innerHTML='<div class="welcome"><img class="wlogo" src="icon-192.png" alt=""><h1>Repack</h1><p class="hint">Sign in with your email and password.</p><form id="lf"><input name="email" type="email" autocomplete="username" placeholder="Email" required value="'+esc(localStorage.getItem(EMAIL_KEY)||"")+'"><input name="pw" type="password" autocomplete="current-password" placeholder="Password" style="margin-top:8px" required><div class="lopts"><label class="chk"><input type="checkbox" name="remember"'+(localStorage.getItem(EMAIL_KEY)?" checked":"")+'>Remember email</label><label class="chk"><input type="checkbox" name="stay"'+(localStorage.getItem(EPHEMERAL_KEY)==="1"?"":" checked")+'>Stay signed in</label><label class="chk" id="fidopt" hidden><input type="checkbox" name="faceid"'+(lockInfo()?" checked":"")+'>Use Face ID to unlock</label></div><button class="btn block" style="margin-top:12px" type="submit">Sign in</button></form><button class="btn sec block" data-act="forgot">Forgot password</button></div>';
   const f=$("#lf");
   faceIdAvailable().then(ok=>{const o=$("#fidopt");if(o&&ok)o.hidden=false});
   f.addEventListener("submit",async e=>{
@@ -4311,7 +4311,7 @@ let locked=false,lockFails=0,hiddenAt=0;
 function showLock(){
   locked=true;let el=$("#lockscr");
   if(!el){el=document.createElement("div");el.id="lockscr";document.body.appendChild(el)}
-  el.innerHTML='<div class="lockin"><img src="icon-192.png" alt=""><h1>Repack Ledger</h1><p class="hint">Locked</p><button class="btn block" id="lkgo">'+ic("lock",18)+'Unlock with Face ID</button>'+(lockFails>=3?'<button class="btn sec block" id="lkpw" style="margin-top:8px">Sign in with password</button>':"")+"</div>";
+  el.innerHTML='<div class="lockin"><img src="icon-192.png" alt=""><h1>Repack</h1><p class="hint">Locked</p><button class="btn block" id="lkgo">'+ic("lock",18)+'Unlock with Face ID</button>'+(lockFails>=3?'<button class="btn sec block" id="lkpw" style="margin-top:8px">Sign in with password</button>':"")+"</div>";
   $("#lkgo").addEventListener("click",tryUnlock);
   const pw=$("#lkpw");if(pw)pw.addEventListener("click",async()=>{disableFaceId();hideLock();try{await sb.auth.signOut()}catch(e){}teardown();render()});
 }

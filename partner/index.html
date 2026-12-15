@@ -396,15 +396,11 @@ function subscribe(){
 }
 
 // ---------- sign in ----------
+// one sign-in screen for everyone: the main app's. It sends consigners here and lets admins pick an area.
+const SIGNIN="../index.html";
 function renderLogin(msg){
-  $("#app").innerHTML='<div class="welcome"><img class="wlogo" src="../icon-192.png" alt=""><h1>Consigner portal</h1><p class="hint">Sign in with the email and password we gave you.</p>'+
-    (msg?'<p class="hint neg" style="font-weight:600">'+esc(msg)+"</p>":"")+
-    '<form id="lf"><input name="email" type="email" autocomplete="username" placeholder="Email" required value="'+esc(localStorage.getItem("consign-email")||"")+'"><input name="pw" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn block" type="submit">Sign in</button></form>'+
-    '<p class="tiny" style="text-align:center">Need a login? Ask Izea, Mila or Alex.</p></div>';
-  $("#lf").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=f.querySelector("button");b.disabled=true;
-    const {data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.pw.value});
-    b.disabled=false;if(error||!data.session){toast(/invalid/i.test((error&&error.message)||"")?"Wrong email or password":errText(error));return}
-    localStorage.setItem("consign-email",f.email.value.trim());enter(data.session)});
+  if(!msg){location.replace(SIGNIN);return}
+  $("#app").innerHTML='<div class="welcome"><img class="wlogo" src="../icon-192.png" alt=""><h1>Repack</h1><p class="hint neg" style="font-weight:600">'+esc(msg)+'</p><a class="btn block" href="'+SIGNIN+'">Back to sign in</a></div>';
 }
 async function enter(session){
   try{
@@ -412,7 +408,7 @@ async function enter(session){
     S.admin=isAdmin===true;
     if(!S.admin){
       const {data:p}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
-      if(!p||p.role!=="consigner"||!p.active){renderLogin("This login doesn't have access to the consigner portal.");await sb.auth.signOut();return}
+      if(!p||p.role!=="consigner"||!p.active){await sb.auth.signOut();renderLogin("This login doesn't have access to the consigner portal. Ask Izea, Mila or Alex.");return}
       S.me={id:session.user.id,email:session.user.email,name:p.display_name,profile:p};S.tab="home";
     }else{
       const {data:nm}=await sb.rpc("c_my_name");
@@ -1017,7 +1013,7 @@ const ACT={
   "change-pw":()=>{const el=sheet('<h2>Change password</h2><input id="p1" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)"><input id="p2" type="password" autocomplete="new-password" placeholder="Confirm" style="margin-top:8px"><div class="actions"><button class="btn" id="pgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
     $("#pgo",el).addEventListener("click",async()=>{const a=$("#p1",el).value;if(a.length<8){toast("Use 8 or more characters");return}if(a!==$("#p2",el).value){toast("Passwords don't match");return}
       if(await api(sb.auth.updateUser({password:a}))){closeSheet(el);toast("Password changed")}})},
-  "sign-out":async()=>{try{await sb.auth.signOut()}catch(e){}S.me=null;sessionStorage.removeItem("repack-area");location.reload()},
+  "sign-out":async()=>{try{await sb.auth.signOut()}catch(e){}S.me=null;sessionStorage.removeItem("repack-area");location.replace(SIGNIN)},
   "forget-area":()=>{localStorage.removeItem("repack-area-default");toast("You'll be asked which area to open next time")},
   consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
@@ -1036,7 +1032,7 @@ const ACT={
 // ---------- boot ----------
 async function boot(){
   if(!CFG.supabaseUrl){$("#app").innerHTML='<div class="welcome"><h1>Not set up</h1><p class="hint">config.js is missing.</p></div>';return}
-  sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT"&&S.me){S.me=null;render()}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT"&&S.me){S.me=null;location.replace(SIGNIN)}});
   let session=null;try{const r=await sb.auth.getSession();session=r.data&&r.data.session}catch(e){}
   if(session)await enter(session);else renderLogin();
 }

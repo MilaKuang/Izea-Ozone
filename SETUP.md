@@ -411,3 +411,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## Version 101
 - Consigner portal scanner: no moving line; zoom (1x 2x 3x, remembered) and flashlight buttons like the ledger's scanner, where the phone's camera allows them. The ledger's scanner drops the moving line too.
 - Fix: scanning a cert with no PSA details yet said "malformed array literal". Already fixed in Supabase; consign.sql and consign-2.sql have the fix for new setups.
+
+## Version 102
+- One sign-in screen for everyone, titled Repack. Consigners land in their portal after signing in; admins get the area picker. Signing out of the consigner portal (or opening it signed out) goes to that same screen.
+- The consigner portal's home screen app can open the shared sign-in screen without leaving the app.
