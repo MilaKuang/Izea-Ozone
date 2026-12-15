@@ -948,7 +948,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=95;
+const APP_VERSION=96;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1044,8 +1044,8 @@ function pcalc(w,p){
   const paid=sum(w.payouts.filter(x=>x.partner===p),x=>x.amount),t=calc(w),n=Math.max(1,state.settings.partners.length);
   // sale money this partner took in hand counts as already paid to them
   const pids=new Set(w.payouts.map(x=>x.id)),took=round2(sum(w.cards.filter(c=>c.sold&&c.paidTo===p&&!(c.payoutId&&pids.has(c.payoutId))),cashIn));
-  // sales money first pays back what each partner spent (split by who spent what); once all spend is back, the rest is profit split evenly
-  const T=t.spent,split=S=>{if(S<=T){const back=T>0?round2(S*spent/T):0;return{back,share:0}}return{back:spent,share:round2((S-T)/n)}};
+  // profit = sold money - spent money, split evenly between partners; a loss is split evenly too
+  const T=t.spent,split=S=>({back:spent,share:round2((S-T)/n)});
   const now=split(t.soldProfit+T),all=split(t.profit+T);
   // a week marked settled owes nobody anything
   if(w.settledAt)return{spent,paid,took,opening,back:now.back,share:now.share,expBack:all.back,expShare:all.share,left:0,ifAll:0};
@@ -1922,11 +1922,10 @@ function simpleSummary(w){
     // profit = what actually came in from sales and trades minus what was spent
     line("Total sold",money(soldTot))+line("- Spent",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+"</div>"+
     '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+
-    '<div class="sech"><h3>Partners</h3></div>'+(w.settledAt?'<div class="setbar">'+ic("check",16)+"<span>Settled"+(w.settledBy?" by "+esc(w.settledBy):"")+" on "+esc(fmtTime(w.settledAt))+". Everyone is owed $0.</span></div>":"")+'<div>'+(()=>{const sp=calc(w).soldProfit,half=round2(Math.max(0,sp)/Math.max(1,P.length));return P.map(p=>{
-      // still owed = (spent - paid back) + half of the profit from what sold (sales money minus all spend, never below 0)
-      // still owed = spent - paid back + half of sold profit; paid back includes sale money they took in hand
+    '<div class="sech"><h3>Partners</h3></div>'+(w.settledAt?'<div class="setbar">'+ic("check",16)+"<span>Settled"+(w.settledBy?" by "+esc(w.settledBy):"")+" on "+esc(fmtTime(w.settledAt))+". Everyone is owed $0.</span></div>":"")+'<div>'+(()=>{const sp=calc(w).soldProfit,half=round2(sp/Math.max(1,P.length));return P.map(p=>{
+      // still owed = spent - paid back + half of (sold - spent); a loss is split evenly too
       const c=pcalc(w,p),back=round2(c.paid+c.took),still=round2(c.spent-back+half),owes=!w.settledAt&&still<0;
-      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(back))+line("+ Half of sold profit",money(half))+line(owes?"Owes the others":"Still owed",money(w.settledAt?0:Math.abs(still)),"tot"+(owes?" neg":""))+"</div>"}).join("")})()+"</div>"+(calc(w).soldProfit<0?'<p class="hint">Sold profit is '+money(calc(w).soldProfit)+" so far (sales haven't covered this week's spend yet), so it adds $0.</p>":"");
+      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(back))+line(half<0?"- Half of the loss":"+ Half of sold profit",money(Math.abs(half)))+line(owes?"Owes the others":"Still owed",money(w.settledAt?0:Math.abs(still)),"tot"+(owes?" neg":""))+"</div>"}).join("")})()+"</div>"+(calc(w).soldProfit<0?'<p class="hint">Sold so far is '+money(calc(w).soldProfit)+" under what was spent. Each partner takes half of that until more sells.</p>":"");
 }
 function summaryView(){
   const w=VW();

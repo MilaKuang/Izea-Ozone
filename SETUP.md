@@ -389,3 +389,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v95
 - Sales make payouts only in the current week. Past weeks are left as they were.
 - No auto payout is made when a hand-typed payout in that week already names the repacker for that partner (e.g. "LASTPACK SLABS" to Ozone). Link those by hand.
+
+## v96
+- Profit = sold money - spent money, split evenly, and a loss is split evenly too. Summary shows "- Half of the loss" when sales are under spend.
