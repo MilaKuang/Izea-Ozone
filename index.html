@@ -953,7 +953,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=108;
+const APP_VERSION=109;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1955,7 +1955,8 @@ function simpleSummary(w){
   const sellPct=sold.length?round2(sum(sold,c=>+c.soldPrice)/sum(sold,c=>+c.mv)*100):null,buyPct=mk>0&&cost>0?round2(cost/mk*100):null;
   const line=(l,v,cls)=>'<div class="sline'+(cls?" "+cls:"")+'"><span>'+l+"</span><b>"+v+"</b></div>";
   const sg=cs.filter(c=>c.kind==="single"),mkv=c=>c.sold?cashIn(c):(+c.mv||0),split=sg.length?line("&nbsp;&nbsp;Slabs ("+(cs.length-sg.length)+")",money(round2(mk-sum(sg,mkv))),"sub")+line("&nbsp;&nbsp;Singles ("+sg.length+")",money(round2(sum(sg,mkv))),"sub"):"";
-  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+split+'<p class="hint" style="margin:6px 0 10px">Sold slabs count at what they sold for; the rest at market value.</p>'+
+  return '<div class="cardbox ssum">'+line("Total market this week",money(mk))+split+(()=>{const left=cs.filter(c=>!c.sold&&c.repack!=="accepted"),ls=left.filter(c=>c.kind!=="single"),lg=left.filter(c=>c.kind==="single"),mv=c=>+c.mv||0;
+    return line("Market of what's left ("+left.length+")",money(round2(sum(left,mv))))+(left.length?line("&nbsp;&nbsp;Slabs ("+ls.length+")",money(round2(sum(ls,mv))),"sub")+line("&nbsp;&nbsp;Singles ("+lg.length+")",money(round2(sum(lg,mv))),"sub"):"")})()+'<p class="hint" style="margin:6px 0 10px">Sold slabs count at what they sold for; the rest at market value.</p>'+
     // profit = what actually came in from sales and trades minus what was spent
     line("Total sold",money(soldTot))+line("- Spent",money(cost))+line("Profit",money(profit),"tot"+(profit<0?" neg":""))+"</div>"+
     '<div class="grid2 pp"><div class="ppbox"><span class="lbl">Avg we buy at</span><b>'+(buyPct==null?"n/a":buyPct+"%")+'</b><small>Cost / total market</small></div><div class="ppbox"><span class="lbl">Avg we sell at</span><b>'+(sellPct==null?"n/a":sellPct+"%")+"</b><small>"+(sold.length?plural(sold.length,"sale")+" | sale / market":"No sales with a market value yet")+"</small></div></div>"+

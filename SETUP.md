@@ -434,3 +434,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v108
 - Summary: removed the "x consignor %" line under Total market this week.
+
+## v109
+- Summary: "Market of what's left" under Total market, split into slabs and singles (unsold, not yet accepted by a repacker).
