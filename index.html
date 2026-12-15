@@ -953,7 +953,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=106;
+const APP_VERSION=107;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1061,7 +1061,8 @@ const bankOf=()=>state&&state.hasBank&&state.settings.partners.includes("Ozone")
 const fromBankSum=w=>{const b=bankOf();return b?round2(sum(w.payouts.filter(x=>x.fromBank&&x.partner!==b),x=>x.amount)):0};
 // a loss is only split once nothing is left to sell; until then it counts as $0
 const unsoldLeft=t=>(t.stockN||0)+(t.pendN||0);
-const splitProfit=t=>t.soldProfit<0&&unsoldLeft(t)>0?0:t.soldProfit;
+// profit = total sold - spent, split evenly (a loss too), whether or not slabs are left to sell
+const splitProfit=t=>t.soldProfit;
 const cardLabel=c=>(c.desc||"(no description)")+(c.cert?" | cert "+c.cert:"");
 const whoText=o=>{if(!o||!o.createdBy)return "";let s="Added by "+o.createdBy+" on "+fmtTime(o.createdAt);if(o.updatedAt&&o.updatedAt!==o.createdAt)s+=" | Last edited by "+o.updatedBy+" on "+fmtTime(o.updatedAt);return esc(s)};
 
@@ -1961,7 +1962,7 @@ function simpleSummary(w){
     '<div class="sech"><h3>Partners</h3></div>'+(w.settledAt?'<div class="setbar">'+ic("check",16)+"<span>Settled"+(w.settledBy?" by "+esc(w.settledBy):"")+" on "+esc(fmtTime(w.settledAt))+". Everyone is owed $0.</span></div>":"")+'<div>'+(()=>{const sp=splitProfit(calc(w)),half=round2(sp/Math.max(1,P.length));return P.map(p=>{
       // still owed = spent - paid back + half of (sold - spent); a loss is split evenly too
       const c=pcalc(w,p),back=round2(c.paid+c.took),still=round2(c.spent-back+half),owes=!w.settledAt&&still<0;
-      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(back))+line(half<0?"- Half of the loss":"+ Half of sold profit",money(Math.abs(half)))+line(owes?"Owes the others":"Still owed",money(w.settledAt?0:Math.abs(still)),"tot"+(owes?" neg":""))+"</div>"}).join("")})()+"</div>"+(()=>{const t=calc(w);if(!(t.soldProfit<0))return "";const n=unsoldLeft(t);return '<p class="hint">Sold so far is '+money(Math.abs(t.soldProfit))+" under what was spent. "+(n?plural(n,"slab")+" still to sell, so the loss isn't split yet.":"Nothing is left to sell, so each partner takes half of the loss.")+"</p>"})();
+      return '<div class="cardbox ssum">'+'<div class="pn" style="font-weight:700;margin-bottom:6px">'+esc(p)+"</div>"+line("Spent",money(c.spent))+line("- Paid back",money(back))+line(half<0?"- Half of the loss":"+ Half of sold profit",money(Math.abs(half)))+line(owes?"Owes the others":"Still owed",money(w.settledAt?0:Math.abs(still)),"tot"+(owes?" neg":""))+"</div>"}).join("")})()+"</div>"+(()=>{const t=calc(w);if(!(t.soldProfit<0))return "";const n=unsoldLeft(t);return '<p class="hint">Sold so far is '+money(Math.abs(t.soldProfit))+" under what was spent. "+"Each partner takes half of that"+(n?" for now. "+plural(n,"slab")+" still to sell, and the loss shrinks as they sell.":".")+"</p>"})();
 }
 function summaryView(){
   const w=VW();

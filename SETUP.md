@@ -428,3 +428,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 106
 - Marking a slab received needs a scan: Scan to receive opens the camera and marks the slab received only when its cert matches (typing the cert is the fallback if the barcode won't read). Check claim does the same for a whole claim. Expected certs show only their last 3 digits until scanned.
+
+## v107
+- Profit = total sold - spent, always. Each partner gets half, and a loss is split 50/50 too, even while slabs are still unsold (the Summary says how many are left; the loss shrinks as they sell).
