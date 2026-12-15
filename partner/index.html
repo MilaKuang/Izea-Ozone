@@ -232,6 +232,7 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .qhead .who{font-weight:800;font-size:16px}
 .qhead .meta{color:var(--mute);font-size:13px}
 .qhead .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
+.qbtns{margin-left:auto;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}.qbtns .btn{margin-left:0}
 .arow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .arow:first-of-type{border-top:0}
 .arow .nm{font-weight:700;font-size:14.5px;line-height:1.25}
@@ -836,7 +837,7 @@ function aQC(){
   const wait=claimsWith(["approved"]),qc=claimsWith(["received"]);
   let h='<div class="cta" style="margin-top:8px"><button class="btn big" data-act="pickup" '+(wait.length?"":"disabled")+'>'+ic("scan",24)+'Scan a pickup</button><button class="btn big sec" data-act="import-repacker" aria-label="Import a repacker CSV">'+ic("download",24)+'</button></div><p class="tiny" style="margin:0 2px 6px">Scan every slab you pick up to check it against the certs the consigner submitted.</p>'+
     '<div class="sech"><h3>Waiting to arrive</h3><span class="tiny">'+plural(sum(wait,x=>x.items.length),"slab")+"</span></div>";
-  h+=wait.length?wait.map(({c,items})=>'<section class="box queue">'+claimHead(c,items,'<button class="btn sm" data-act="receive-many" data-ids="'+items.map(i=>i.id).join(",")+'">All received</button>')+items.map(i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">Deny</button><button class="btn sm" data-act="receive" data-id="'+i.id+'">'+ic("box",16)+"Received</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>';
+  h+=wait.length?wait.map(({c,items})=>'<section class="box queue">'+claimHead(c,items,'<span class="qbtns"><button class="btn sm sec" data-act="unapprove-many" data-ids="'+items.map(i=>i.id).join(",")+'">Undo approval</button><button class="btn sm" data-act="receive-many" data-ids="'+items.map(i=>i.id).join(",")+'">All received</button></span>')+items.map(i=>aRow(i,'<button class="btn sm sec" data-act="unapprove" data-id="'+i.id+'">Undo approval</button><button class="btn sm bad" data-act="deny" data-id="'+i.id+'">Deny</button><button class="btn sm" data-act="receive" data-id="'+i.id+'">'+ic("box",16)+"Received</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>';
   h+='<div class="sech"><h3>At QC</h3><span class="tiny">'+plural(sum(qc,x=>x.items.length),"slab")+"</span></div>";
   h+=qc.length?qc.map(({c,items})=>'<section class="box queue">'+claimHead(c,items)+items.map(i=>aRow(i,'<button class="btn sm sec" data-act="unreceive" data-id="'+i.id+'">Not received</button><button class="btn sm sec" data-act="cl-price" data-id="'+i.id+'">'+ic("ladder",16)+(S.preq&&S.preq.some(q=>q.item_id===i.id)?"Checking":"Card Ladder")+'</button><button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">'+(i.qc_value!=null?money(i.qc_value):"Set QC price")+'</button><button class="btn sm bad" data-act="qc-fail" data-id="'+i.id+'">Fail</button><button class="btn sm" data-act="qc-pass" data-id="'+i.id+'">'+ic("check",16)+"Pass</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing at QC</b>Mark slabs Received when they arrive.</div>';
   return h;
@@ -897,7 +898,7 @@ function ruleSheet(r){
 function adminItemOps(it){
   const b=[];
   if(it.status==="submitted")b.push('<button class="btn bad" data-op="deny">Deny</button><button class="btn" data-op="approve">Approve</button>');
-  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Back to review</button><button class="btn" data-op="receive">Received</button>');
+  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Undo approval</button><button class="btn" data-op="receive">Received</button>');
   if(it.status==="denied")b.push('<button class="btn sec" data-op="back:submitted">Reopen</button>');
   if(it.status==="received")b.push('<button class="btn sec" data-op="back:approved">Not received yet</button><button class="btn sec" data-op="qc-price">QC price</button><button class="btn bad" data-op="qc-fail">Fail</button><button class="btn" data-op="qc-pass">Pass</button>');
   if(it.status==="qc_passed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button><button class="btn" data-op="lock">We got paid | lock</button>');
@@ -1030,6 +1031,8 @@ const ACT={
   consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
+  unapprove:d=>setStatus([d.id],"submitted",null,true).then(()=>toast("Back in review")),
+  "unapprove-many":d=>{const ids=d.ids.split(",");setStatus(ids,"submitted",null,true).then(()=>toast(plural(ids.length,"slab")+" back in review"))},
   receive:d=>setStatus([d.id],"received"),"receive-many":d=>setStatus(d.ids.split(","),"received"),
   "qc-price":d=>priceSheet(S.items.find(i=>i.id===d.id),"qc_value"),"qc-pass":d=>qcPass(S.items.find(i=>i.id===d.id)),"qc-fail":d=>qcFail(S.items.find(i=>i.id===d.id)),
   "cl-price":async d=>{const it=S.items.find(i=>i.id===d.id);const r=await sb.from("consign_price_requests").insert({cert:it.cert,purpose:"qc",item_id:it.id});

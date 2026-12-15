@@ -419,3 +419,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## Version 103
 - Consigners can submit a slab again once its earlier claim is finished (paid, denied or returned at QC). It stays blocked while an earlier claim for it is still open. Run consign-3.sql (already done in Supabase).
 - Admin undo: every review, intake, QC and lock step shows an Undo button for a few seconds. Slabs at QC also have Not received, and the slab sheet has Not received yet, to move them back to Waiting to arrive.
+
+## Version 104
+- Undo approval: Intake & QC > Waiting to arrive has Undo approval for a whole claim and for each slab. It puts them back in Review. The slab sheet's button is called Undo approval too.
