@@ -395,3 +395,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v97 (needs upgrade-15.sql)
 - Ozone is the bank. A payout to Ferex has "Paid out of Ozone's money" ticked by default, so it comes off Ozone's paid back automatically (and isn't counted twice in Paid out). Untick it for money Ferex got straight from a buyer. Existing payouts are left as they were.
+
+## v98
+- A loss is only split 50/50 once a week has nothing left to sell. While slabs are still unsold, a loss counts as $0 and the Summary says how many are left.
