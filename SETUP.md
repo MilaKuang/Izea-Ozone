@@ -415,3 +415,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## Version 102
 - One sign-in screen for everyone, titled Repack. Consigners land in their portal after signing in; admins get the area picker. Signing out of the consigner portal (or opening it signed out) goes to that same screen.
 - The consigner portal's home screen app can open the shared sign-in screen without leaving the app.
+
+## Version 103
+- Consigners can submit a slab again once its earlier claim is finished (paid, denied or returned at QC). It stays blocked while an earlier claim for it is still open. Run consign-3.sql (already done in Supabase).
+- Admin undo: every review, intake, QC and lock step shows an Undo button for a few seconds. Slabs at QC also have Not received, and the slab sheet has Not received yet, to move them back to Waiting to arrive.

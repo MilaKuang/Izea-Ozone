@@ -38,7 +38,7 @@ It adds:
 - phone notifications
 - the database rules for all of it
 
-A PSA cert can only be in one live claim across every consigner. A unique index enforces that, so the app can't skip it.
+A PSA cert can only be in one unfinished claim across every consigner. Once a claim is paid, denied or returned, the slab can be submitted again (for example after it's bought back). A unique index enforces this, so the app can't skip it.
 
 ## 2. Edge Functions
 
@@ -108,7 +108,7 @@ Make a test consigner (Add consigner, for example test@yourdomain.com), then do 
 2. Type `.../index.html?ledger=1` into the address bar. You should land on `/partner/` again.
 3. In the portal you should see only the Home, Scan, My cards and Profile tabs. There's no Overview, Review or Settings, and no other consigner's slabs.
 4. Scan or type a BGS or CGC cert. It should say "PSA only". Type a PSA 6 cert. It should say "PSA 7 or higher only".
-5. Submit a slab. Then sign in as a **second** test consigner and try the same cert. It should say "This cert has already been submitted".
+5. Submit a slab. Then sign in as a **second** test consigner and try the same cert. It should say "This cert is already in a claim that is not finished yet". Once that slab is paid, denied or returned, it can be submitted again.
 6. Database check: in the SQL Editor, run the following with the test consigner's id. Find it in Authentication > Users.
 
 ```sql

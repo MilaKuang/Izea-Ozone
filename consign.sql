@@ -267,9 +267,11 @@ create index if not exists consign_items_claim on public.consign_items (claim_id
 create index if not exists consign_items_consigner_week on public.consign_items (consigner_id, week_start);
 create index if not exists consign_items_status on public.consign_items (status);
 create index if not exists consign_items_sku on public.consign_items (consigner_id, sku, week_start);
--- a PSA cert can only be in one live claim across every consigner (drafts, denied and returned items do not count)
-create unique index if not exists consign_cert_once on public.consign_items (cert)
-  where cert is not null and status not in ('draft', 'denied', 'qc_failed');
+-- a PSA cert can only be in one live claim across every consigner; once a claim is finished
+-- (paid, denied or returned at QC) the same slab can be submitted again, e.g. after it is bought back
+drop index if exists public.consign_cert_once;
+create unique index consign_cert_once on public.consign_items (cert)
+  where cert is not null and status not in ('draft', 'denied', 'qc_failed', 'paid');
 
 -- ============ Card Ladder request queue (worked by pricer.py) ============
 create table if not exists public.consign_price_requests (
@@ -433,8 +435,8 @@ begin
     if not (it.grader = any(r.graders)) then return array_to_string(r.graders, ', ') || ' only'; end if;
     if it.cert is null then return 'Enter the cert number'; end if;
     if exists (select 1 from public.consign_items x where x.cert = it.cert and x.id <> it.id
-               and x.status not in ('draft', 'denied', 'qc_failed')) then
-      return 'This cert has already been submitted';
+               and x.status not in ('draft', 'denied', 'qc_failed', 'paid')) then
+      return 'This cert is already in a claim that is not finished yet';
     end if;
     if exists (select 1 from public.consign_items x where x.cert = it.cert and x.id <> it.id
                and x.status = 'draft' and x.consigner_id = it.consigner_id) then
