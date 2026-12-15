@@ -404,3 +404,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - After signing in, admins pick Repack Ledger or Consigner portal (tick "Always open my choice on this phone" to skip it). Profile > Consigner portal switches over any time. Consigner logins never see the ledger.
 - Design pass: new type (Manrope), quieter colours, sentence-case labels, a foil edge on the week card, cleaner tabs, sheets and buttons. It all lives in theme.css and theme.js; nothing in the ledger's numbers changed.
 - The pricer computer now also reads psacard.com cert pages and Card Ladder for slabs consigners scan. Update pricer.py there and restart it.
+
+## Version 100
+- Fix: on iPhone (home screen app), short pages in the consigner portal (Overview, Review, Intake & QC) left a gap under the bottom tab bar. Upload theme.css, sw.js and index.html.

@@ -121,3 +121,9 @@ label{font-weight:600;color:var(--ink2)}
 
 /* " | " separators drawn as a thin rule (theme.js); the pipe stays in the text for copying */
 .sep{display:inline-block;width:1px;height:.85em;margin:0 .5em;vertical-align:-.08em;background:rgba(128,138,155,.55);color:transparent;overflow:hidden;white-space:nowrap;font-size:inherit;line-height:1;text-indent:-9px}
+
+/* iPhone home-screen app with the translucent status bar: on pages shorter than the screen, iOS lifts the
+   fixed bottom tab bar by the status bar's height and leaves a gap under it. Keeping every page at least
+   screen height plus that strip keeps the tab bar on the bottom edge. */
+html{min-height:calc(100% + env(safe-area-inset-top))}
+body{min-height:100vh}
