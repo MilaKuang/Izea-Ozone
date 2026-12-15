@@ -1,0 +1,123 @@
+/* Izea + Ozone shared look: used by the Repack Ledger (index.html) and the consigner portal (partner/).
+   Loaded after each page's own styles, so these values win. Remove the <link> to go back to the old look. */
+
+/* ---------- tokens ---------- */
+:root{
+  --font:"Manrope",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  /* vault ink, sleeve grey, ledger green: money in green, everything else quiet */
+  --bg:#eef1f6;--card:#fff;--card2:#f7f9fc;--ink:#172033;--ink2:#36415a;--mute:#69748a;--line:#e1e6ee;--line2:#d3dae5;
+  --acc:#0f7a5c;--acc-ink:#fff;--acc-soft:#dcf3ea;--acc-soft-ink:#0b5a44;
+  --neg:#c2333a;--pos:#0f7a5c;--chip:#e7ebf2;--warn:#fdf0d5;--warn-ink:#8a4b08;
+  --o0:#e5e9ff;--o0-ink:#3b4bc8;--o1:#ffecdc;--o1-ink:#b4460e;--os:#e7ebf2;--os-ink:#4a556c;
+  --sold:#dcf3ea;--sold-ink:#0b5a44;--trade:#efe7fd;--trade-ink:#6d33c9;
+  --acc2:#dfe9fd;--acc2-ink:#2350b8;--rej:#fbe3e4;--rej-ink:#a32a30;
+  --hero1:#172033;--hero2:#1f2c46;
+  --foil:linear-gradient(100deg,#7cc8f8 0%,#b9a7fb 32%,#f5b8d9 60%,#f8d98a 100%);
+  --r-sm:10px;--r-md:14px;--r-lg:20px;
+  --shadow:0 1px 0 rgba(23,32,51,.04),0 1px 2px rgba(23,32,51,.06);
+  --shadow2:0 12px 32px -14px rgba(23,32,51,.28),0 2px 6px -2px rgba(23,32,51,.08);
+  --glass:rgba(238,241,246,.82);--navglass:rgba(255,255,255,.86);
+  --focus:0 0 0 3px rgba(15,122,92,.22);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0b1019;--card:#131a27;--card2:#18202f;--ink:#e7ebf3;--ink2:#c3cad8;--mute:#8d97aa;--line:#1f2838;--line2:#2a3446;
+  --acc:#3fcf9e;--acc-ink:#04241a;--acc-soft:#0f2d24;--acc-soft-ink:#7fe3be;
+  --neg:#f07a80;--pos:#3fcf9e;--chip:#1b2433;--warn:#33260c;--warn-ink:#f4c56a;
+  --o0:#1d2350;--o0-ink:#a7b3ff;--o1:#3a210f;--o1-ink:#ffb27a;--os:#1b2433;--os-ink:#b9c2d3;
+  --sold:#0f2d24;--sold-ink:#7fe3be;--trade:#26173f;--trade-ink:#cdb2ff;
+  --acc2:#14244a;--acc2-ink:#9dbbff;--rej:#3a1518;--rej-ink:#ffa5a9;
+  --hero1:#141c2c;--hero2:#1b2740;
+  --shadow:none;--shadow2:0 16px 40px -18px rgba(0,0,0,.7);
+  --glass:rgba(11,16,25,.82);--navglass:rgba(19,26,39,.9);
+  --focus:0 0 0 3px rgba(63,207,158,.25);
+}}
+
+/* ---------- type ---------- */
+html,body{font-family:var(--font);font-feature-settings:"tnum" 1,"ss01" 1;letter-spacing:-.005em}
+b,strong{font-weight:700}
+h1,h2,h3{letter-spacing:-.02em}
+
+/* labels read as sentence case, not shouting caps */
+.hero span,.hero .lbl,.tile span,.sech h3,.dayh,th,.pcard .lbl,.trsec h3,.trnet span,.lotsum span,.lotk{
+  text-transform:none!important;letter-spacing:0!important;font-weight:600}
+.tile span,.pcard .lbl{font-size:12.5px}
+.sech h3{font-size:14px;color:var(--ink2)}
+.dayh{font-size:13px;color:var(--ink2)}
+th{font-size:12px}
+.hero span,.hero .lbl{font-size:13px;opacity:.72}
+
+/* ---------- chrome ---------- */
+header{border-bottom:1px solid transparent}
+header h1{font-weight:800;font-size:17.5px}
+header .logo{border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+nav{border-top:1px solid var(--line)}
+nav button{font-weight:600;font-size:11.5px}
+nav .nb{width:56px;height:30px}
+nav button.on{color:var(--ink)}
+nav button.on .nb{background:var(--ink);color:var(--bg)}
+
+/* ---------- the one bold thing: a foil edge on the money card ---------- */
+.hero{background:linear-gradient(160deg,var(--hero1),var(--hero2));border-radius:var(--r-lg);position:relative;overflow:hidden;
+  box-shadow:var(--shadow2);padding-top:19px}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--foil)}
+.hero .big{font-weight:800;letter-spacing:-.03em}
+.hstats,.mvpair>div+div,.hstats>div+div{border-color:rgba(255,255,255,.12)!important}
+
+/* ---------- surfaces ---------- */
+.tile,.row,.cardbox,.pcard,.trsec,table,.lotopt{border-color:var(--line);box-shadow:var(--shadow)}
+.tile{border-radius:var(--r-md);padding:12px 13px}
+.tile b{font-weight:800}
+.row{border-radius:var(--r-md);padding:12px 13px}
+.row .desc{font-weight:650}
+.cardbox{border-radius:var(--r-lg);padding:16px}
+.qbtn{border-radius:var(--r-md);box-shadow:var(--shadow);font-weight:650}
+.qbtn .ic{color:var(--ink)}
+.empty{border-radius:var(--r-lg);background:var(--card2);border-color:var(--line2)}
+
+/* ---------- controls ---------- */
+.btn{border-radius:12px;font-weight:700;letter-spacing:-.005em;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 1px 2px rgba(23,32,51,.12)}
+.btn.sec{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line2) inset}
+.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible,nav button:focus-visible,.row:focus-visible{outline:none;box-shadow:var(--focus)}
+.chip{background:var(--card);box-shadow:0 0 0 1px var(--line) inset;font-weight:650;color:var(--ink2)}
+.chip.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.seg{background:var(--chip);border-color:transparent;border-radius:12px}
+.seg button{font-weight:650}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(23,32,51,.14)}
+input,select,textarea{border-radius:12px;background:var(--card);border-color:var(--line2)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:var(--focus)}
+.search{border-color:var(--line2)}
+label{font-weight:600;color:var(--ink2)}
+.badge{font-weight:700;border-radius:7px;padding:4px 7px}
+
+/* ---------- sheets ---------- */
+.overlay{background:rgba(9,13,22,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sheet{border-radius:24px 24px 0 0;box-shadow:0 -12px 40px -16px rgba(9,13,22,.35)}
+.sheet h2{font-weight:800;font-size:20px}
+.menu{border-radius:var(--r-md);background:var(--card2);box-shadow:0 0 0 1px var(--line) inset}
+
+/* ---------- sign in ---------- */
+.welcome h1{font-weight:800;font-size:28px}
+.welcome .wlogo{box-shadow:0 14px 34px -14px rgba(23,32,51,.55)}
+.welcome form{border-radius:var(--r-lg);box-shadow:var(--shadow2)}
+
+/* ---------- area chooser (admins, after sign in) ---------- */
+.areas{padding:calc(48px + env(safe-area-inset-top)) 20px 32px;max-width:460px;margin:0 auto}
+.areas h1{font-size:27px;font-weight:800;margin:0 0 4px}
+.areas p.hint{margin:0 0 22px;color:var(--mute)}
+.area{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:0;border-radius:var(--r-lg);
+  padding:18px 16px;margin:0 0 12px;cursor:pointer;box-shadow:0 0 0 1px var(--line) inset,var(--shadow);color:var(--ink);font:inherit;position:relative;overflow:hidden}
+.area:active{transform:scale(.99)}
+.area .aic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;background:var(--ink);color:var(--bg)}
+.area.consign .aic{background:var(--acc);color:var(--acc-ink)}
+.area b{display:block;font-size:17px;font-weight:800}
+.area small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px;line-height:1.35}
+.area .go{margin-left:auto;color:var(--mute)}
+.area.consign::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--foil)}
+.areas .remember{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px;margin:16px 4px 0}
+.areas .remember input{width:auto;transform:scale(1.2);accent-color:var(--acc)}
+.areas .out{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;margin-top:22px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* " | " separators drawn as a thin rule (theme.js); the pipe stays in the text for copying */
+.sep{display:inline-block;width:1px;height:.85em;margin:0 .5em;vertical-align:-.08em;background:rgba(128,138,155,.55);color:transparent;overflow:hidden;white-space:nowrap;font-size:inherit;line-height:1;text-indent:-9px}

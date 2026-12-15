@@ -398,3 +398,9 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v98
 - A loss is only split 50/50 once a week has nothing left to sell. While slabs are still unsold, a loss counts as $0 and the Summary says how many are left.
+
+## Version 99: consigner portal and a new look
+- New consigner portal at /partner/ for outside consigners (slabs only for now). Setup, deploy steps and a security test checklist are in **SETUP-PARTNERS.md**.
+- After signing in, admins pick Repack Ledger or Consigner portal (tick "Always open my choice on this phone" to skip it). Profile > Consigner portal switches over any time. Consigner logins never see the ledger.
+- Design pass: new type (Manrope), quieter colours, sentence-case labels, a foil edge on the week card, cleaner tabs, sheets and buttons. It all lives in theme.css and theme.js; nothing in the ledger's numbers changed.
+- The pricer computer now also reads psacard.com cert pages and Card Ladder for slabs consigners scan. Update pricer.py there and restart it.

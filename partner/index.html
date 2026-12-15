@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Consign">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<title>Consigner Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../theme.css">
+<script src="../theme.js" defer></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased}
+body.noscroll{overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:var(--acc)}
+.ic{flex:0 0 auto;display:block}
+#app{max-width:760px;margin:0 auto;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+main{padding:4px 16px 0}
+
+/* header */
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5;
+  background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
+.brand{width:36px;height:36px;border-radius:10px;flex:0 0 auto;box-shadow:0 0 0 1px var(--line)}
+.ht{min-width:0;flex:1}
+.ht h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht p{margin:0;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--ink);color:var(--bg);vertical-align:2px;margin-left:6px}
+.avatar{width:38px;height:38px;border-radius:99px;border:0;background:var(--chip);color:var(--ink);font-weight:800;cursor:pointer;flex:0 0 auto}
+.viewbar{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:var(--warn);color:var(--warn-ink);font-size:14px;font-weight:600}
+.viewbar button{margin-left:auto;border:0;background:var(--warn-ink);color:var(--warn);border-radius:9px;padding:6px 10px;font-weight:700;cursor:pointer}
+
+/* buttons and inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:12px;padding:11px 16px;
+  font-weight:700;font-size:15.5px;min-height:48px;cursor:pointer;transition:transform .08s,opacity .15s;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.sec{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line2) inset}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.bad{background:transparent;color:var(--neg);box-shadow:0 0 0 1.5px var(--neg) inset}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.btn.block{display:flex;width:100%}
+.btn.big{min-height:60px;font-size:17px;border-radius:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.actions .btn{flex:1 1 auto}
+label{display:block;font-size:13.5px;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:16px;outline:none}
+textarea{min-height:70px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;margin:14px 0 4px;color:var(--ink)}
+.chk input{width:auto;transform:scale(1.25);accent-color:var(--acc)}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:9px;padding:10px 4px;font-size:14.5px;font-weight:650;color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(23,32,51,.16)}
+.chips{display:flex;gap:6px;margin:10px 0;overflow-x:auto;scrollbar-width:none;padding:1px}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:0;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;border-radius:99px;padding:8px 13px;font-size:14px;font-weight:650;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.chip i{font-style:normal;opacity:.6;margin-left:5px}
+.chip.on{background:var(--ink);color:var(--bg);box-shadow:none}
+
+/* text */
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+.tiny{color:var(--mute);font-size:12.5px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 10px;gap:8px}
+.sech h3{margin:0;font-size:15px;font-weight:800;color:var(--ink)}
+.sech a,.sech button.lk{font-size:14px;font-weight:650;background:none;border:0;color:var(--acc);cursor:pointer;padding:0}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+.num{font-variant-numeric:tabular-nums}
+
+/* week card */
+.hero{color:#fff;padding:19px 18px 16px;margin:6px 0 14px}
+.hero .lbl{display:block;font-size:13px;opacity:.72;font-weight:600}
+.hero .big{display:block;font-size:38px;line-height:1.1;margin-top:4px}
+.hero small{display:block;opacity:.7;font-size:13px;margin-top:4px}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.hgrid span{display:block;font-size:12.5px;opacity:.7;font-weight:600}
+.hgrid b{display:block;font-size:18px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hgrid b em{font-style:normal;font-weight:600;opacity:.6;font-size:13px;margin-left:5px}
+.weekbar{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
+.weekbar .wk{flex:1;text-align:center;font-weight:700;font-size:15px}
+.weekbar .wk small{display:block;color:var(--mute);font-weight:600;font-size:12px}
+.iconb{width:38px;height:38px;border-radius:99px;border:0;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.iconb:disabled{opacity:.35}
+
+/* the scan call to action */
+.cta{display:grid;grid-template-columns:1fr auto;gap:10px;margin:0 0 6px}
+.cta .btn.big .ic{width:24px;height:24px}
+
+/* cards and rows */
+.box{background:var(--card);border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);padding:14px 14px 12px;margin-bottom:12px}
+.box h3{margin:0;font-size:16px;font-weight:800}
+.boxh{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:6px}
+.boxh small{color:var(--mute);font-size:13px}
+.empty{text-align:center;color:var(--mute);padding:28px 16px;border-radius:var(--r-lg);border:1.5px dashed var(--line2);background:var(--card2)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.list{display:flex;flex-direction:column;gap:8px}
+
+/* slab rows: shaped like a slab label, grade box on the right */
+.slab{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);padding:10px 12px;cursor:pointer;width:100%;border:0;text-align:left;font:inherit;color:inherit}
+.slab:active{transform:scale(.995)}
+.box .slab{box-shadow:none;padding:10px 0;border-radius:0;border-top:1px solid var(--line)}
+.box .slab:first-of-type{border-top:0}
+.thumb{width:40px;height:56px;border-radius:7px;background:var(--chip);flex:0 0 auto;overflow:hidden;display:grid;place-items:center;color:var(--mute)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.slab .main{min-width:0;flex:1;display:block}
+.slab .nm,.slab .st{display:block}
+.slab .nm{font-weight:700;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slab .st{color:var(--mute);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slab .pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.slab .grade,.slab .thumb{align-self:center}
+.amt{display:block}
+.grade{width:42px;height:46px;border-radius:9px;background:var(--ink);color:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 auto;line-height:1}
+.grade small{font-size:9.5px;font-weight:800;opacity:.7;letter-spacing:.04em}
+.grade b{font-size:19px;font-weight:800;margin-top:2px}
+.amt{text-align:right;flex:0 0 auto;min-width:72px}
+.amt b{display:block;font-size:16px;font-weight:800}
+.amt small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:750;line-height:1;padding:5px 8px;border-radius:7px;background:var(--chip);color:var(--ink2)}
+.pill.info{background:var(--acc2);color:var(--acc2-ink)}
+.pill.ok{background:var(--acc-soft);color:var(--acc-soft-ink)}
+.pill.bad{background:var(--rej);color:var(--rej-ink)}
+.pill.wait{background:var(--warn);color:var(--warn-ink)}
+.pill.gold{background:#fbefcf;color:#7a5306}
+.pill.paid{background:var(--ink);color:var(--bg)}
+@media(prefers-color-scheme:dark){.pill.gold{background:#3a2c0b;color:#f6d27a}}
+.rm{border:0;background:transparent;color:var(--mute);padding:8px;margin:-6px -6px -6px 0;border-radius:10px;cursor:pointer}
+
+/* what we buy */
+.rates{display:grid;gap:8px}
+.rate{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-md);background:var(--card);box-shadow:0 0 0 1px var(--line) inset}
+.rate .pct{font-size:22px;font-weight:800;min-width:62px;color:var(--acc)}
+.rate b{display:block;font-size:15px}
+.rate small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+
+/* verdict after a scan */
+.slabcard{display:flex;gap:14px;align-items:center;margin:4px 0 14px}
+.slabcard .ph{width:72px;height:100px;border-radius:10px;background:var(--chip);overflow:hidden;flex:0 0 auto;display:grid;place-items:center;color:var(--mute)}
+.slabcard .ph img{width:100%;height:100%;object-fit:cover}
+.slabcard h2{margin:0;font-size:19px;line-height:1.25}
+.slabcard p{margin:3px 0 0;color:var(--mute);font-size:13.5px}
+.verdict{border-radius:var(--r-md);padding:14px;margin:0 0 10px}
+.verdict.ok{background:var(--acc-soft);color:var(--acc-soft-ink)}
+.verdict.bad{background:var(--rej);color:var(--rej-ink)}
+.verdict.wait{background:var(--warn);color:var(--warn-ink)}
+.verdict .vt{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.verdict p{margin:4px 0 0;font-size:14px}
+.calc{display:grid;gap:0;border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line) inset;overflow:hidden}
+.calc div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.calc div:first-child{border-top:0}
+.calc span{color:var(--mute);font-size:14px}
+.calc span small{display:block;font-size:12px}
+.calc b{font-size:16px}
+.calc .tot{background:var(--card2)}
+.calc .tot span{color:var(--ink);font-weight:700}
+.calc .tot b{font-size:24px;font-weight:800;color:var(--acc)}
+.est{display:inline-block;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px;background:var(--warn);color:var(--warn-ink);margin-left:6px;vertical-align:3px}
+.spin{width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* timeline of prices on an item */
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.tl li:first-child{border-top:0}
+.tl i{width:10px;height:10px;border-radius:99px;background:var(--line2);margin-top:5px}
+.tl li.on i{background:var(--acc)}
+.tl b{display:block;font-size:14.5px}
+.tl small{color:var(--mute);font-size:12.5px}
+.tl .v{font-weight:800;text-align:right}
+
+/* sheets */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(9,13,22,.5);animation:fade .18s ease-out}
+.sheet{background:var(--card);width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:8px 18px calc(20px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1)}
+.grab{width:40px;height:5px;border-radius:99px;background:var(--line2);margin:0 auto 14px}
+.sheet h2{margin:0 0 6px;font-size:20px;font-weight:800}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(30px);opacity:.4}}
+@media(min-width:700px){.overlay{align-items:center}.sheet{border-radius:24px;max-height:86vh}}
+
+/* scanner */
+.scan{position:fixed;inset:0;z-index:30;background:#000;color:#fff}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan .guide{position:absolute;left:8%;right:8%;top:30%;height:22%;border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.5);transition:transform .2s}
+.scan .guide::after{content:"";position:absolute;inset:0;border-radius:18px;border:3px solid #fff;opacity:.9}
+.scan .guide.hit::after{border-color:#3fcf9e}
+.scan .guide.hit{transform:scale(1.03)}
+.scan .sweep{position:absolute;left:6%;right:6%;top:50%;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);animation:sweep 1.6s ease-in-out infinite}
+@keyframes sweep{0%,100%{transform:translateY(-34px)}50%{transform:translateY(34px)}}
+.scan .top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:10px}
+.scan .top div{flex:1;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.scan .top b{display:block;font-size:17px}
+.scan .top small{opacity:.8;font-size:13px}
+.scan .ib{width:42px;height:42px;border-radius:99px;border:0;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;cursor:pointer}
+.scan .bot{position:absolute;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.scan .msg{position:absolute;left:24px;right:24px;top:58%;text-align:center;font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.scan .msg.good,.scan .msg.bad{left:50%;right:auto;transform:translateX(-50%);top:calc(30% - 54px);padding:9px 14px;border-radius:12px;font-weight:700;text-shadow:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.scan .msg.good{background:#0f7a5c}.scan .msg.bad{background:#c2333a}
+.scan.haspanel .guide{top:14%;height:20%}.scan.haspanel .msg.good,.scan.haspanel .msg.bad{top:calc(14% - 54px + 20vh + 66px)}
+.scan .pnl{left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));max-height:52vh;display:flex;flex-direction:column;gap:10px}
+.pk{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.pkh{font-size:15px}.pkh b{font-size:22px;font-weight:800}
+.pkl{overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column}
+.pkl div{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.pkl div:first-child{border-top:0}
+.pkl i{width:14px;height:14px;border-radius:99px;border:2px solid var(--line2)}
+.pkl em{font-style:normal;color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
+.pkl .ok{color:var(--acc)}.pkl .ok span{color:var(--ink)}.pkl .bad{color:var(--neg)}
+.pktype{display:grid;grid-template-columns:1fr auto;gap:8px}.pktype input{padding:9px 10px}
+
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  background:var(--navglass);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:130px;background:none;border:0;padding:4px 2px 6px;font-size:11.5px;font-weight:650;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+nav .nb{display:grid;place-items:center;width:56px;height:30px;border-radius:99px}
+nav button.on{color:var(--ink)}
+nav button.on .nb{background:var(--ink);color:var(--bg)}
+nav .cnt{position:absolute;top:0;left:calc(50% + 10px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px}
+
+/* admin */
+.queue{margin-bottom:14px}
+.qhead{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
+.qhead .who{font-weight:800;font-size:16px}
+.qhead .meta{color:var(--mute);font-size:13px}
+.qhead .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
+.arow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.arow:first-of-type{border-top:0}
+.arow .nm{font-weight:700;font-size:14.5px;line-height:1.25}
+.arow .st{color:var(--mute);font-size:12.5px;margin-top:2px}
+.arow .flag{color:var(--neg);font-size:12.5px;font-weight:700;margin-top:3px}
+.arow .ops{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.arow .ops .btn{flex:1 1 auto}
+.qcin{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.qcin label{margin:0 0 4px;font-size:12.5px}
+.qcin input,.qcin select{padding:10px;font-size:15px}
+.person{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--card);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);padding:12px;text-align:left;font:inherit;color:inherit;cursor:pointer;margin-bottom:8px}
+.person .av{width:40px;height:40px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+.person .main{flex:1;min-width:0}
+.person b{display:block;font-size:15.5px}
+.person small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .pills{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.person.off{opacity:.55}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14.5px;margin:10px 0}
+.kv span{color:var(--mute)}
+.kv b{text-align:right;font-weight:650;word-break:break-word}
+.menu{display:flex;flex-direction:column;border-radius:var(--r-md);overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;margin:8px 0}
+.mi{display:flex;align-items:center;gap:12px;background:transparent;border:0;border-top:1px solid var(--line);padding:14px;font-size:15.5px;font-weight:600;text-align:left;cursor:pointer;color:var(--ink);text-decoration:none}
+.mi:first-child{border-top:0}
+.mi .ic{color:var(--mute)}
+.mi span{flex:1}
+.mi em{font-style:normal;color:var(--mute);font-weight:500;font-size:14px}
+.mi.dz{color:var(--neg)}.mi.dz .ic{color:var(--neg)}
+.mi .ruleh{display:flex;align-items:center;gap:12px;flex:1}.mi .ruleh span{flex:initial}.mi .ruleh .rt{flex:1;min-width:0}.mi .ruleh .rt b{display:block}.mi .ruleh .rt em{display:block;font-size:13px;line-height:1.35;margin-top:2px}
+.ruleh .pct{margin-left:auto;font-weight:800;font-size:18px}
+.off .pct{color:var(--mute)}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:50;background:var(--ink);color:var(--bg);
+  padding:12px 16px;border-radius:12px;font-size:14.5px;font-weight:600;max-width:calc(100% - 32px);box-shadow:var(--shadow2);transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* sign in */
+.welcome{padding:calc(64px + env(safe-area-inset-top)) 22px 24px;max-width:420px;margin:0 auto}
+.welcome .wlogo{width:64px;height:64px;border-radius:16px;margin-bottom:18px;box-shadow:var(--shadow2)}
+.welcome h1{margin:0 0 6px;font-size:28px;font-weight:800}
+.welcome form{background:var(--card);border-radius:var(--r-lg);padding:16px;margin:20px 0 10px;box-shadow:0 0 0 1px var(--line) inset,var(--shadow2)}
+.welcome form input+input{margin-top:8px}
+.welcome .btn{margin-top:14px}
+.skel{height:84px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--card) 0,var(--card2) 50%,var(--card) 100%);background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:8px}
+@keyframes sk{to{background-position:-200% 0}}
+@media(min-width:900px){#app{max-width:980px}.wide2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}}
+</style>
+</head>
+<body>
+<div id="app"><div class="welcome"><div class="skel"></div><div class="skel"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../config.js"></script>
+<script src="../supabase.js"></script>
+<script>
+"use strict";
+// ---------- basics ----------
+const CFG=window.REPACK_CONFIG||{};
+const VAPID_PUBLIC="BIy2iDxl1mt4mS14yOE2kt3CFH6tSqWvmOuuIZN7aZdYaDTXs2siJ8T9rRmkD_pzQNpYFBzQYj3G-0TfwKbG830";
+const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const round2=n=>Math.round((+n||0)*100)/100;
+const money=(n,dp)=>n==null||n===""||isNaN(+n)?"":"$"+(+n).toLocaleString("en-US",{minimumFractionDigits:dp===0?0:2,maximumFractionDigits:dp===0?0:2});
+const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
+const plural=(n,w,p)=>n+" "+(n===1?w:(p||w+"s"));
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dOf=iso=>{const [y,m,d]=String(iso).slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
+const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const shortD=iso=>{if(!iso)return"";const d=dOf(iso);return MON[d.getMonth()]+" "+d.getDate()};
+const addDays=(iso,n)=>{const d=dOf(iso);d.setDate(d.getDate()+n);return isoOf(d)};
+const weekLabel=ws=>{if(!ws)return"Not submitted";const e=addDays(ws,6),a=dOf(ws),b=dOf(e);return MON[a.getMonth()]+" "+a.getDate()+" - "+(a.getMonth()===b.getMonth()?"":MON[b.getMonth()]+" ")+b.getDate()};
+const when=ts=>{if(!ts)return"";const d=new Date(ts),m=(Date.now()-d)/6e4;if(m<1)return"just now";if(m<60)return Math.round(m)+" min ago";if(m<1440)return Math.round(m/60)+" h ago";return shortD(isoOf(d))+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+const todayISO=()=>isoOf(new Date());
+const ICON={
+  scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/>',
+  cards:'<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  money:'<rect x="2" y="6" width="20" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10h.01M18 15h.01"/>',
+  check:'<path d="M5 12.5 10 17l9-10"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+  open:'<path d="M9 18l6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  logout:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>',
+  bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  download:'<path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+  keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  alert:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17.5v.5"/>',
+  history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/>',
+  ladder:'<path d="M7 3v18M17 3v18M7 8h10M7 13h10M7 18h10"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/>',
+  home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6Z"/>',box:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+};
+const ic=(n,s)=>'<svg class="ic" viewBox="0 0 24 24" width="'+(s||20)+'" height="'+(s||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[n]||"")+"</svg>";
+let toastT=0;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3200)}
+const errText=e=>{const m=String((e&&(e.message||e.error_description||e.error))||e||"Something went wrong");
+  if(/consign_cert_once|duplicate key/i.test(m))return"This cert has already been submitted";
+  if(/Failed to fetch|NetworkError|network/i.test(m))return"No connection. Check your signal and try again";
+  if(/not allowed|permission denied|row-level security/i.test(m))return"You don't have access to do that";
+  return m.replace(/^.*?ERROR:\s*/,"")};
+async function api(p){const r=await p;if(r&&r.error){toast(errText(r.error));return null}return r||{}}
+
+// ---------- sheets ----------
+function sheet(html,opt){
+  const o=document.createElement("div");o.className="overlay";
+  o.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>'+html+"</div>";
+  document.body.appendChild(o);document.body.classList.add("noscroll");
+  o.addEventListener("click",e=>{if(e.target===o&&!(opt&&opt.sticky))closeSheet(o)});
+  o.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeSheet(o)));
+  return o.firstChild;
+}
+function closeSheet(o){(o?[o.closest?o.closest(".overlay")||o:o]:$$(".overlay")).forEach(x=>x&&x.remove());if(!$(".overlay"))document.body.classList.remove("noscroll");if(S.onClose){const f=S.onClose;S.onClose=null;f()}}
+
+// ---------- state ----------
+const STATUS={
+  draft:{l:"In your claim",t:""},submitted:{l:"In review",t:"info"},approved:{l:"Approved",t:"ok"},denied:{l:"Not accepted",t:"bad"},
+  received:{l:"At QC",t:"info"},qc_passed:{l:"QC passed",t:"ok"},qc_failed:{l:"Returned",t:"bad"},
+  locked:{l:"Payout locked",t:"gold"},paid:{l:"Paid",t:"paid"}};
+const ADMIN_STATUS={draft:"Draft",submitted:"Submitted",approved:"Approved",denied:"Denied",received:"Received",qc_passed:"QC passed",qc_failed:"QC failed",locked:"Locked",paid:"Paid"};
+const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
+const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
+const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
+const S={sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null};
+
+// best number we have for an item, and what it is
+function valOf(it){
+  if(it.final_value!=null)return{v:+it.final_value,p:+it.final_payout,k:"Locked",src:it.final_source,at:it.final_at};
+  if(it.qc_value!=null)return{v:+it.qc_value,p:+it.qc_payout,k:"QC price",src:it.qc_source,at:it.qc_at};
+  if(it.estimate_value!=null)return{v:+it.estimate_value,p:+it.est_payout,k:"Estimate",src:it.estimate_source,at:it.estimate_at};
+  return{v:null,p:null,k:"Price pending",src:"",at:null};
+}
+const ruleOf=id=>S.rules.find(r=>r.id===id)||{name:"Slab",pay_pct:0};
+const profOf=id=>S.profiles.find(p=>p.id===id)||(S.me&&S.me.profile&&S.me.profile.id===id?S.me.profile:{display_name:"Consigner"});
+const gradeOf=it=>{const g=it.grade!=null?String(+it.grade):"";return g};
+const nameOf=it=>it.card_name||("Cert "+(it.cert||""));
+const setLine=it=>[it.set_name,it.card_number?"#"+it.card_number:"",it.language&&it.language!=="English"?it.language:""].filter(Boolean).join(" | ");
+
+// ---------- loading ----------
+async function loadAll(){
+  const wk=await sb.rpc("consign_week_of");S.week=wk.data||todayISO();if(!S.viewWeek)S.viewWeek=S.week;
+  const q=[sb.from("consign_rules").select("*").order("sort"),sb.from("consign_claims").select("*").order("seq",{ascending:false}),
+    sb.from("consign_items").select("*").order("seq",{ascending:false}),sb.from("consign_payouts").select("*").order("seq",{ascending:false}),
+    sb.from("profiles").select("*").order("display_name")];
+  if(S.admin)q.push(sb.from("consign_settings").select("*").eq("id",1).maybeSingle(),sb.from("pricer").select("last_seen,worker").eq("id",1).maybeSingle(),
+    sb.from("consign_price_requests").select("id,cert,status,purpose,item_id,requested_at").in("status",["pending","working"]),
+    sb.from("consign_sales").select("*"));
+  const r=await Promise.all(q);
+  const bad=r.find(x=>x&&x.error);if(bad)throw bad.error;
+  S.rules=r[0].data||[];S.claims=r[1].data||[];S.items=r[2].data||[];S.payouts=r[3].data||[];S.profiles=r[4].data||[];
+  if(S.admin){S.settings=r[5].data;S.pricer=r[6].data;S.preq=r[7].data||[];S.sales=new Map((r[8].data||[]).map(x=>[x.item_id,x]))}
+  if(!S.admin)S.me.profile=S.profiles.find(p=>p.id===S.me.id)||S.me.profile;
+  S.loaded=true;
+}
+let reloadT=0;
+function softReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{try{await loadAll();if(!$(".overlay")&&!$(".scan"))render();else S.dirty=true}catch(e){}},400)}
+function subscribe(){
+  const ch=sb.channel("consign-live");
+  ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"]:[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
+  ch.subscribe();
+}
+
+// ---------- sign in ----------
+function renderLogin(msg){
+  $("#app").innerHTML='<div class="welcome"><img class="wlogo" src="../icon-192.png" alt=""><h1>Consigner portal</h1><p class="hint">Sign in with the email and password we gave you.</p>'+
+    (msg?'<p class="hint neg" style="font-weight:600">'+esc(msg)+"</p>":"")+
+    '<form id="lf"><input name="email" type="email" autocomplete="username" placeholder="Email" required value="'+esc(localStorage.getItem("consign-email")||"")+'"><input name="pw" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn block" type="submit">Sign in</button></form>'+
+    '<p class="tiny" style="text-align:center">Need a login? Ask Izea, Mila or Alex.</p></div>';
+  $("#lf").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=f.querySelector("button");b.disabled=true;
+    const {data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.pw.value});
+    b.disabled=false;if(error||!data.session){toast(/invalid/i.test((error&&error.message)||"")?"Wrong email or password":errText(error));return}
+    localStorage.setItem("consign-email",f.email.value.trim());enter(data.session)});
+}
+async function enter(session){
+  try{
+    const {data:isAdmin}=await sb.rpc("c_is_admin");
+    S.admin=isAdmin===true;
+    if(!S.admin){
+      const {data:p}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
+      if(!p||p.role!=="consigner"||!p.active){renderLogin("This login doesn't have access to the consigner portal.");await sb.auth.signOut();return}
+      S.me={id:session.user.id,email:session.user.email,name:p.display_name,profile:p};S.tab="home";
+    }else{
+      const {data:nm}=await sb.rpc("c_my_name");
+      S.me={id:session.user.id,email:session.user.email,name:nm||"Admin"};S.tab=S.tab==="home"?"overview":S.tab;
+    }
+    await loadAll();subscribe();render();pushRefresh();
+  }catch(e){toast(errText(e));renderLogin(/consign_|profiles|c_is_admin/.test(String(e&&e.message))?"The consigner portal isn't set up yet. Run consign.sql in Supabase.":"")}
+}
+
+// ---------- render ----------
+function render(){
+  if(!S.me){renderLogin();return}
+  const viewing=S.admin&&S.viewAs;
+  const consignerView=!S.admin||viewing;
+  const tabs=consignerView?[["home","Home","home"],["scan","Scan","scan"],["items","My cards","cards"],["profile","Profile","user"]]
+    :[["overview","Overview","home"],["review","Review","inbox",S.items.filter(i=>i.status==="submitted").length],["qc","Intake & QC","box",S.items.filter(i=>i.status==="approved"||i.status==="received").length],["payouts","Payouts","money",S.items.filter(i=>i.status==="qc_passed"||i.status==="locked").length],["settings","Settings","gear"]];
+  if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  const who=viewing?profOf(S.viewAs):null;
+  const head='<header><img class="brand" src="../icon-192.png" alt=""><div class="ht"><h1>'+(consignerView?"Consign":"Consigners")+(S.admin&&!viewing?'<span class="role">Admin</span>':"")+'</h1><p>'+esc(viewing?who.display_name+"'s portal":S.me.name)+'</p></div>'+
+    (S.admin&&!viewing?'<a class="btn sec sm" href="../index.html?ledger=1" aria-label="Open the Repack Ledger">'+ic("cards",18)+'Ledger</a>':'<button class="avatar" data-tab="profile" aria-label="Profile">'+esc((viewing?who.display_name:S.me.name||"?").slice(0,1).toUpperCase())+"</button>")+"</header>"+
+    (viewing?'<div class="viewbar">'+ic("eye",18)+"Viewing "+esc(who.display_name)+"'s portal | read-only<button data-act=\"exit-view\">Exit</button></div>":"");
+  let body="";
+  if(consignerView){body=S.tab==="items"?cItems():S.tab==="profile"?cProfile():cHome()}
+  else body=S.tab==="review"?aReview():S.tab==="qc"?aQC():S.tab==="payouts"?aPayouts():S.tab==="settings"?aSettings():aOverview();
+  $("#app").innerHTML=head+"<main>"+body+"</main><nav>"+tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+(t[0]==="scan"?" scanb":"")+'"><span class="nb">'+ic(t[2],22)+"</span>"+t[1]+(t[3]?'<span class="cnt">'+t[3]+"</span>":"")+"</button>").join("")+"</nav>";
+  bind();
+}
+function bind(){
+  $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab;if(t==="scan"){if(S.viewAs){toast("Read-only view");return}openScanner();return}S.tab=t;render();scrollTo(0,0)}));
+  $$("[data-act]").forEach(b=>b.addEventListener("click",e=>{const f=ACT[b.dataset.act];if(f){e.stopPropagation();f(b.dataset,b)}}));
+  $$("[data-item]").forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item)}));
+}
+
+// ---------- consigner: shared bits ----------
+const mine=()=>{const id=S.viewAs||S.me.id;return S.items.filter(i=>i.consigner_id===id)};
+const myPayouts=()=>{const id=S.viewAs||S.me.id;return S.payouts.filter(p=>p.consigner_id===id)};
+const draftItems=()=>mine().filter(i=>i.status==="draft");
+const statusPill=(it,admin)=>{const s=STATUS[it.status]||{l:it.status,t:""};return'<span class="pill '+s.t+'">'+esc(admin?ADMIN_STATUS[it.status]:s.l)+"</span>"};
+function slabRow(it,opt){
+  const v=valOf(it),g=gradeOf(it);
+  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(it.image_url?'<img src="'+esc(it.image_url)+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||("Cert "+it.cert))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+'</span></span>'+
+    (g?'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(g)+"</b></span>":"")+
+    '<span class="amt"><b>'+(v.p!=null?money(v.p):'<span class="tiny">Pending</span>')+"</b><small>"+esc(v.k==="Price pending"?"price pending":v.k.toLowerCase())+"</small></span>"+
+    (opt&&opt.rm?'<span class="rm" data-act="rm-item" data-id="'+it.id+'" role="button" aria-label="Remove">'+ic("x",18)+"</span>":"")+"</button>";
+}
+function weekSummary(items,payouts){
+  const live=items.filter(i=>LIVE.includes(i.status));
+  const approved=live.filter(i=>i.status!=="submitted");
+  const locked=live.filter(i=>i.status==="locked"||i.status==="paid");
+  return{n:live.length,est:round2(sum(live,i=>valOf(i).p)),approved:round2(sum(approved,i=>i.est_payout)),approvedN:approved.length,
+    locked:round2(sum(locked,i=>i.final_payout)),lockedN:locked.length,paid:round2(sum(payouts,p=>p.amount))};
+}
+function weekBar(){
+  const weeks=[...new Set([S.week,...S.items.map(i=>i.week_start).filter(Boolean)])].sort().reverse();
+  const i=weeks.indexOf(S.viewWeek);
+  return'<div class="weekbar"><button class="iconb" data-act="wk" data-d="1" '+(i>=weeks.length-1?"disabled":"")+' aria-label="Earlier week">'+ic("back",18)+'</button><div class="wk">'+esc(weekLabel(S.viewWeek))+"<small>"+(S.viewWeek===S.week?"This week":"Past week")+'</small></div><button class="iconb" data-act="wk" data-d="-1" '+(i<=0?"disabled":"")+' aria-label="Later week">'+ic("open",18)+"</button></div>";
+}
+
+// ---------- consigner: home ----------
+function cHome(){
+  const ro=!!S.viewAs,items=mine(),wk=items.filter(i=>i.week_start===S.viewWeek),pays=myPayouts();
+  const s=weekSummary(wk,pays.filter(p=>p.week_start===S.viewWeek)),paidAll=round2(sum(pays,p=>p.amount)),draft=draftItems();
+  let h=weekBar()+'<section class="hero"><span class="lbl">Estimated buyout this week</span><span class="big num">'+money(s.est)+'</span><small>'+plural(s.n,"slab")+" submitted | final amounts are set at QC</small>"+
+    '<div class="hgrid"><div><span>Approved estimate</span><b class="num">'+money(s.approved)+"<em>"+s.approvedN+'</em></b></div><div><span>Locked for payout</span><b class="num">'+money(s.locked)+"<em>"+s.lockedN+'</em></b></div><div><span>Paid this week</span><b class="num">'+money(s.paid)+'</b></div><div><span>Paid to date</span><b class="num">'+money(paidAll)+"</b></div></div></section>";
+  if(!ro)h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>";
+  if(draft.length){
+    const tot=round2(sum(draft,i=>i.est_payout)),pend=draft.filter(i=>i.estimate_value==null).length;
+    h+='<div class="sech"><h3>Your claim</h3><span class="tiny">Not sent yet</span></div><div class="box"><div class="boxh"><h3 class="num">'+plural(draft.length,"slab")+" | "+money(tot)+'<span class="est">Estimate</span></h3>'+(pend?"<small>"+pend+" price"+(pend===1?"":"s")+" pending</small>":"")+"</div>"+draft.map(i=>slabRow(i,{rm:!ro})).join("")+
+      (ro?"":'<div class="actions"><button class="btn block" data-act="review-claim">'+ic("check",20)+"Review and submit</button></div>")+"</div>";
+  }
+  const recent=items.filter(i=>i.status!=="draft").slice(0,6);
+  h+='<div class="sech"><h3>Recent</h3>'+(recent.length?'<button class="lk" data-tab="items">See all</button>':"")+"</div>";
+  h+=recent.length?'<div class="list">'+recent.map(i=>slabRow(i)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(ro?"Nothing submitted yet.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
+  const act=S.rules.filter(r=>r.active&&r.kind==="slab");
+  h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+(+r.pay_pct)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
+  h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, lock the amount once we are paid for it, and pay you that locked amount.</p>';
+  return h;
+}
+function ruleBlurb(r){
+  const b=[];if(r.graders&&r.graders.length)b.push(r.graders.join(", ")+" only");
+  if(r.min_grade!=null)b.push((r.graders[0]||"PSA")+" "+(+r.min_grade)+" or higher");
+  if(r.languages&&r.languages.length)b.push(r.languages.join(" or "));
+  if(r.required_label)b.push(r.required_label);
+  Object.values(r.excluded_sets||{}).forEach(x=>b.push(x.replace(/ not accepted$/," excluded")));
+  if(r.max_value!=null)b.push("up to "+money(r.max_value,0));
+  if(r.payout_note)b.push(r.payout_note);
+  return b.join(" | ");
+}
+
+// ---------- consigner: my cards ----------
+const FILTERS=[["all","All",()=>true],["review","In review",i=>i.status==="submitted"],["approved","Approved",i=>i.status==="approved"||i.status==="received"],["qc","QC passed",i=>i.status==="qc_passed"],["locked","Locked",i=>i.status==="locked"],["paid","Paid",i=>i.status==="paid"],["closed","Not accepted",i=>i.status==="denied"||i.status==="qc_failed"]];
+function cItems(){
+  const all=mine().filter(i=>i.status!=="draft"),f=FILTERS.find(x=>x[0]===S.filter)||FILTERS[0],list=all.filter(f[2]);
+  let h='<div class="chips">'+FILTERS.map(x=>{const n=all.filter(x[2]).length;return'<button class="chip'+(S.filter===x[0]?" on":"")+'" data-act="filter" data-f="'+x[0]+'">'+x[1]+(n?"<i>"+n+"</i>":"")+"</button>"}).join("")+"</div>";
+  if(!list.length)return h+'<div class="empty"><b>Nothing here</b>'+(all.length?"No slabs with this status.":"Slabs you submit show up here.")+"</div>";
+  const weeks=[...new Set(list.map(i=>i.week_start))];
+  for(const w of weeks){const l=list.filter(i=>i.week_start===w);h+='<div class="sech"><h3>Week of '+esc(weekLabel(w))+'</h3><span class="tiny num">'+money(sum(l,i=>valOf(i).p))+"</span></div><div class=\"list\">"+l.map(i=>slabRow(i)).join("")+"</div>"}
+  return h;
+}
+
+// ---------- consigner: profile ----------
+function cProfile(){
+  const p=profOf(S.viewAs||S.me.id),ro=!!S.viewAs;
+  let h='<div class="sech" style="margin-top:8px"><h3>'+esc(p.display_name)+'</h3><span class="tiny">'+esc(p.email||"")+"</span></div>";
+  h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(ro?'<div class="kv"><span>Method</span><b>'+esc(payLabel(p))+"</b></div>":
+    '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
+  if(!ro){
+    h+='<div class="menu"><button class="mi" data-act="push">'+ic("bell")+'<span>Notifications</span><em id="pushst">Checking</em></button><button class="mi" data-act="export-mine">'+ic("download")+'<span>Export my claims (CSV)</span></button><button class="mi" data-act="change-pw">'+ic("lock")+'<span>Change password</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
+    if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)h+='<div class="box"><h3>Get notified on iPhone</h3><p class="hint">Tap Share, then Add to Home Screen, and open Consign from your Home Screen. iPhone needs iOS 16.4 or newer for notifications.</p></div>';
+  }else h+='<div class="menu"><button class="mi" data-act="export-mine">'+ic("download")+"<span>Export "+esc(p.display_name)+"'s claims (CSV)</span></button></div>";
+  setTimeout(()=>{const f=$("#payf");if(f){$("#pt",f).addEventListener("change",e=>{$("#ph",f).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
+    f.addEventListener("submit",async e=>{e.preventDefault();if(await api(sb.rpc("consign_save_profile",{p_type:f.type.value,p_handle:f.handle.value,p_phone:f.phone.value}))){toast("Payout method saved");await loadAll();render()}})}
+    pushLabel()},0);
+  return h;
+}
+
+// ---------- item sheet ----------
+function itemSheet(id){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const r=ruleOf(it.rule_id),cl=S.claims.find(c=>c.id===it.claim_id)||{},admin=S.admin&&!S.viewAs;
+  const step=(on,t,v,sub)=>'<li class="'+(on?"on":"")+'"><i></i><span><b>'+t+"</b><small>"+sub+'</small></span><span class="v num">'+v+"</span></li>";
+  const tl='<ul class="tl">'+
+    step(it.estimate_value!=null,"Estimate",it.estimate_value!=null?money(it.estimate_value):"Pending",esc(it.estimate_source||"Waiting on a price")+(it.estimate_at?" | "+when(it.estimate_at):""))+
+    step(it.qc_value!=null,"QC price",it.qc_value!=null?money(it.qc_value):"",it.qc_value!=null?esc(it.qc_source||"Repriced at QC")+" | "+when(it.qc_at):"Set when we check the slab")+
+    step(it.final_value!=null,"Locked buyout value",it.final_value!=null?money(it.final_value):"",it.final_value!=null?"Locked "+when(it.final_at):"Locked once we are paid for it")+"</ul>";
+  const v=valOf(it);
+  const el=sheet('<div class="slabcard"><div class="ph">'+(it.image_url?'<img src="'+esc(it.image_url)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(nameOf(it))+"</h2><p>"+esc(setLine(it))+"</p><p>"+esc((it.grader||"PSA")+" "+(it.grade_label||gradeOf(it))+" | cert "+(it.cert||""))+'</p><div class="pills" style="display:flex;gap:5px;margin-top:8px">'+statusPill(it,admin)+"</div></div></div>"+
+    (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"Failed QC | we're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
+    (admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Fails a rule</div><p>"+esc(it.ineligible)+"</p></div>":"")+
+    '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(v.src)+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
+    '<div class="sech"><h3>Price history</h3></div>'+tl+
+    '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
+    (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
+    (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
+    (admin?adminItemOps(it):"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  const tb=$("#trk",el);if(tb)tb.addEventListener("click",()=>{closeSheet(el);trackingSheet(cl)});
+  bindAdminOps(el,it);
+}
+function trackingSheet(cl){
+  const el=sheet('<h2>Tracking number</h2><p class="hint">Claim #'+esc(cl.seq)+'</p><input id="tn" value="'+esc(cl.tracking||"")+'" placeholder="Tracking number" autocomplete="off"><div class="actions"><button class="btn" id="ts">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#ts",el).addEventListener("click",async()=>{if(await api(sb.rpc("consign_set_tracking",{p_claim:cl.id,p_tracking:$("#tn",el).value}))){closeSheet(el);toast("Tracking saved");await loadAll();render()}});
+}
+
+// ---------- scanning ----------
+let scanState=null;
+async function openScanner(opt){
+  opt=opt||{};
+  if(!opt.onCert&&!S.rules.some(r=>r.active&&r.kind==="slab")){toast("We're not taking slabs right now");return}
+  const o=document.createElement("div");o.className="scan"+(opt.panel?" haspanel":"");
+  o.innerHTML='<video playsinline muted autoplay></video><div class="guide"><div class="sweep"></div></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm"></div>'+
+    (opt.panel?'<div class="bot pnl" id="scp"></div>':'<div class="bot"><button class="btn sec block" id="sct">'+ic("keyboard",20)+"Type the cert number</button></div>");
+  document.body.appendChild(o);document.body.classList.add("noscroll");
+  const st=scanState={o,stop:false,stream:null,worker:null,busy:false,last:"",lastAt:0};
+  const paintPanel=()=>{if(!opt.panel)return;$("#scp",o).innerHTML=opt.panel()+'<div class="pktype"><input id="pkc" inputmode="numeric" placeholder="Or type a cert" autocomplete="off"><button class="btn sm sec" id="pkgo">Check</button></div>';
+    $("#pkdone",o).addEventListener("click",()=>{stopScanner();opt.onDone&&opt.onDone()});
+    const go=()=>{const c=$("#pkc",o).value.replace(/\D/g,"");if(c.length>=6)handle(c)};$("#pkgo",o).addEventListener("click",go);$("#pkc",o).addEventListener("keydown",e=>{if(e.key==="Enter")go()})};
+  const flash=(ok,msg)=>{const m=$("#scm",o);m.textContent=msg;m.className="msg "+(ok?"good":"bad");clearTimeout(st.ft);st.ft=setTimeout(()=>{m.textContent="";m.className="msg"},2200)};
+  const handle=cert=>{const r=opt.onCert(cert);flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(r.ok?40:[60,60,60]);paintPanel()};
+  paintPanel();
+  $("#scx",o).addEventListener("click",()=>{stopScanner();if(opt.onDone)opt.onDone()});
+  const tb=$("#sct",o);if(tb)tb.addEventListener("click",()=>{stopScanner();typeCert()});
+  try{
+    st.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+  }catch(e){$("#scm",o).textContent="Camera is blocked. Allow camera access for this site, or type the cert number.";return}
+  if(st.stop){st.stream.getTracks().forEach(t=>t.stop());return}
+  const v=$("video",o);v.srcObject=st.stream;await v.play().catch(()=>{});
+  const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+  const hit=cert=>{if(st.stop)return;
+    if(opt.continuous){if(cert===st.last&&Date.now()-st.lastAt<2500)return;st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert);return}
+    $(".guide",o).classList.add("hit");if(navigator.vibrate)navigator.vibrate(40);setTimeout(()=>{stopScanner();lookupCert(cert)},220)};
+  let det=null;
+  try{st.worker=new Worker("../scan-worker.js");st.worker.onmessage=e=>{st.busy=false;const r=e.data&&e.data.r;if(r&&r.cert)hit(r.cert)};st.worker.onerror=()=>{st.worker=null}}catch(e){st.worker=null}
+  if(!st.worker&&"BarcodeDetector" in window){try{det=new BarcodeDetector({formats:["code_128","qr_code"]})}catch(e){}}
+  let id=0;
+  const tick=async()=>{
+    if(st.stop)return;
+    if(!st.busy&&v.videoWidth){
+      // read the middle band of the frame (where the guide box is)
+      const W=v.videoWidth,H=v.videoHeight,cw=Math.round(W*.86),ch=Math.round(H*.42),sx=Math.round((W-cw)/2),sy=Math.round((H-ch)/2),k=Math.min(1,1280/cw);
+      cv.width=Math.round(cw*k);cv.height=Math.round(ch*k);cx.drawImage(v,sx,sy,cw,ch,0,0,cv.width,cv.height);
+      if(st.worker){const img=cx.getImageData(0,0,cv.width,cv.height);st.busy=true;st.worker.postMessage({id:++id,w:img.width,h:img.height,buf:img.data.buffer,level:"fast"},[img.data.buffer])}
+      else if(det){st.busy=true;try{const r=await det.detect(cv);const t=r.map(x=>x.rawValue).map(certFrom).find(Boolean);if(t)hit(t)}catch(e){}st.busy=false}
+    }
+    setTimeout(tick,90);
+  };
+  tick();
+}
+const certFrom=t=>{const s=String(t||"").trim(),m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
+function stopScanner(){const st=scanState;if(!st)return;st.stop=true;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());if(st.worker)st.worker.terminate();st.o.remove();scanState=null;if(!$(".overlay"))document.body.classList.remove("noscroll")}
+function typeCert(){
+  const el=sheet('<h2>Add a slab</h2><p class="hint">Type the cert number from the label.</p><label>Grader</label><div class="seg" id="gr">'+["PSA","BGS","CGC","Other"].map((g,i)=>'<button type="button" data-v="'+g+'" class="'+(i?"":"on")+'">'+g+"</button>").join("")+'</div><label for="cn">Cert number</label><input id="cn" inputmode="numeric" autocomplete="off" placeholder="e.g. 81234567" maxlength="12"><div class="actions"><button class="btn" id="cgo">Check this slab</button><button class="btn sec" data-close>Cancel</button></div>');
+  let g="PSA";$$("#gr button",el).forEach(b=>b.addEventListener("click",()=>{g=b.dataset.v;$$("#gr button",el).forEach(x=>x.classList.toggle("on",x===b))}));
+  const go=()=>{const c=$("#cn",el).value.replace(/\D/g,"");if(g==="PSA"&&!/^\d{6,10}$/.test(c)){toast("Enter the 7-10 digit cert number");return}closeSheet(el);lookupCert(c,g)};
+  $("#cgo",el).addEventListener("click",go);$("#cn",el).addEventListener("keydown",e=>{if(e.key==="Enter")go()});setTimeout(()=>$("#cn",el).focus(),60);
+}
+// check a cert against our rules; the pricer computer reads PSA and Card Ladder for it in the background
+async function lookupCert(cert,grader){
+  grader=grader||"PSA";
+  const slabRules=S.rules.filter(r=>r.active&&r.kind==="slab");
+  const el=sheet('<div id="lk"><h2>Checking cert '+esc(cert||"")+'</h2><p class="hint"><span class="spin"></span> One moment</p></div>');
+  if(grader!=="PSA")return showVerdict(el,{cert,grader,rule:slabRules[0],res:{eligible:false,reason:"PSA only"}});
+  const pk=await sb.rpc("consign_peek",{p_cert:cert});
+  const k=(pk&&pk.data)||{};
+  if(k.notfound)return showVerdict(el,{cert,grader,res:{eligible:false,reason:"PSA has no slab with cert "+cert+". Check the number"}});
+  let rule=k.game?slabRules.find(x=>x.game===k.game):null;
+  if(k.known&&k.game&&!rule)return showVerdict(el,{cert,grader,res:{eligible:false,name:k.name,set:k.set,grade:k.grade,reason:k.game==="other"?"We only buy "+slabRules.map(x=>x.name.replace(/ slabs$/i,"")).join(" and ")+" slabs":"We're not buying these slabs right now"}});
+  if(!rule){
+    if(slabRules.length===1)rule=slabRules[0];
+    else rule=await new Promise(res=>{$("#lk",el).innerHTML='<h2>Cert '+esc(cert)+'</h2><p class="hint">What kind of slab is it?</p><div class="menu">'+slabRules.map(x=>'<button class="mi" data-r="'+x.id+'">'+ic("cards")+"<span>"+esc(x.name)+"</span></button>").join("")+"</div>";
+      $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>res(slabRules.find(x=>x.id===b.dataset.r))))});
+  }
+  const ev=await sb.rpc("consign_evaluate",{p_rule:rule.id,p_grader:grader,p_cert:cert});
+  if(ev.error){closeSheet(el);toast(errText(ev.error));return}
+  showVerdict(el,{cert,grader,rule,res:ev.data});
+}
+function showVerdict(el,x){
+  const res=x.res||{},rule=x.rule||{},name=res.name||("Cert "+x.cert),noPsa=(res.flags||[]).includes("psa_missing");
+  const sub=res.set||(x.info&&[x.info.Year,x.info.Brand].filter(Boolean).join(" "))||"";
+  const grade=res.grade!=null?String(+res.grade):"";
+  let v;
+  if(!res.eligible)v='<div class="verdict bad"><div class="vt">'+ic("x",18)+"Not eligible</div><p>"+esc(res.reason||"This slab doesn't fit what we buy")+"</p></div>";
+  else if(res.pending||noPsa)v='<div class="verdict wait"><div class="vt"><span class="spin"></span>'+(noPsa?"Checking PSA and Card Ladder":"Price pending")+"</div><p>"+(noPsa?"We're reading this slab's PSA page and Card Ladder value. ":"Card Ladder is checking this slab. ")+"This usually takes under a minute. You can add it now and the details and estimate fill in on their own.</p></div>";
+  else v='<div class="verdict ok"><div class="vt">'+ic("check",18)+"Eligible</div></div>";
+  const calc=res.eligible?'<div class="calc"><div><span>Market value<small>'+esc(res.source||"Waiting on Card Ladder")+'</small></span><b class="num">'+(res.value!=null?money(res.value):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(rule.name||"")+'</small></span><b class="num">'+(+res.pct||+rule.pay_pct||0)+'%</b></div><div class="tot"><span>Estimated buyout<span class="est">Estimate</span></span><b class="num">'+(res.payout!=null?money(res.payout):"Pending")+"</b></div></div>"+(rule.payout_note?'<p class="tiny" style="margin:8px 2px 0">'+esc(rule.payout_note)+". Final price is set at QC.</p>":'<p class="tiny" style="margin:8px 2px 0">Final price is set at QC.</p>'):"";
+  el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(x.photo||res.image?'<img src="'+esc(x.photo||res.image)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+
+
+    '<div class="actions">'+(res.eligible?'<button class="btn" id="vadd">'+ic("plus",20)+"Add to claim</button>":"")+'<button class="btn sec" id="vnext">'+ic("scan",20)+"Scan "+(res.eligible?"another":"a different slab")+"</button></div>";
+  el.parentNode.onclick=e=>{if(e.target===el.parentNode)closeSheet(el)};
+  $("#vnext",el).addEventListener("click",()=>{closeSheet(el);openScanner()});
+  const add=$("#vadd",el);
+  if(add)add.addEventListener("click",async()=>{add.disabled=true;
+    const r=await sb.rpc("consign_add",{p_rule:rule.id,p_grader:x.grader,p_cert:x.cert});
+    if(r.error){add.disabled=false;toast(errText(r.error));return}
+    await loadAll();const n=draftItems().length;
+    el.innerHTML='<div class="grab"></div><div class="verdict ok" style="margin-top:6px"><div class="vt">'+ic("check",18)+"Added to your claim</div><p>"+plural(n,"slab")+" in your claim | "+money(sum(draftItems(),i=>i.est_payout))+' estimated</p></div><div class="actions"><button class="btn" id="vn2">'+ic("scan",20)+'Scan the next slab</button><button class="btn sec" id="vrv">Review claim</button></div><button class="btn sec block" style="margin-top:8px" data-close>Done for now</button>';
+    $("#vn2",el).addEventListener("click",()=>{closeSheet(el);openScanner()});
+    $("#vrv",el).addEventListener("click",()=>{closeSheet(el);render();reviewClaim()});
+    el.querySelector("[data-close]").addEventListener("click",()=>{closeSheet(el);render()});
+  });
+  // keep asking for the price while the sheet is open
+  if(res.eligible&&(res.pending||noPsa)&&x.rule&&!x.polls){
+    let n=0;const poll=async()=>{if(!document.body.contains(el)||n++>30)return;const ev=await sb.rpc("consign_evaluate",{p_rule:x.rule.id,p_grader:x.grader,p_cert:x.cert});
+      const d=ev.data,done=d&&(!d.eligible||(!d.pending&&!(d.flags||[]).includes("psa_missing")));
+      if(d&&!$("#vn2",el)&&document.body.contains(el)&&(done||(d.name&&!res.name))){showVerdict(el,Object.assign({},x,{res:d,polls:!done}));if(done)return}setTimeout(poll,3000)};
+    setTimeout(poll,3000);
+  }
+}
+
+// ---------- claim review and submit ----------
+function reviewClaim(){
+  const d=draftItems();if(!d.length){toast("Your claim is empty");return}
+  const cl=S.claims.find(c=>c.id===d[0].claim_id),bad=d.filter(i=>i.ineligible),pend=d.filter(i=>i.estimate_value==null).length;
+  const notes=[...new Set(d.map(i=>ruleOf(i.rule_id).payout_note).filter(Boolean))];
+  const el=sheet('<h2>Review your claim</h2><p class="hint">'+plural(d.length,"slab")+(pend?" | "+pend+" price"+(pend===1?"":"s")+" still pending":"")+'</p><div class="box" style="margin-top:12px">'+d.map(i=>slabRow(i,{rm:true})).join("")+'</div><div class="calc"><div class="tot"><span>Estimated total<span class="est">Estimate</span></span><b class="num">'+money(sum(d,i=>i.est_payout))+"</b></div></div>"+
+    (bad.length?'<div class="verdict bad" style="margin-top:10px"><div class="vt">'+ic("alert",18)+"Remove "+plural(bad.length,"slab")+" first</div><p>"+bad.map(i=>esc(nameOf(i))+": "+esc(i.ineligible)).join("<br>")+"</p></div>":"")+
+    '<label>How will you get them to us?</label><div class="seg" id="dl"><button type="button" data-v="ship">Ship</button><button type="button" data-v="dropoff">Drop-off</button></div><div id="trkw" hidden><label for="trk">Tracking number</label><input id="trk" autocomplete="off" placeholder="Add it now or later"></div><label for="nt">Note (optional)</label><textarea id="nt" placeholder="Anything we should know"></textarea>'+
+    '<p class="tiny" style="margin:12px 2px 0">These are estimates. We reprice each slab at QC'+(notes.length?" | "+esc(notes.join(" | ")):"")+". We pay you after we're paid for your slabs.</p>"+
+    '<div class="actions"><button class="btn" id="sub" '+(bad.length?"disabled":"")+">"+ic("check",20)+'Submit claim</button><button class="btn sec" data-close>Keep adding</button></div>');
+  let dl="";$$("#dl button",el).forEach(b=>b.addEventListener("click",()=>{dl=b.dataset.v;$$("#dl button",el).forEach(x=>x.classList.toggle("on",x===b));$("#trkw",el).hidden=dl!=="ship"}));
+  $$("[data-act=rm-item]",el).forEach(b=>b.addEventListener("click",async e=>{e.stopPropagation();if(await api(sb.rpc("consign_remove",{p_item:b.dataset.id}))){await loadAll();closeSheet(el);render();if(draftItems().length)reviewClaim()}}));
+  $$("[data-item]",el).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return}));
+  $("#sub",el).addEventListener("click",async()=>{
+    if(!dl){toast("Pick Ship or Drop-off");return}
+    const b=$("#sub",el);b.disabled=true;
+    const r=await sb.rpc("consign_submit",{p_claim:cl.id,p_delivery:dl,p_tracking:$("#trk",el).value,p_note:$("#nt",el).value});
+    if(r.error){b.disabled=false;toast(errText(r.error));await loadAll();return}
+    closeSheet(el);await loadAll();S.tab="home";render();
+    const m=sheet('<div class="verdict ok" style="margin-top:6px"><div class="vt">'+ic("check",18)+"Claim submitted</div><p>We'll review it and you'll get a notification for each slab.</p></div>"+(dl==="ship"?'<p class="hint">Ship your slabs once they show as Approved.</p>':'<p class="hint">Bring your slabs once they show as Approved.</p>')+'<div class="actions"><button class="btn block" data-close>Done</button></div>');
+  });
+}
+
+// ---------- notifications ----------
+const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const vapidKey=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
+async function pushState(){if(!pushOk())return"no";if(Notification.permission==="denied")return"blocked";try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?"on":"off"}catch(e){return"off"}}
+async function pushLabel(){const e=$("#pushst");if(!e)return;const st=await pushState();e.textContent={on:"On",off:"Off",blocked:"Blocked in settings",no:/iphone|ipad/i.test(navigator.userAgent)?"Add to Home Screen first":"Not supported"}[st]}
+async function pushToggle(){
+  const st=await pushState();
+  if(st==="no"){toast(/iphone|ipad/i.test(navigator.userAgent)?"Add Consign to your Home Screen, open it from there, then turn this on":"This browser can't show notifications");return}
+  if(st==="blocked"){toast("Notifications are blocked. Allow them in your phone's settings for this app");return}
+  const r=await navigator.serviceWorker.ready;
+  if(st==="on"){const s=await r.pushManager.getSubscription();if(s){await sb.from("consign_push_subs").delete().eq("endpoint",s.endpoint);await s.unsubscribe()}toast("Notifications off");pushLabel();return}
+  if(await Notification.requestPermission()!=="granted"){toast("Notifications not allowed");pushLabel();return}
+  try{const s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKey(VAPID_PUBLIC)}),j=s.toJSON();
+    const x=await sb.from("consign_push_subs").upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:S.me.id});
+    if(x.error)throw x.error;toast("Notifications on")}catch(e){toast(errText(e))}
+  pushLabel();
+}
+async function pushRefresh(){try{if(!pushOk()||Notification.permission!=="granted")return;const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(!s)return;const j=s.toJSON();await sb.from("consign_push_subs").upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:S.me.id})}catch(e){}}
+
+// ---------- CSV ----------
+const csvCell=v=>{const s=v==null?"":String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function itemsCSV(items){
+  const H=["Claim #","Submitted","Week of","Consigner","Category","Status","Reason","Grader","Cert","Grade","Card","Set","Number","Language","Estimate","Estimate source","Estimate at","QC price","QC source","QC at","Locked value","Locked at","Pay %","Payout","Paid on","Paid by","Paid via","Delivery","Tracking"];
+  const rows=items.map(i=>{const c=S.claims.find(x=>x.id===i.claim_id)||{},p=S.payouts.find(x=>x.id===i.payout_id)||{},v=valOf(i);
+    return[c.seq,c.submitted_at?isoOf(new Date(c.submitted_at)):"",i.week_start,profOf(i.consigner_id).display_name,ruleOf(i.rule_id).name,ADMIN_STATUS[i.status],i.status_reason,i.grader,i.cert,i.grade,i.card_name,i.set_name,i.card_number,i.language,
+      i.estimate_value,i.estimate_source,i.estimate_at,i.qc_value,i.qc_source,i.qc_at,i.final_value,i.final_at,i.pay_pct,v.p,p.paid_date,p.paid_by,p.method,c.delivery,c.tracking]});
+  return[H,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
+}
+async function download(name,text){
+  const blob=new Blob(["﻿"+text],{type:"text/csv"});
+  try{const f=new File([blob],name,{type:"text/csv"});if(navigator.canShare&&navigator.canShare({files:[f]})&&/iphone|ipad|android/i.test(navigator.userAgent)){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+
+// what we made on a slab a repacker took: what they paid us minus what the consigner gets
+const saleOf=it=>S.admin&&!S.viewAs?S.sales.get(it.id):null;
+const profitOf=it=>{const x=saleOf(it);return x&&it.final_payout!=null?round2(+x.amount-+it.final_payout):null};
+const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+" paid "+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"};
+
+// ---------- admin: overview ----------
+const consigners=()=>S.profiles.filter(p=>p.role==="consigner");
+function aOverview(){
+  const wk=S.items.filter(i=>i.week_start===S.viewWeek),pays=S.payouts.filter(p=>p.week_start===S.viewWeek),s=weekSummary(wk,pays);
+  const pc=S.pricer&&S.pricer.last_seen&&Date.now()-new Date(S.pricer.last_seen)<120000;
+  let h=weekBar()+'<section class="hero"><span class="lbl">Consigner buyouts this week</span><span class="big num">'+money(s.est)+"</span><small>"+plural(s.n,"slab")+" from "+plural(new Set(wk.filter(i=>LIVE.includes(i.status)).map(i=>i.consigner_id)).size,"consigner")+'</small><div class="hgrid"><div><span>Approved estimate</span><b class="num">'+money(s.approved)+"<em>"+s.approvedN+'</em></b></div><div><span>Locked, not paid</span><b class="num">'+money(sum(wk.filter(i=>i.status==="locked"),i=>i.final_payout))+'</b></div><div><span>Paid this week</span><b class="num">'+money(s.paid)+'</b></div><div><span>Our profit (sold)</span><b class="num">'+money(sum(wk,i=>profitOf(i)))+'</b></div><div><span>Card Ladder computer</span><b>'+(pc?"Online":"Offline")+(S.preq&&S.preq.length?"<em>"+S.preq.length+" waiting</em>":"")+"</b></div></div></section>";
+  h+='<div class="sech"><h3>Consigners</h3><button class="lk" data-act="add-consigner">Add consigner</button></div>';
+  const cs=consigners();
+  if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>";
+  h+=cs.map(p=>{const l=wk.filter(i=>i.consigner_id===p.id&&i.status!=="draft"),cnt={};l.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
+    const tot=round2(sum(l.filter(i=>LIVE.includes(i.status)),i=>valOf(i).p)),paid=round2(sum(pays.filter(x=>x.consigner_id===p.id),x=>x.amount));
+    return'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+esc(p.display_name.slice(0,1).toUpperCase())+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc(payLabel(p))+'</small><span class="pills">'+Object.keys(ADMIN_STATUS).filter(k=>cnt[k]).map(k=>'<span class="pill '+(STATUS[k].t||"")+'">'+ADMIN_STATUS[k]+" "+cnt[k]+"</span>").join("")+(l.length?"":'<span class="pill">Nothing this week</span>')+'</span></span><span class="amt"><b class="num">'+money(tot)+"</b><small>paid "+money(paid)+"</small></span></button>"}).join("");
+  return h;
+}
+function consignerSheet(id){
+  const p=profOf(id),items=S.items.filter(i=>i.consigner_id===id&&i.status!=="draft"),pays=S.payouts.filter(x=>x.consigner_id===id);
+  const el=sheet('<h2>'+esc(p.display_name)+'</h2><p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Slabs submitted</span><b>"+items.length+"</b><span>Paid to date</span><b>"+money(sum(pays,x=>x.amount))+"</b><span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
+    '<div class="menu"><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button></div>"+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  $$("[data-k]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.k;
+    if(k==="view"){closeSheet(el);S.viewAs=id;S.tab="home";S.viewWeek=S.week;render();scrollTo(0,0)}
+    if(k==="edit"){closeSheet(el);editConsigner(p)}
+    if(k==="pw"){closeSheet(el);setPassword(p)}
+    if(k==="csv")download("consigner-"+p.display_name.replace(/[^\w]+/g,"-").toLowerCase()+"-"+todayISO()+".csv",itemsCSV(items));
+    if(k==="active"){b.disabled=true;const r=await sb.functions.invoke("consign-admin",{body:{action:"set_active",user_id:id,active:!p.active}});b.disabled=false;
+      if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}closeSheet(el);toast(p.active?"Login turned off":"Login turned on");await loadAll();render()}
+  }));
+}
+function consignerForm(p){
+  return'<label for="cf-n">Name</label><input id="cf-n" name="name" value="'+esc(p?p.display_name:"")+'" required autocomplete="off">'+(p?"":'<label for="cf-e">Email (their login)</label><input id="cf-e" name="email" type="email" required autocomplete="off"><label for="cf-p">Temporary password</label><input id="cf-p" name="pw" type="text" minlength="8" required autocomplete="off" value="'+esc(tempPw())+'"><p class="tiny">Send this to them. They can change it in Profile.</p>')+
+    '<label for="cf-t">Payout method</label><select id="cf-t" name="type"><option value="">Not set</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p&&p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="cf-h">Send to</label><input id="cf-h" name="handle" value="'+esc(p?p.payout_handle:"")+'" autocomplete="off"><label for="cf-ph">Phone</label><input id="cf-ph" name="phone" type="tel" value="'+esc(p?p.phone:"")+'" autocomplete="off">';
+}
+const tempPw=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";let s="";const r=crypto.getRandomValues(new Uint8Array(10));r.forEach(x=>s+=a[x%a.length]);return s.slice(0,5)+"-"+s.slice(5)};
+function addConsigner(){
+  const el=sheet('<h2>Add consigner</h2><p class="hint">Makes their login. They only ever see their own claims.</p><form id="acf">'+consignerForm(null)+'<div class="actions"><button class="btn" type="submit">'+ic("plus",20)+'Create login</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
+  const f=$("#acf",el);f.addEventListener("submit",async e=>{e.preventDefault();const b=f.querySelector("[type=submit]");b.disabled=true;
+    const r=await sb.functions.invoke("consign-admin",{body:{action:"create",email:f.email.value,password:f.pw.value,display_name:f.name.value,payout_type:f.type.value,payout_handle:f.handle.value,phone:f.phone.value}});
+    b.disabled=false;if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}
+    const login=f.email.value.trim().toLowerCase(),pw=f.pw.value,url=new URL("../partner/",location.href).href;closeSheet(el);await loadAll();render();
+    const m=sheet('<h2>Login ready</h2><p class="hint">Send '+esc(f.name.value)+' these details.</p><div class="kv"><span>Link</span><b>'+esc(url)+"</b><span>Email</span><b>"+esc(login)+"</b><span>Password</span><b>"+esc(pw)+'</b></div><div class="actions"><button class="btn" id="cpy">Copy message</button><button class="btn sec" data-close>Done</button></div>');
+    $("#cpy",m).addEventListener("click",async()=>{try{await navigator.clipboard.writeText("Your consigner login\n"+url+"\nEmail: "+login+"\nPassword: "+pw+"\nOpen the link on your phone, sign in, then Add to Home Screen.");toast("Copied")}catch(e){toast("Copy failed")}});
+  });
+}
+function editConsigner(p){
+  const el=sheet('<h2>Edit '+esc(p.display_name)+'</h2><form id="ecf">'+consignerForm(p)+'<div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
+  const f=$("#ecf",el);f.addEventListener("submit",async e=>{e.preventDefault();
+    if(await api(sb.from("profiles").update({display_name:f.name.value.trim(),payout_type:f.type.value||null,payout_handle:f.handle.value.trim(),phone:f.phone.value.trim()}).eq("id",p.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
+}
+function setPassword(p){
+  const el=sheet('<h2>New password for '+esc(p.display_name)+'</h2><input id="npw" type="text" value="'+esc(tempPw())+'" autocomplete="off"><p class="tiny">Send it to them. They can change it in Profile.</p><div class="actions"><button class="btn" id="spw">Set password</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#spw",el).addEventListener("click",async()=>{const r=await sb.functions.invoke("consign-admin",{body:{action:"set_password",user_id:p.id,password:$("#npw",el).value}});
+    if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}closeSheet(el);toast("Password set")});
+}
+
+// ---------- admin: review ----------
+const claimsWith=st=>{const by=new Map();S.items.filter(i=>st.includes(i.status)).forEach(i=>{if(!by.has(i.claim_id))by.set(i.claim_id,[]);by.get(i.claim_id).push(i)});
+  return[...by].map(([cid,items])=>({c:S.claims.find(x=>x.id===cid)||{},items:items.sort((a,b)=>a.seq-b.seq)})).sort((a,b)=>String(a.c.submitted_at).localeCompare(String(b.c.submitted_at)))};
+const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"",when(c.submitted_at),"week of "+weekLabel(c.week_start)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+"</div></div>"+(btn||"")+"</div>"};
+function flagsOf(it){const f=[];if(it.ineligible)f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");return f}
+function aRow(it,ops){
+  const v=valOf(it),f=flagsOf(it);
+  return'<div class="arow" data-item="'+it.id+'"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert,ruleOf(it.rule_id).name].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
+}
+function aReview(){
+  const q=claimsWith(["submitted"]);
+  if(!q.length)return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3></div><div class="empty"><b>All caught up</b>New claims show up here when consigners submit them.</div>';
+  return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3><span class="tiny">'+plural(sum(q,x=>x.items.length),"slab")+"</span></div>"+q.map(({c,items})=>{
+    const ok=items.filter(i=>!i.ineligible&&i.estimate_value!=null);
+    return'<section class="box queue">'+claimHead(c,items,ok.length?'<button class="btn sm" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===items.length?"all":ok.length)+"</button>":"")+items.map(i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">'+ic("x",16)+'Deny</button>'+(i.estimate_value==null?'<button class="btn sm sec" data-act="set-est" data-id="'+i.id+'">Set price</button>':"")+'<button class="btn sm" data-act="approve" data-id="'+i.id+'">'+ic("check",16)+"Approve</button>")).join("")+"</section>"}).join("");
+}
+function denySheet(ids){
+  const R=["Not a PSA slab","Below PSA 7","Over the value limit","Duplicate cert","Not a card we buy right now","Price too high to buy"];
+  const el=sheet('<h2>Deny '+(ids.length>1?plural(ids.length,"slab"):"this slab")+'</h2><p class="hint">The consigner sees this reason.</p><div class="chips" style="flex-wrap:wrap">'+R.map(r=>'<button class="chip" type="button" data-r="'+esc(r)+'">'+esc(r)+"</button>").join("")+'</div><label for="dr">Reason</label><input id="dr" autocomplete="off"><div class="actions"><button class="btn bad" id="dgo">Deny</button><button class="btn sec" data-close>Cancel</button></div>');
+  $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>{$("#dr",el).value=b.dataset.r}));
+  $("#dgo",el).addEventListener("click",async()=>{const r=$("#dr",el).value.trim();if(!r){toast("Add a reason");return}
+    for(const id of ids)if(!await api(sb.from("consign_items").update({status:"denied",status_reason:r}).eq("id",id)))return;
+    closeSheet(el);toast("Denied");await loadAll();render()});
+}
+function priceSheet(it,field){
+  const isQC=field==="qc_value",cur=isQC?(it.qc_value??it.qc_suggest??it.estimate_value):it.estimate_value;
+  const el=sheet('<h2>'+(isQC?"QC price":"Set the estimate")+'</h2><p class="hint">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert)+'</p>'+(it.cl_green!=null?'<div class="kv"><span>Card Ladder green</span><b>'+money(it.cl_green)+"</b><span>Last sales</span><b>"+esc((it.cl_sales||[]).slice(0,3).map(x=>money(x)).join(", ")||"None")+"</b>"+(it.qc_suggest!=null?"<span>By the category rule</span><b>"+money(it.qc_suggest)+"</b>":"")+"</div>":"")+
+    '<label for="pv">Market value</label><input id="pv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><label for="ps">Source</label><select id="ps">'+["Card Ladder","Collectr","TCGplayer","eBay sold","Manual"].map(s=>"<option>"+s+"</option>").join("")+'</select><p class="tiny" id="pp"></p><div class="actions"><button class="btn" id="pgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+  const upd=()=>{const v=+$("#pv",el).value;$("#pp",el).textContent=v>0?"Payout at "+(+it.pay_pct)+"%: "+money(v*it.pay_pct/100):""};$("#pv",el).addEventListener("input",upd);upd();
+  $("#pgo",el).addEventListener("click",async()=>{const v=round2($("#pv",el).value);if(!(v>0)){toast("Enter a value");return}
+    const patch=isQC?{qc_value:v,qc_source:$("#ps",el).value}:{estimate_value:v,estimate_source:$("#ps",el).value+" (set by "+S.me.name+")"};
+    if(await api(sb.from("consign_items").update(patch).eq("id",it.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
+}
+
+// ---------- admin: intake and QC ----------
+function aQC(){
+  const wait=claimsWith(["approved"]),qc=claimsWith(["received"]);
+  let h='<div class="cta" style="margin-top:8px"><button class="btn big" data-act="pickup" '+(wait.length?"":"disabled")+'>'+ic("scan",24)+'Scan a pickup</button><button class="btn big sec" data-act="import-repacker" aria-label="Import a repacker CSV">'+ic("download",24)+'</button></div><p class="tiny" style="margin:0 2px 6px">Scan every slab you pick up to check it against the certs the consigner submitted.</p>'+
+    '<div class="sech"><h3>Waiting to arrive</h3><span class="tiny">'+plural(sum(wait,x=>x.items.length),"slab")+"</span></div>";
+  h+=wait.length?wait.map(({c,items})=>'<section class="box queue">'+claimHead(c,items,'<button class="btn sm" data-act="receive-many" data-ids="'+items.map(i=>i.id).join(",")+'">All received</button>')+items.map(i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">Deny</button><button class="btn sm" data-act="receive" data-id="'+i.id+'">'+ic("box",16)+"Received</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>';
+  h+='<div class="sech"><h3>At QC</h3><span class="tiny">'+plural(sum(qc,x=>x.items.length),"slab")+"</span></div>";
+  h+=qc.length?qc.map(({c,items})=>'<section class="box queue">'+claimHead(c,items)+items.map(i=>aRow(i,'<button class="btn sm sec" data-act="cl-price" data-id="'+i.id+'">'+ic("ladder",16)+(S.preq&&S.preq.some(q=>q.item_id===i.id)?"Checking":"Card Ladder")+'</button><button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">'+(i.qc_value!=null?money(i.qc_value):"Set QC price")+'</button><button class="btn sm bad" data-act="qc-fail" data-id="'+i.id+'">Fail</button><button class="btn sm" data-act="qc-pass" data-id="'+i.id+'">'+ic("check",16)+"Pass</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing at QC</b>Mark slabs Received when they arrive.</div>';
+  return h;
+}
+
+// ---------- admin: payouts ----------
+function aPayouts(){
+  const passed=S.items.filter(i=>i.status==="qc_passed"),locked=S.items.filter(i=>i.status==="locked");
+  const by=(l)=>{const m=new Map();l.forEach(i=>{const k=i.consigner_id+"|"+i.week_start;if(!m.has(k))m.set(k,[]);m.get(k).push(i)});return[...m]};
+  const soldWk=S.items.filter(i=>i.week_start===S.viewWeek&&saleOf(i));
+  let h=weekBar()+'<section class="hero"><span class="lbl">Our profit on consigned slabs</span><span class="big num">'+money(sum(soldWk,profitOf))+'</span><small>'+plural(soldWk.length,"slab")+" sold to repackers | week of "+esc(weekLabel(S.viewWeek))+'</small><div class="hgrid"><div><span>Repackers paid us</span><b class="num">'+money(sum(soldWk,i=>saleOf(i).amount))+'</b></div><div><span>Owed to consigners</span><b class="num">'+money(sum(soldWk,i=>i.final_payout))+'</b></div></div></section>'+
+    '<button class="btn block" data-act="import-repacker">'+ic("download",20)+'Import LastPack or Triumph CSV</button><p class="tiny" style="margin:6px 2px 0">Slabs the repacker accepted get locked at their value. Consigners get their category % of it and a notification.</p>'+
+    '<div class="sech"><h3>QC passed | waiting for us to get paid</h3></div><p class="tiny" style="margin:-4px 2px 10px">Import the repacker CSV, or lock by hand once we are paid for a slab some other way.</p>';
+  h+=passed.length?by(passed).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">Week of '+esc(weekLabel(l[0].week_start))+" | "+money(sum(l,i=>i.qc_payout))+'</div></div><button class="btn sm" data-act="lock-many" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("lock",16)+"Lock all</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">Reprice</button><button class="btn sm" data-act="lock" data-id="'+i.id+'">'+ic("lock",16)+"We got paid | lock</button>")).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing waiting</b>Slabs that pass QC show up here.</div>';
+  h+='<div class="sech"><h3>Locked | ready to pay</h3></div>';
+  h+=locked.length?by(locked).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">'+esc(payLabel(p))+" | week of "+esc(weekLabel(l[0].week_start))+'</div></div><button class="btn sm" data-act="pay" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("money",16)+"Pay "+money(sum(l,i=>i.final_payout))+"</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="unlock" data-id="'+i.id+'">Unlock</button>')).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing to pay</b>Locked buyouts show up here.</div>';
+  const recent=S.payouts.slice(0,12);
+  if(recent.length)h+='<div class="sech"><h3>Recent payouts</h3></div><div class="box">'+recent.map(x=>'<div class="arow"><span class="grade" style="background:var(--acc)"><small>PAID</small><b style="font-size:15px">'+ic("check",18)+'</b></span><div><div class="nm">'+esc(profOf(x.consigner_id).display_name)+" | "+money(x.amount)+'</div><div class="st">'+esc([shortD(x.paid_date),"paid by "+x.paid_by,x.method,"week of "+weekLabel(x.week_start)].filter(Boolean).join(" | "))+'</div></div><button class="btn sm sec" data-act="unpay" data-id="'+x.id+'">Undo</button></div>').join("")+"</div>";
+  return h;
+}
+function paySheet(ids){
+  const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout));
+  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+plural(l.length,"slab")+" | week of "+esc(weekLabel(l[0].week_start))+'. Only mark this once the money is actually sent.</p><div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><input id="pm" value="'+esc(p.payout_type?(PAYTYPES.find(t=>t[0]===p.payout_type)||[,""])[1]:"")+'"></div></div><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn" id="pgo">'+ic("check",20)+'Mark paid</button><button class="btn sec" data-close>Cancel</button></div>');
+  let by="Ozone";$$("#pb button",el).forEach(b=>b.addEventListener("click",()=>{by=b.dataset.v;$$("#pb button",el).forEach(x=>x.classList.toggle("on",x===b))}));
+  $("#pgo",el).addEventListener("click",async()=>{const a=round2($("#pa",el).value);if(!(a>=0)||$("#pa",el).value===""){toast("Enter the amount sent");return}
+    if(await api(sb.rpc("consign_pay",{p_items:ids,p_amount:a,p_date:$("#pd",el).value,p_paid_by:by,p_method:$("#pm",el).value,p_note:$("#pn",el).value}))){closeSheet(el);toast("Payout recorded");await loadAll();render()}});
+}
+
+// ---------- admin: settings ----------
+function aSettings(){
+  const st=S.settings||{},DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  let h='<div class="sech" style="margin-top:8px"><h3>What we buy</h3><span class="tiny">Same rates for every consigner</span></div><div class="menu">'+S.rules.map(r=>'<button class="mi'+(r.active?"":" off")+'" data-act="rule" data-id="'+r.id+'"><span class="ruleh"><span class="rt"><b>'+esc(r.name)+'</b><em>'+esc(r.kind==="single"?"Off for now | slabs only":r.active?ruleBlurb(r):"Not accepting")+'</em></span><span class="pct num">'+(+r.pay_pct)+"%</span></span></button>").join("")+"</div>";
+  h+='<div class="sech"><h3>Consigner area</h3></div><div class="box"><form id="csf"><label for="rd">Week starts on</label><select id="rd" name="rd">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(+st.reset_day===i?" selected":"")+">"+d+"</option>").join("")+'</select><p class="tiny">Weeks are kept forever. Claims stay in the week they were submitted in.</p><div class="actions"><button class="btn sec block" type="submit">Save</button></div></form></div>';
+  h+='<div class="sech"><h3>Export</h3></div><div class="box"><div class="row2"><div><label for="xc">Consigner</label><select id="xc"><option value="">Everyone</option>'+consigners().map(p=>'<option value="'+p.id+'">'+esc(p.display_name)+"</option>").join("")+'</select></div><div><label for="xw">Week</label><select id="xw"><option value="">All weeks</option>'+[...new Set(S.items.map(i=>i.week_start).filter(Boolean))].sort().reverse().map(w=>'<option value="'+w+'">'+esc(weekLabel(w))+"</option>").join("")+'</select></div><div><label for="xr">Category</label><select id="xr"><option value="">All</option>'+S.rules.map(r=>'<option value="'+r.id+'">'+esc(r.name)+"</option>").join("")+'</select></div><div><label for="xs">Status</label><select id="xs"><option value="">All</option>'+Object.entries(ADMIN_STATUS).filter(([k])=>k!=="draft").map(([k,v])=>'<option value="'+k+'">'+v+"</option>").join("")+'</select></div></div><div class="actions"><button class="btn block" data-act="export-all">'+ic("download",20)+"Download CSV</button></div></div>";
+  h+='<div class="menu"><button class="mi" data-act="add-consigner">'+ic("plus")+'<span>Add consigner</span></button><button class="mi" data-act="push">'+ic("bell")+'<span>Notify me about new claims</span><em id="pushst">Checking</em></button><a class="mi" href="../index.html?ledger=1">'+ic("cards")+'<span>Repack Ledger</span></a><button class="mi" data-act="forget-area">'+ic("history")+'<span>Ask which area on open</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
+  setTimeout(()=>{const f=$("#csf");if(f)f.addEventListener("submit",async e=>{e.preventDefault();
+    if(await api(sb.from("consign_settings").update({reset_day:+f.rd.value,updated_by:S.me.name}).eq("id",1))){toast("Saved");await loadAll();render()}});pushLabel()},0);
+  return h;
+}
+function ruleSheet(r){
+  if(r.kind==="single"){toast("Singles are off for now. Consigners can only send slabs");return}
+  const n=(k,l,v,h)=>'<div><label for="r-'+k+'">'+l+'</label><input id="r-'+k+'" name="'+k+'" inputmode="decimal" value="'+(v==null?"":esc(v))+'" placeholder="'+(h||"")+'"></div>';
+  const el=sheet('<h2>'+esc(r.name)+'</h2><form id="rf"><label class="chk"><input type="checkbox" name="active"'+(r.active?" checked":"")+'>Accepting these</label><div class="row2">'+n("pay_pct","Pay %",+r.pay_pct)+n("min_grade","Lowest "+(r.graders[0]||"PSA")+" grade",r.min_grade)+n("min_value","Lowest value $",r.min_value,"No minimum")+n("max_value","Highest value $",r.max_value,"No limit")+
+    (r.price_source==="cl_tiered"?n("tier_threshold","Use last 3 sales from $",r.tier_threshold):"")+'</div>'+
+    '<label for="r-lang">Languages (comma separated, blank = any)</label><input id="r-lang" name="lang" value="'+esc((r.languages||[]).join(", "))+'">'+
+    '<label for="r-gr">Graders accepted</label><input id="r-gr" name="graders" value="'+esc((r.graders||[]).join(", "))+'">'+
+    '<label for="r-note">Note shown to consigners</label><input id="r-note" name="note" value="'+esc(r.payout_note||"")+'">'+
+    '<p class="tiny">Pricing: '+esc({cl_tiered:"Card Ladder green value under $"+(+r.tier_threshold||0)+", lowest of the last 3 Card Ladder sales at or above it",cl_green:"Card Ladder green value",tcg_market:"TCGplayer market",tcg_low:"TCGplayer lowest listing"}[r.price_source])+'. Changing the pay % applies to slabs added from now on.</p><div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
+  const f=$("#rf",el);f.addEventListener("submit",async e=>{e.preventDefault();const num=k=>f[k]&&f[k].value.trim()!==""?+f[k].value:null;const pct=num("pay_pct");
+    if(!(pct>0&&pct<=100)){toast("Pay % must be between 1 and 100");return}
+    const patch={active:f.active.checked,pay_pct:pct,min_grade:num("min_grade"),min_value:num("min_value"),max_value:num("max_value"),payout_note:f.note.value.trim(),
+      languages:f.lang.value.split(",").map(x=>x.trim()).filter(Boolean),graders:f.graders.value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),updated_by:S.me.name,updated_at:new Date().toISOString()};
+    if(f.tier_threshold)patch.tier_threshold=num("tier_threshold");
+    if(await api(sb.from("consign_rules").update(patch).eq("id",r.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
+}
+
+// ---------- admin item actions (in the item sheet) ----------
+function adminItemOps(it){
+  const b=[];
+  if(it.status==="submitted")b.push('<button class="btn bad" data-op="deny">Deny</button><button class="btn" data-op="approve">Approve</button>');
+  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Back to review</button><button class="btn" data-op="receive">Received</button>');
+  if(it.status==="denied")b.push('<button class="btn sec" data-op="back:submitted">Reopen</button>');
+  if(it.status==="received")b.push('<button class="btn sec" data-op="qc-price">QC price</button><button class="btn bad" data-op="qc-fail">Fail</button><button class="btn" data-op="qc-pass">Pass</button>');
+  if(it.status==="qc_passed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button><button class="btn" data-op="lock">We got paid | lock</button>');
+  if(it.status==="qc_failed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button>');
+  if(["submitted","approved"].includes(it.status))b.push('<button class="btn sec" data-op="set-est">Set estimate</button>');
+  return b.length?'<div class="sech"><h3>Admin</h3></div><div class="actions" style="margin-top:0">'+b.join("")+"</div>":"";
+}
+function bindAdminOps(el,it){
+  $$("[data-op]",el).forEach(b=>b.addEventListener("click",async()=>{const op=b.dataset.op;closeSheet(el);
+    if(op.startsWith("back:"))return setStatus([it.id],op.slice(5));
+    ({approve:()=>setStatus([it.id],"approved"),deny:()=>denySheet([it.id]),receive:()=>setStatus([it.id],"received"),"qc-price":()=>priceSheet(it,"qc_value"),
+      "qc-fail":()=>qcFail(it),"qc-pass":()=>qcPass(it),lock:()=>setStatus([it.id],"locked"),"set-est":()=>priceSheet(it,"estimate_value")})[op]()}));
+}
+async function setStatus(ids,status,extra){
+  let n=0;for(const id of ids){if(!await api(sb.from("consign_items").update(Object.assign({status},extra||{})).eq("id",id)))break;n++}
+  if(n)toast(plural(n,"slab")+" "+({approved:"approved",received:"marked received",locked:"locked",qc_passed:"passed QC",submitted:"back in review",received_back:"back at QC"}[status]||"updated"));
+  await loadAll();render();
+}
+function qcPass(it){if(it.qc_value==null){priceSheet(it,"qc_value");S.onClose=null;toast("Set the QC price first");return}setStatus([it.id],"qc_passed")}
+function qcFail(it){
+  const el=sheet('<h2>Fail QC</h2><p class="hint">'+esc(nameOf(it))+'. It gets returned to the consigner with no payout.</p><div class="chips" style="flex-wrap:wrap">'+["Slab damaged or cracked","Wrong card for the cert","Label tampered","Not as described"].map(r=>'<button class="chip" type="button" data-r="'+r+'">'+r+"</button>").join("")+'</div><label for="fr">Reason</label><input id="fr" autocomplete="off"><div class="actions"><button class="btn bad" id="fgo">Fail and return</button><button class="btn sec" data-close>Cancel</button></div>');
+  $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>{$("#fr",el).value=b.dataset.r}));
+  $("#fgo",el).addEventListener("click",async()=>{const r=$("#fr",el).value.trim();if(!r){toast("Add a reason");return}closeSheet(el);setStatus([it.id],"qc_failed",{status_reason:r})});
+}
+
+// ---------- admin: scan a pickup against what was submitted ----------
+function pickupStart(){
+  const wait=claimsWith(["approved"]),ppl=[...new Set(wait.map(x=>x.c.consigner_id))];
+  if(ppl.length===1)return pickupScan(ppl[0]);
+  const el=sheet('<h2>Whose pickup?</h2><p class="hint">Pick the consigner, then scan every slab they handed you.</p><div class="menu">'+ppl.map(id=>{const n=S.items.filter(i=>i.status==="approved"&&i.consigner_id===id).length;return'<button class="mi" data-p="'+id+'">'+ic("user")+"<span>"+esc(profOf(id).display_name)+"</span><em>"+plural(n,"slab")+"</em></button>"}).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Cancel</button></div>');
+  $$("[data-p]",el).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);pickupScan(b.dataset.p)}));
+}
+function pickupScan(cid){
+  const exp=S.items.filter(i=>i.status==="approved"&&i.consigner_id===cid),got=new Set(),extra=[];
+  const name=profOf(cid).display_name;
+  const panel=()=>'<div class="pk"><div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+esc(i.cert)+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button></div>';
+  openScanner({title:"Pickup from "+name,sub:"Scan each slab. Matches tick off below.",continuous:true,panel,
+    onCert:cert=>{
+      if(got.has(cert))return{ok:true,msg:"Already scanned"};
+      const it=exp.find(i=>i.cert===cert);
+      if(it){got.add(cert);return{ok:true,msg:nameOf(it)+" | matched"}}
+      if(extra.some(x=>x.cert===cert))return{ok:false,msg:"Not in this pickup"};
+      const other=S.items.find(i=>i.cert===cert&&!["denied","qc_failed","draft"].includes(i.status));
+      const why=other?(other.consigner_id!==cid?"Submitted by "+profOf(other.consigner_id).display_name:"Already "+ADMIN_STATUS[other.status].toLowerCase()):"Not submitted by "+name;
+      extra.push({cert,why});return{ok:false,msg:why}},
+    onDone:()=>pickupResult(cid,exp,got,extra)});
+}
+function pickupResult(cid,exp,got,extra){
+  const hit=exp.filter(i=>got.has(i.cert)),miss=exp.filter(i=>!got.has(i.cert));
+  const el=sheet('<h2>Pickup check</h2><p class="hint">'+esc(profOf(cid).display_name)+" | "+hit.length+" of "+exp.length+" approved slabs scanned</p>"+
+    (miss.length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+plural(miss.length,"slab")+" missing</div><p>"+miss.map(i=>esc(nameOf(i))+" | cert "+esc(i.cert)).join("<br>")+"</p></div>":'<div class="verdict ok"><div class="vt">'+ic("check",18)+"Every approved slab is here</div></div>")+
+    (extra.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+plural(extra.length,"slab")+" not expected</div><p>"+extra.map(x=>"Cert "+esc(x.cert)+" | "+esc(x.why)).join("<br>")+"</p></div>":"")+
+    '<div class="actions">'+(hit.length?'<button class="btn" id="pkok">'+ic("box",20)+"Mark "+plural(hit.length,"slab")+" received</button>":"")+'<button class="btn sec" id="pkmore">Keep scanning</button></div><button class="btn sec block" style="margin-top:8px" data-close>Close without saving</button>');
+  const ok=$("#pkok",el);if(ok)ok.addEventListener("click",()=>{closeSheet(el);setStatus(hit.map(i=>i.id),"received")});
+  $("#pkmore",el).addEventListener("click",()=>{closeSheet(el);pickupScan(cid)});
+}
+
+// ---------- admin: repacker CSV (what LastPack or Triumph accepted) ----------
+function parseCSV(t){const rows=[];let r=[],f="",q=false;t=String(t).replace(/^\ufeff/,"");
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=c}
+  if(f!==""||r.length){r.push(f);rows.push(r)}return rows.filter(r=>r.some(x=>String(x).trim()!==""))}
+const parseMoney=v=>{const n=parseFloat(String(v==null?"":v).replace(/[$,\s%]/g,""));return isFinite(n)?n:null};
+const normCert=v=>{const d=String(v||"").replace(/\D/g,"");return d.length>=6?d:""};
+function pickRepackerFile(){const i=document.createElement("input");i.type="file";i.accept=".csv,text/csv";i.onchange=async()=>{const f=i.files[0];if(f)importRepacker(await f.text(),f.name)};i.click()}
+// LastPack "my consignment claims": section, cert, value, status (only "received" = LastPack has it and pays for it)
+// Triumph: cert id / psa cert #, status or approved, market value, rate
+function readRepacker(text){
+  const rows=parseCSV(text);if(rows.length<2)return null;
+  const hi=rows.findIndex(r=>r.some(x=>/cert/i.test(x)));if(hi<0)return null;
+  const H=rows[hi].map(h=>String(h).trim().toLowerCase()),g=(r,i)=>i>=0&&i<r.length?String(r[i]).trim():"";
+  const ix=(...k)=>{let i=H.findIndex(h=>k.includes(h));if(i<0)i=H.findIndex(h=>k.some(x=>h.includes(x)));return i};
+  const lp=H.includes("section")&&H.includes("cert")&&(H.includes("value")||H.includes("claim_value"));
+  const out=[];
+  if(lp){const iC=H.indexOf("cert"),iV=H.indexOf("value")>=0?H.indexOf("value"):H.indexOf("claim_value"),iSt=H.indexOf("status"),iD=H.indexOf("submitted_at"),iN=H.indexOf("card");
+    rows.slice(hi+1).forEach(r=>{const cert=normCert(g(r,iC));if(!cert)return;const st=iSt>=0?g(r,iSt).toLowerCase():"received";const d=new Date(g(r,iD));
+      out.push({cert,value:parseMoney(g(r,iV)),ok:st==="received",why:st||"no status",date:isNaN(d)?todayISO():isoOf(d),name:g(r,iN)})});
+    return{repacker:"LastPack",rows:out,rate:null}}
+  const iC=ix("cert id","psa cert #","cert"),iS=ix("status"),iCS=H.indexOf("card status"),iA=H.indexOf("approved"),iM=ix("market value","value"),iR=ix("rate","consignor %"),iT=ix("card title","item description","description");
+  if(iC<0)return null;
+  let rate=null;
+  rows.slice(hi+1).forEach(r=>{const cert=normCert(g(r,iC));if(!cert)return;const st=(g(r,iS)+" "+g(r,iCS)).toLowerCase(),ap=g(r,iA).toLowerCase();
+    const ok=/accept|approv|sold|took|taken/.test(st)||ap==="yes"||(iS<0&&iCS<0&&iA<0);const rr=iR>=0?parseMoney(g(r,iR)):null;if(rr&&!rate)rate=rr;
+    out.push({cert,value:iM>=0?parseMoney(g(r,iM)):null,ok:ok&&!/reject|declin|denied|pend|review|waiting/.test(st),why:st.trim()||(ap?"approved: "+ap:"no status"),date:todayISO(),name:iT>=0?g(r,iT):"",rate:rr})});
+  return{repacker:"Triumph",rows:out,rate};
+}
+function importRepacker(text,fname){
+  const f=readRepacker(text);if(!f||!f.rows.length){toast("That file has no cert column. Use LastPack's consignment claims CSV or Triumph's export");return}
+  const key="consign-rate-"+f.repacker.toLowerCase();let rate=+localStorage.getItem(key)||f.rate||(f.repacker==="LastPack"?92:90);
+  const byCert=new Map(S.items.filter(i=>i.cert&&["approved","received","qc_passed","locked"].includes(i.status)).map(i=>[i.cert,i]));
+  const hits=[],skipped={notOurs:0,status:0,already:0,noValue:0};
+  f.rows.forEach(r=>{const it=byCert.get(r.cert);if(!it){if(S.items.some(i=>i.cert===r.cert&&saleOf(i)))skipped.already++;else skipped.notOurs++;return}
+    if(!r.ok){skipped.status++;return}if(saleOf(it)){skipped.already++;return}if(r.value==null){skipped.noValue++;return}hits.push({it,r})});
+  const el=sheet('<h2>'+esc(f.repacker)+' CSV</h2><p class="hint">'+esc(fname)+" | "+plural(f.rows.length,"row")+'</p><label for="rr">'+esc(f.repacker)+' pays us (% of their value)</label><input id="rr" inputmode="decimal" value="'+rate+'"><div id="rsum"></div>'+
+    '<p class="tiny">'+[skipped.notOurs?plural(skipped.notOurs,"cert")+" are not consigned slabs (left alone)":"",skipped.status?plural(skipped.status,"row")+" not accepted yet":"",skipped.already?plural(skipped.already,"slab")+" already recorded":"",skipped.noValue?plural(skipped.noValue,"row")+" with no value":""].filter(Boolean).join(" | ")+'</p><div class="actions"><button class="btn" id="rgo" '+(hits.length?"":"disabled")+'>'+ic("lock",20)+"Lock "+plural(hits.length,"slab")+'</button><button class="btn sec" data-close>Cancel</button></div>');
+  const paint=()=>{rate=+$("#rr",el).value||0;const us=sum(hits,h=>h.r.value*rate/100),them=sum(hits,h=>h.r.value*h.it.pay_pct/100);
+    $("#rsum",el).innerHTML=hits.length?'<div class="box" style="margin-top:12px">'+hits.map(({it,r})=>'<div class="arow"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(profOf(it.consigner_id).display_name)+" | cert "+esc(it.cert)+" | value "+money(r.value)+'</div></div><div class="amt"><b class="num">'+money(r.value*rate/100-r.value*it.pay_pct/100)+"</b><small>profit</small></div></div>").join("")+'</div><div class="calc"><div><span>'+esc(f.repacker)+' pays us</span><b class="num">'+money(us)+'</b></div><div><span>Consigners get</span><b class="num">'+money(them)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(us-them)+"</b></div></div>":'<div class="empty" style="margin-top:12px"><b>No consigned slabs to lock</b>Nothing in this file matches a consigned slab waiting on a sale.</div>'};
+  $("#rr",el).addEventListener("input",paint);paint();
+  $("#rgo",el).addEventListener("click",async()=>{if(!(rate>0&&rate<=100)){toast("Enter a % between 1 and 100");return}localStorage.setItem(key,rate);
+    const b=$("#rgo",el);b.disabled=true;b.innerHTML='<span class="spin"></span> Locking';let ok=0,fail=[];
+    for(const {it,r} of hits){const x=await sb.rpc("consign_record_sale",{p_item:it.id,p_repacker:f.repacker,p_value:r.value,p_pct:rate,p_date:r.date,p_file:fname});if(x.error)fail.push(errText(x.error));else ok++}
+    closeSheet(el);await loadAll();S.tab="payouts";render();toast(plural(ok,"slab")+" locked"+(fail.length?" | "+fail.length+" failed: "+fail[0]:"")+". Consigners were notified")});
+}
+
+// ---------- actions ----------
+const ACT={
+  pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),
+  scan:()=>openScanner(),"type-cert":()=>typeCert(),"review-claim":()=>reviewClaim(),
+  "rm-item":async d=>{if(await api(sb.rpc("consign_remove",{p_item:d.id}))){await loadAll();render()}},
+  filter:d=>{S.filter=d.f;render()},
+  wk:d=>{const weeks=[...new Set([S.week,...S.items.map(i=>i.week_start).filter(Boolean)])].sort().reverse(),i=weeks.indexOf(S.viewWeek)+(+d.d);if(weeks[i]){S.viewWeek=weeks[i];render()}},
+  "exit-view":()=>{S.viewAs=null;S.tab="overview";S.viewWeek=S.week;render()},
+  push:()=>pushToggle(),
+  "export-mine":()=>{const p=profOf(S.viewAs||S.me.id);download("consign-claims-"+p.display_name.replace(/[^\w]+/g,"-").toLowerCase()+"-"+todayISO()+".csv",itemsCSV(mine().filter(i=>i.status!=="draft")))},
+  "export-all":()=>{const c=$("#xc").value,w=$("#xw").value,r=$("#xr").value,s=$("#xs").value;
+    const l=S.items.filter(i=>i.status!=="draft"&&(!c||i.consigner_id===c)&&(!w||i.week_start===w)&&(!r||i.rule_id===r)&&(!s||i.status===s));
+    if(!l.length){toast("No claims match those filters");return}download("consign-claims-"+(w||"all-weeks")+"-"+todayISO()+".csv",itemsCSV(l))},
+  "change-pw":()=>{const el=sheet('<h2>Change password</h2><input id="p1" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)"><input id="p2" type="password" autocomplete="new-password" placeholder="Confirm" style="margin-top:8px"><div class="actions"><button class="btn" id="pgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+    $("#pgo",el).addEventListener("click",async()=>{const a=$("#p1",el).value;if(a.length<8){toast("Use 8 or more characters");return}if(a!==$("#p2",el).value){toast("Passwords don't match");return}
+      if(await api(sb.auth.updateUser({password:a}))){closeSheet(el);toast("Password changed")}})},
+  "sign-out":async()=>{try{await sb.auth.signOut()}catch(e){}S.me=null;sessionStorage.removeItem("repack-area");location.reload()},
+  "forget-area":()=>{localStorage.removeItem("repack-area-default");toast("You'll be asked which area to open next time")},
+  consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),
+  approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
+  "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
+  receive:d=>setStatus([d.id],"received"),"receive-many":d=>setStatus(d.ids.split(","),"received"),
+  "qc-price":d=>priceSheet(S.items.find(i=>i.id===d.id),"qc_value"),"qc-pass":d=>qcPass(S.items.find(i=>i.id===d.id)),"qc-fail":d=>qcFail(S.items.find(i=>i.id===d.id)),
+  "cl-price":async d=>{const it=S.items.find(i=>i.id===d.id);const r=await sb.from("consign_price_requests").insert({cert:it.cert,purpose:"qc",item_id:it.id});
+    if(r.error&&!/duplicate/i.test(r.error.message)){toast(errText(r.error));return}toast("Asked the Card Ladder computer. The price shows in QC price when it's back");await loadAll();render()},
+  lock:d=>setStatus([d.id],"locked"),"lock-many":d=>setStatus(d.ids.split(","),"locked"),unlock:d=>setStatus([d.id],"qc_passed"),
+  pay:d=>paySheet(d.ids.split(",")),
+  unpay:async d=>{const el=sheet('<h2>Undo this payout?</h2><p class="hint">The slabs go back to Locked | ready to pay. Use this only if the money was not actually sent.</p><div class="actions"><button class="btn bad" id="ugo">Undo payout</button><button class="btn sec" data-close>Keep it</button></div>');
+    $("#ugo",el).addEventListener("click",async()=>{if(await api(sb.rpc("consign_unpay",{p_payout:d.id}))){closeSheet(el);toast("Payout undone");await loadAll();render()}})},
+  rule:d=>ruleSheet(S.rules.find(r=>r.id===d.id))
+};
+
+// ---------- boot ----------
+async function boot(){
+  if(!CFG.supabaseUrl){$("#app").innerHTML='<div class="welcome"><h1>Not set up</h1><p class="hint">config.js is missing.</p></div>';return}
+  sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT"&&S.me){S.me=null;render()}});
+  let session=null;try{const r=await sb.auth.getSession();session=r.data&&r.data.session}catch(e){}
+  if(session)await enter(session);else renderLogin();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&S.loaded)softReload()});
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="refresh")softReload()});
+}
+boot();
+</script>
+</body>
+</html>
