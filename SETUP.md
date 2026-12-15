@@ -425,3 +425,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 105
 - Review claim: in Review, each claim has a Review claim button. Mark every slab Approve or Deny (each denied slab gets its own reason, with quick picks), see the approved total, and save the whole claim at once. Slabs that fail a rule start on Deny with the rule as the reason.
+
+## Version 106
+- Marking a slab received needs a scan: Scan to receive opens the camera and marks the slab received only when its cert matches (typing the cert is the fallback if the barcode won't read). Check claim does the same for a whole claim. Expected certs show only their last 3 digits until scanned.

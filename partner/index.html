@@ -872,7 +872,7 @@ function aQC(){
   const wait=claimsWith(["approved"]),qc=claimsWith(["received"]);
   let h='<div class="cta" style="margin-top:8px"><button class="btn big" data-act="pickup" '+(wait.length?"":"disabled")+'>'+ic("scan",24)+'Scan a pickup</button><button class="btn big sec" data-act="import-repacker" aria-label="Import a repacker CSV">'+ic("download",24)+'</button></div><p class="tiny" style="margin:0 2px 6px">Scan every slab you pick up to check it against the certs the consigner submitted.</p>'+
     '<div class="sech"><h3>Waiting to arrive</h3><span class="tiny">'+plural(sum(wait,x=>x.items.length),"slab")+"</span></div>";
-  h+=wait.length?wait.map(({c,items})=>'<section class="box queue">'+claimHead(c,items,'<span class="qbtns"><button class="btn sm sec" data-act="unapprove-many" data-ids="'+items.map(i=>i.id).join(",")+'">Undo approval</button><button class="btn sm" data-act="receive-many" data-ids="'+items.map(i=>i.id).join(",")+'">All received</button></span>')+items.map(i=>aRow(i,'<button class="btn sm sec" data-act="unapprove" data-id="'+i.id+'">Undo approval</button><button class="btn sm bad" data-act="deny" data-id="'+i.id+'">Deny</button><button class="btn sm" data-act="receive" data-id="'+i.id+'">'+ic("box",16)+"Received</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>';
+  h+=wait.length?wait.map(({c,items})=>'<section class="box queue">'+claimHead(c,items,'<span class="qbtns"><button class="btn sm sec" data-act="unapprove-many" data-ids="'+items.map(i=>i.id).join(",")+'">Undo approval</button><button class="btn sm" data-act="receive-many" data-ids="'+items.map(i=>i.id).join(",")+'">'+ic("scan",16)+'Check claim</button></span>')+items.map(i=>aRow(i,'<button class="btn sm sec" data-act="unapprove" data-id="'+i.id+'">Undo approval</button><button class="btn sm bad" data-act="deny" data-id="'+i.id+'">Deny</button><button class="btn sm" data-act="receive" data-id="'+i.id+'">'+ic("scan",16)+"Scan to receive</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>';
   h+='<div class="sech"><h3>At QC</h3><span class="tiny">'+plural(sum(qc,x=>x.items.length),"slab")+"</span></div>";
   h+=qc.length?qc.map(({c,items})=>'<section class="box queue">'+claimHead(c,items)+items.map(i=>aRow(i,'<button class="btn sm sec" data-act="unreceive" data-id="'+i.id+'">Not received</button><button class="btn sm sec" data-act="cl-price" data-id="'+i.id+'">'+ic("ladder",16)+(S.preq&&S.preq.some(q=>q.item_id===i.id)?"Checking":"Card Ladder")+'</button><button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">'+(i.qc_value!=null?money(i.qc_value):"Set QC price")+'</button><button class="btn sm bad" data-act="qc-fail" data-id="'+i.id+'">Fail</button><button class="btn sm" data-act="qc-pass" data-id="'+i.id+'">'+ic("check",16)+"Pass</button>")).join("")+"</section>").join(""):'<div class="empty"><b>Nothing at QC</b>Mark slabs Received when they arrive.</div>';
   return h;
@@ -933,7 +933,7 @@ function ruleSheet(r){
 function adminItemOps(it){
   const b=[];
   if(it.status==="submitted")b.push('<button class="btn bad" data-op="deny">Deny</button><button class="btn" data-op="approve">Approve</button>');
-  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Undo approval</button><button class="btn" data-op="receive">Received</button>');
+  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Undo approval</button><button class="btn" data-op="receive">Scan to receive</button>');
   if(it.status==="denied")b.push('<button class="btn sec" data-op="back:submitted">Reopen</button>');
   if(it.status==="received")b.push('<button class="btn sec" data-op="back:approved">Not received yet</button><button class="btn sec" data-op="qc-price">QC price</button><button class="btn bad" data-op="qc-fail">Fail</button><button class="btn" data-op="qc-pass">Pass</button>');
   if(it.status==="qc_passed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button><button class="btn" data-op="lock">We got paid | lock</button>');
@@ -944,7 +944,7 @@ function adminItemOps(it){
 function bindAdminOps(el,it){
   $$("[data-op]",el).forEach(b=>b.addEventListener("click",async()=>{const op=b.dataset.op;closeSheet(el);
     if(op.startsWith("back:"))return setStatus([it.id],op.slice(5));
-    ({approve:()=>setStatus([it.id],"approved"),deny:()=>denySheet([it.id]),receive:()=>setStatus([it.id],"received"),"qc-price":()=>priceSheet(it,"qc_value"),
+    ({approve:()=>setStatus([it.id],"approved"),deny:()=>denySheet([it.id]),receive:()=>pickupScan(it.consigner_id,[it.id]),"qc-price":()=>priceSheet(it,"qc_value"),
       "qc-fail":()=>qcFail(it),"qc-pass":()=>qcPass(it),lock:()=>setStatus([it.id],"locked"),"set-est":()=>priceSheet(it,"estimate_value")})[op]()}));
 }
 const BACK={approved:"submitted",denied:"submitted",received:"approved",qc_passed:"received",qc_failed:"received",locked:"qc_passed"};
@@ -974,29 +974,33 @@ function pickupStart(){
   const el=sheet('<h2>Whose pickup?</h2><p class="hint">Pick the consigner, then scan every slab they handed you.</p><div class="menu">'+ppl.map(id=>{const n=S.items.filter(i=>i.status==="approved"&&i.consigner_id===id).length;return'<button class="mi" data-p="'+id+'">'+ic("user")+"<span>"+esc(profOf(id).display_name)+"</span><em>"+plural(n,"slab")+"</em></button>"}).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Cancel</button></div>');
   $$("[data-p]",el).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);pickupScan(b.dataset.p)}));
 }
-function pickupScan(cid){
-  const exp=S.items.filter(i=>i.status==="approved"&&i.consigner_id===cid),got=new Set(),extra=[];
-  const name=profOf(cid).display_name;
-  const panel=()=>'<div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+esc(i.cert)+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button>';
-  openScanner({title:"Pickup from "+name,sub:"Scan each slab. Matches tick off below.",continuous:true,panel,
+// ids: only these slabs (one slab, or one claim); one slab is marked received as soon as its cert matches
+function pickupScan(cid,ids){
+  const exp=S.items.filter(i=>i.status==="approved"&&i.consigner_id===cid&&(!ids||ids.includes(i.id))),got=new Set(),extra=[];
+  const name=profOf(cid).display_name,single=!!ids&&exp.length===1;
+  const panel=()=>'<div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+(got.has(i.cert)?esc(i.cert):"cert ..."+esc(String(i.cert).slice(-3)))+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button>';
+  openScanner({title:single?"Check "+nameOf(exp[0]):"Pickup from "+name,sub:single?"Scan the slab to confirm its cert matches":"Scan each slab. Matches tick off below.",continuous:true,panel,
     onCert:cert=>{
       if(got.has(cert))return{ok:true,msg:"Already scanned"};
       const it=exp.find(i=>i.cert===cert);
-      if(it){got.add(cert);return{ok:true,msg:nameOf(it)+" | matched"}}
+      if(it){got.add(cert);
+        if(single){setTimeout(()=>{stopScanner();setStatus([it.id],"received")},500);return{ok:true,msg:"Cert matches | marked received"}}
+        return{ok:true,msg:nameOf(it)+" | matched"}}
+      if(single){if(!extra.some(x=>x.cert===cert))extra.push({cert,why:"Doesn't match this slab"});return{ok:false,msg:"Cert doesn't match "+nameOf(exp[0])}}
       if(extra.some(x=>x.cert===cert))return{ok:false,msg:"Not in this pickup"};
       const other=S.items.find(i=>i.cert===cert&&!["denied","qc_failed","draft","paid"].includes(i.status));
       const why=other?(other.consigner_id!==cid?"Submitted by "+profOf(other.consigner_id).display_name:"Already "+ADMIN_STATUS[other.status].toLowerCase()):"Not submitted by "+name;
       extra.push({cert,why});return{ok:false,msg:why}},
-    onDone:()=>pickupResult(cid,exp,got,extra)});
+    onDone:()=>{if(single&&got.size)return;pickupResult(cid,exp,got,extra,ids)}});
 }
-function pickupResult(cid,exp,got,extra){
+function pickupResult(cid,exp,got,extra,ids){
   const hit=exp.filter(i=>got.has(i.cert)),miss=exp.filter(i=>!got.has(i.cert));
   const el=sheet('<h2>Pickup check</h2><p class="hint">'+esc(profOf(cid).display_name)+" | "+hit.length+" of "+exp.length+" approved slabs scanned</p>"+
     (miss.length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+plural(miss.length,"slab")+" missing</div><p>"+miss.map(i=>esc(nameOf(i))+" | cert "+esc(i.cert)).join("<br>")+"</p></div>":'<div class="verdict ok"><div class="vt">'+ic("check",18)+"Every approved slab is here</div></div>")+
     (extra.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+plural(extra.length,"slab")+" not expected</div><p>"+extra.map(x=>"Cert "+esc(x.cert)+" | "+esc(x.why)).join("<br>")+"</p></div>":"")+
     '<div class="actions">'+(hit.length?'<button class="btn" id="pkok">'+ic("box",20)+"Mark "+plural(hit.length,"slab")+" received</button>":"")+'<button class="btn sec" id="pkmore">Keep scanning</button></div><button class="btn sec block" style="margin-top:8px" data-close>Close without saving</button>');
   const ok=$("#pkok",el);if(ok)ok.addEventListener("click",()=>{closeSheet(el);setStatus(hit.map(i=>i.id),"received")});
-  $("#pkmore",el).addEventListener("click",()=>{closeSheet(el);pickupScan(cid)});
+  $("#pkmore",el).addEventListener("click",()=>{closeSheet(el);pickupScan(cid,ids)});
 }
 
 // ---------- admin: repacker CSV (what LastPack or Triumph accepted) ----------
@@ -1069,7 +1073,8 @@ const ACT={
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
   unapprove:d=>setStatus([d.id],"submitted",null,true).then(()=>toast("Back in review")),
   "unapprove-many":d=>{const ids=d.ids.split(",");setStatus(ids,"submitted",null,true).then(()=>toast(plural(ids.length,"slab")+" back in review"))},
-  receive:d=>setStatus([d.id],"received"),"receive-many":d=>setStatus(d.ids.split(","),"received"),
+  receive:d=>{const it=S.items.find(i=>i.id===d.id);if(it)pickupScan(it.consigner_id,[it.id])},
+  "receive-many":d=>{const ids=d.ids.split(","),it=S.items.find(i=>i.id===ids[0]);if(it)pickupScan(it.consigner_id,ids)},
   "qc-price":d=>priceSheet(S.items.find(i=>i.id===d.id),"qc_value"),"qc-pass":d=>qcPass(S.items.find(i=>i.id===d.id)),"qc-fail":d=>qcFail(S.items.find(i=>i.id===d.id)),
   "cl-price":async d=>{const it=S.items.find(i=>i.id===d.id);const r=await sb.from("consign_price_requests").insert({cert:it.cert,purpose:"qc",item_id:it.id});
     if(r.error&&!/duplicate/i.test(r.error.message)){toast(errText(r.error));return}toast("Asked the Card Ladder computer. The price shows in QC price when it's back");await loadAll();render()},
