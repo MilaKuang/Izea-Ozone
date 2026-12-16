@@ -572,12 +572,12 @@ function cProfile(){
 
 // ---------- recent Card Ladder sales ----------
 const PLAT={EBAY:"eBay",GOLDIN:"Goldin",HERITAGE:"Heritage",PWCC:"PWCC",ALT:"Alt",FANATICS:"Fanatics",MYSLABS:"MySlabs"};
-function recentSales(list){
+function recentSales(list,green){
   const L=(Array.isArray(list)?list:[]).filter(x=>x&&x.price!=null).slice(0,5);
   if(!L.length)return "";
   const dt=d=>{const x=new Date(d+"T12:00:00");return isNaN(x)?esc(d||""):x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})};
   const pl=x=>{const k=String(x.platform||"").trim().toUpperCase();return PLAT[k]||String(x.platform||"").replace(/\b\w+/g,w=>w[0].toUpperCase()+w.slice(1).toLowerCase())};
-  return '<div class="sech"><h3>Last '+L.length+" sale"+(L.length>1?"s":"")+'</h3><span class="tiny">Card Ladder | same grade</span></div><div class="rsales">'+
+  return '<div class="sech"><h3>Last '+L.length+" sale"+(L.length>1?"s":"")+'</h3><span class="tiny">'+(green!=null&&green!==""?"CL green <b class=\"num\">"+money(+green)+"</b> | ":"Card Ladder | ")+'same grade</span></div><div class="rsales">'+
     L.map(x=>'<div class="rs"><div class="rsl"><b class="num">'+money(+x.price)+"</b><small>"+dt(x.date)+" | "+esc(pl(x))+(x.type?" | "+esc(x.type):"")+"</small>"+(x.title?'<small class="rst">'+esc(x.title)+"</small>":"")+"</div>"+
       (/^https:\/\//.test(x.url||"")?'<a class="btn sec sm" href="'+esc(x.url)+'" target="_blank" rel="noopener">View sale</a>':"")+"</div>").join("")+"</div>";
 }
@@ -596,7 +596,7 @@ function itemSheet(id){
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"Failed QC | we're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
     (admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Fails a rule</div><p>"+esc(it.ineligible)+"</p></div>":"")+
     '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(v.src)+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
-    '<div class="sech"><h3>Price history</h3></div>'+tl+recentSales(it.cl_recent)+
+    '<div class="sech"><h3>Price history</h3></div>'+tl+recentSales(it.cl_recent,it.cl_green)+
     '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
     (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+

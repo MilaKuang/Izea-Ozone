@@ -451,3 +451,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v113
 - Consigner portal Review: search (slab name, cert, consigner, claim #), filter by consigner and by Ready to approve | Needs a price | Fails a rule, and minimize each claim (or all) to a one-line summary. Minimized claims stay minimized on that phone.
+
+## v114
+- Consigner portal slab sheet: Card Ladder green value shown next to Last 5 sales.
