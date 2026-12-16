@@ -239,6 +239,10 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .qbtns{margin-left:auto;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}.qbtns .btn{margin-left:0}
 .arow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .arow:first-of-type{border-top:0}
+.athumb{position:relative;width:48px;height:68px;border-radius:8px;overflow:hidden;border:0;padding:0;background:var(--chip);display:block;cursor:zoom-in;flex:0 0 auto}
+.athumb .gtag{position:absolute;left:0;right:0;bottom:0;background:rgba(23,32,51,.86);color:#fff;font-size:10.5px;font-weight:800;text-align:center;padding:2px 0;letter-spacing:.01em}
+.athumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bigpic{display:flex;justify-content:center;gap:10px;margin:4px 0 8px}.bigpic img{min-width:0;max-width:100%;max-height:66vh;border-radius:12px;display:block;object-fit:contain;flex:1 1 0}
 .arow .nm{font-weight:700;font-size:14.5px;line-height:1.25}
 .arow .st{color:var(--mute);font-size:12.5px;margin-top:2px}
 .arow .flag{color:var(--neg);font-size:12.5px;font-weight:700;margin-top:3px}
@@ -808,9 +812,22 @@ const claimsWith=st=>{const by=new Map();S.items.filter(i=>st.includes(i.status)
   return[...by].map(([cid,items])=>({c:S.claims.find(x=>x.id===cid)||{},items:items.sort((a,b)=>a.seq-b.seq)})).sort((a,b)=>String(a.c.submitted_at).localeCompare(String(b.c.submitted_at)))};
 const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"",when(c.submitted_at),"week of "+weekLabel(c.week_start)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+"</div></div>"+(btn||"")+"</div>"};
 function flagsOf(it){const f=[];if(it.ineligible)f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");return f}
+// PSA photo (tap to see it big) with the grade beside it
+function slabPic(it){
+  const g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
+  if(!it.image_url)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
+  return'<button type="button" class="athumb" data-photo="'+esc(it.image_url)+'" aria-label="See the PSA photo"><img src="'+esc(it.image_url)+'" alt="" loading="lazy">'+g+"</button>";
+}
+function photoSheet(url,it){
+  const el=sheet('<div class="bigpic" id="bp"><img src="'+esc(url)+'" alt="Front"></div>'+(it?'<p class="hint" style="text-align:center">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert||"")+"</p>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  // admins can also see the back (PSA gives front and back)
+  if(S.admin&&it&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=(r.data&&r.data.images)||[];
+    if(im.length>1&&document.body.contains(el))$("#bp",el).innerHTML=im.slice().sort((a,b)=>Number(b.front)-Number(a.front)).map(x=>'<img src="'+esc(x.url)+'" alt="'+(x.front?"Front":"Back")+'">').join("")});
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(!b)return;e.stopPropagation();e.preventDefault();const row=b.closest("[data-item],[data-id]");const it=S.items.find(i=>i.image_url===b.dataset.photo);photoSheet(b.dataset.photo,it)},true);
 function aRow(it,ops){
   const v=valOf(it),f=flagsOf(it);
-  return'<div class="arow" data-item="'+it.id+'"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert,ruleOf(it.rule_id).name].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
+  return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert,ruleOf(it.rule_id).name].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
 }
 function aReview(){
   const q=claimsWith(["submitted"]);
@@ -828,7 +845,7 @@ function claimReview(cid){
   const el=sheet('<h2>Review claim #'+esc(c.seq)+'</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+plural(items.length,"slab")+'. Mark each one, then save. Slabs that fail a rule start on Deny.</p><div id="crl"></div><div class="calc" id="crt" style="margin-top:12px"></div><div class="actions"><button class="btn" id="crgo">'+ic("check",20)+'Save review</button><button class="btn sec" data-close>Cancel</button></div>');
   const paint=()=>{
     $("#crl",el).innerHTML=items.map(it=>{const p=pick.get(it.id),v=valOf(it),f=flagsOf(it);
-      return'<div class="crow"><div class="arow" style="border-top:0;padding-bottom:6px"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+'</b><small>'+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+'</small></div></div>'+
+      return'<div class="crow"><div class="arow" style="border-top:0;padding-bottom:6px">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+'</b><small>'+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+'</small></div></div>'+
         '<div class="seg crseg" data-id="'+it.id+'"><button type="button" data-v="approve" class="'+(p.d==="approve"?"on ok":"")+'">'+ic("check",16)+'Approve</button><button type="button" data-v="deny" class="'+(p.d==="deny"?"on bad":"")+'">'+ic("x",16)+"Deny</button></div>"+
         (p.d==="deny"?'<div class="crr"><input data-r="'+it.id+'" value="'+esc(p.r)+'" placeholder="Reason the consigner sees" autocomplete="off"><div class="chips" style="margin:6px 0 0">'+R.map(r=>'<button class="chip" type="button" data-q="'+it.id+'" data-t="'+esc(r)+'">'+esc(r)+"</button>").join("")+"</div></div>":"")+"</div>"}).join("");
     const ap=items.filter(i=>pick.get(i.id).d==="approve"),dn=items.length-ap.length;

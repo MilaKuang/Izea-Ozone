@@ -437,3 +437,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v109
 - Summary: "Market of what's left" under Total market, split into slabs and singles (unsold, not yet accepted by a repacker).
+
+## Version 110
+- Consigner portal (admin): Review, Intake & QC, Payouts and Review claim show each slab's PSA photo with its grade on it. Tap the photo to see it big (front and back).
