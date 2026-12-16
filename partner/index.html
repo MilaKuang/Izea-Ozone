@@ -240,9 +240,14 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .arow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .arow:first-of-type{border-top:0}
 .athumb{position:relative;width:48px;height:68px;border-radius:8px;overflow:hidden;border:0;padding:0;background:var(--chip);display:block;cursor:zoom-in;flex:0 0 auto}
+.athumb.big{width:100%;height:100%;border-radius:10px}
 .athumb .gtag{position:absolute;left:0;right:0;bottom:0;background:rgba(23,32,51,.86);color:#fff;font-size:10.5px;font-weight:800;text-align:center;padding:2px 0;letter-spacing:.01em}
 .athumb img{width:100%;height:100%;object-fit:cover;display:block}
-.bigpic{display:flex;justify-content:center;gap:10px;margin:4px 0 8px}.bigpic img{min-width:0;max-width:100%;max-height:66vh;border-radius:12px;display:block;object-fit:contain;flex:1 1 0}
+.bigpic{display:flex;gap:10px;margin:4px 0 8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.bigpic figure{margin:0;flex:0 0 min(78%,320px);scroll-snap-align:center;text-align:center}
+.bigpic figure:only-child{flex-basis:100%}
+.bigpic img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;display:block;background:var(--chip)}
+.bigpic figcaption{font-size:12.5px;color:var(--mute);margin-top:6px}
 .arow .nm{font-weight:700;font-size:14.5px;line-height:1.25}
 .arow .st{color:var(--mute);font-size:12.5px;margin-top:2px}
 .arow .flag{color:var(--neg);font-size:12.5px;font-weight:700;margin-top:3px}
@@ -370,7 +375,7 @@ const ADMIN_STATUS={draft:"Draft",submitted:"Submitted",approved:"Approved",deni
 const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
-const S={sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null};
+const S={purl:new Map(),sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null};
 
 // best number we have for an item, and what it is
 function valOf(it){
@@ -399,8 +404,16 @@ async function loadAll(){
   S.rules=r[0].data||[];S.claims=r[1].data||[];S.items=r[2].data||[];S.payouts=r[3].data||[];S.profiles=r[4].data||[];
   if(S.admin){S.settings=r[5].data;S.pricer=r[6].data;S.preq=r[7].data||[];S.sales=new Map((r[8].data||[]).map(x=>[x.item_id,x]))}
   if(!S.admin)S.me.profile=S.profiles.find(p=>p.id===S.me.id)||S.me.profile;
+  await signPhotos();
   S.loaded=true;
 }
+// scan photos live in private storage: get short-lived links for the ones on screen
+async function signPhotos(){
+  const need=[...new Set(S.items.map(i=>i.photo_path).filter(p=>p&&!(S.purl.get(p)&&S.purl.get(p).exp>Date.now()+60000)))];
+  for(let i=0;i<need.length;i+=100){try{const r=await sb.storage.from("consign-photos").createSignedUrls(need.slice(i,i+100),3600);
+    (r.data||[]).forEach(x=>{if(x.signedUrl)S.purl.set(x.path,{url:x.signedUrl,exp:Date.now()+3600000})})}catch(e){}}
+}
+const picOf=it=>(it.photo_path&&S.purl.get(it.photo_path)&&S.purl.get(it.photo_path).url)||it.image_url||"";
 let reloadT=0;
 function softReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{try{await loadAll();if(!$(".overlay")&&!$(".scan"))render();else S.dirty=true}catch(e){}},400)}
 function subscribe(){
@@ -463,7 +476,7 @@ const draftItems=()=>mine().filter(i=>i.status==="draft");
 const statusPill=(it,admin)=>{const s=STATUS[it.status]||{l:it.status,t:""};return'<span class="pill '+s.t+'">'+esc(admin?ADMIN_STATUS[it.status]:s.l)+"</span>"};
 function slabRow(it,opt){
   const v=valOf(it),g=gradeOf(it);
-  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(it.image_url?'<img src="'+esc(it.image_url)+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||("Cert "+it.cert))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+'</span></span>'+
+  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||("Cert "+it.cert))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+'</span></span>'+
     (g?'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(g)+"</b></span>":"")+
     '<span class="amt"><b>'+(v.p!=null?money(v.p):'<span class="tiny">Pending</span>')+"</b><small>"+esc(v.k==="Price pending"?"price pending":v.k.toLowerCase())+"</small></span>"+
     (opt&&opt.rm?'<span class="rm" data-act="rm-item" data-id="'+it.id+'" role="button" aria-label="Remove">'+ic("x",18)+"</span>":"")+"</button>";
@@ -549,7 +562,7 @@ function itemSheet(id){
     step(it.qc_value!=null,"QC price",it.qc_value!=null?money(it.qc_value):"",it.qc_value!=null?esc(it.qc_source||"Repriced at QC")+" | "+when(it.qc_at):"Set when we check the slab")+
     step(it.final_value!=null,"Locked buyout value",it.final_value!=null?money(it.final_value):"",it.final_value!=null?"Locked "+when(it.final_at):"Locked once we are paid for it")+"</ul>";
   const v=valOf(it);
-  const el=sheet('<div class="slabcard"><div class="ph">'+(it.image_url?'<img src="'+esc(it.image_url)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(nameOf(it))+"</h2><p>"+esc(setLine(it))+"</p><p>"+esc((it.grader||"PSA")+" "+(it.grade_label||gradeOf(it))+" | cert "+(it.cert||""))+'</p><div class="pills" style="display:flex;gap:5px;margin-top:8px">'+statusPill(it,admin)+"</div></div></div>"+
+  const el=sheet('<div class="slabcard"><div class="ph">'+(picOf(it)?'<button type="button" class="athumb big" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(picOf(it))+'" alt=""></button>':ic("cards",26))+'</div><div><h2>'+esc(nameOf(it))+"</h2><p>"+esc(setLine(it))+"</p><p>"+esc((it.grader||"PSA")+" "+(it.grade_label||gradeOf(it))+" | cert "+(it.cert||""))+'</p><div class="pills" style="display:flex;gap:5px;margin-top:8px">'+statusPill(it,admin)+"</div></div></div>"+
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"Failed QC | we're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
     (admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Fails a rule</div><p>"+esc(it.ineligible)+"</p></div>":"")+
     '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(v.src)+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
@@ -593,7 +606,8 @@ async function openScanner(opt){
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
   const hit=cert=>{if(st.stop)return;
     if(opt.continuous){if(cert===st.last&&Date.now()-st.lastAt<2500)return;st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert);return}
-    $(".guide",o).classList.add("hit");if(navigator.vibrate)navigator.vibrate(40);setTimeout(()=>{stopScanner();lookupCert(cert)},220)};
+    $(".guide",o).classList.add("hit");if(navigator.vibrate)navigator.vibrate(40);st.stop=true;
+    grabPhoto(v).then(photo=>{st.stop=false;stopScanner();lookupCert(cert,"PSA",photo)})};
   let det=null;
   try{st.worker=new Worker("../scan-worker.js");st.worker.onmessage=e=>{st.busy=false;const r=e.data&&e.data.r;if(r&&r.cert)hit(r.cert)};st.worker.onerror=()=>{st.worker=null}}catch(e){st.worker=null}
   if(!st.worker&&"BarcodeDetector" in window){try{det=new BarcodeDetector({formats:["code_128","qr_code"]})}catch(e){}}
@@ -631,6 +645,18 @@ function setupZoom(st,box){
   box.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-z]");if(b){try{localStorage.setItem(key,b.dataset.z)}catch(x){}apply(+b.dataset.z);return}
     const t=e.target.closest("[data-torch]");if(t){torch=!torch;tr.applyConstraints({advanced:[{torch}]}).catch(()=>{});t.classList.toggle("on",torch)}});
 }
+// a photo of the whole camera view (longest side 1600 px), the same way the ledger keeps a photo from the scan
+function grabPhoto(v){return new Promise(res=>{try{
+  const W=v.videoWidth,H=v.videoHeight;if(!W||!H)return res(null);const k=Math.min(1,1600/Math.max(W,H)),c=document.createElement("canvas");
+  c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);c.toBlob(b=>res(b),"image/jpeg",.82)}catch(e){res(null)}})}
+// a photo picked from the camera roll or taken with the phone's camera (for typed certs), shrunk the same way
+function shrinkPhoto(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b),"image/jpeg",.82)};im.onerror=()=>res(null);im.src=u})}
+async function savePhoto(itemId,blob){
+  if(!blob)return false;const path=S.me.id+"/"+itemId+"-"+Date.now()+".jpg";
+  try{const up=await sb.storage.from("consign-photos").upload(path,blob,{contentType:"image/jpeg"});if(up.error)throw up.error;
+    const r=await sb.rpc("consign_set_photo",{p_item:itemId,p_path:path});if(r.error)throw r.error;return true}catch(e){toast("The photo didn't save: "+errText(e));return false}
+}
 const certFrom=t=>{const s=String(t||"").trim(),m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
 function stopScanner(){const st=scanState;if(!st)return;st.stop=true;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());if(st.worker)st.worker.terminate();st.o.remove();scanState=null;if(!$(".overlay"))document.body.classList.remove("noscroll")}
 function typeCert(){
@@ -640,16 +666,16 @@ function typeCert(){
   $("#cgo",el).addEventListener("click",go);$("#cn",el).addEventListener("keydown",e=>{if(e.key==="Enter")go()});setTimeout(()=>$("#cn",el).focus(),60);
 }
 // check a cert against our rules; the pricer computer reads PSA and Card Ladder for it in the background
-async function lookupCert(cert,grader){
+async function lookupCert(cert,grader,photo){
   grader=grader||"PSA";
   const slabRules=S.rules.filter(r=>r.active&&r.kind==="slab");
   const el=sheet('<div id="lk"><h2>Checking cert '+esc(cert||"")+'</h2><p class="hint"><span class="spin"></span> One moment</p></div>');
-  if(grader!=="PSA")return showVerdict(el,{cert,grader,rule:slabRules[0],res:{eligible:false,reason:"PSA only"}});
+  if(grader!=="PSA")return showVerdict(el,{cert,grader,photo,rule:slabRules[0],res:{eligible:false,reason:"PSA only"}});
   const pk=await sb.rpc("consign_peek",{p_cert:cert});
   const k=(pk&&pk.data)||{};
-  if(k.notfound)return showVerdict(el,{cert,grader,res:{eligible:false,reason:"PSA has no slab with cert "+cert+". Check the number"}});
+  if(k.notfound)return showVerdict(el,{cert,grader,photo,res:{eligible:false,reason:"PSA has no slab with cert "+cert+". Check the number"}});
   let rule=k.game?slabRules.find(x=>x.game===k.game):null;
-  if(k.known&&k.game&&!rule)return showVerdict(el,{cert,grader,res:{eligible:false,name:k.name,set:k.set,grade:k.grade,reason:k.game==="other"?"We only buy "+slabRules.map(x=>x.name.replace(/ slabs$/i,"")).join(" and ")+" slabs":"We're not buying these slabs right now"}});
+  if(k.known&&k.game&&!rule)return showVerdict(el,{cert,grader,photo,res:{eligible:false,name:k.name,set:k.set,grade:k.grade,reason:k.game==="other"?"We only buy "+slabRules.map(x=>x.name.replace(/ slabs$/i,"")).join(" and ")+" slabs":"We're not buying these slabs right now"}});
   if(!rule){
     if(slabRules.length===1)rule=slabRules[0];
     else rule=await new Promise(res=>{$("#lk",el).innerHTML='<h2>Cert '+esc(cert)+'</h2><p class="hint">What kind of slab is it?</p><div class="menu">'+slabRules.map(x=>'<button class="mi" data-r="'+x.id+'">'+ic("cards")+"<span>"+esc(x.name)+"</span></button>").join("")+"</div>";
@@ -657,7 +683,7 @@ async function lookupCert(cert,grader){
   }
   const ev=await sb.rpc("consign_evaluate",{p_rule:rule.id,p_grader:grader,p_cert:cert});
   if(ev.error){closeSheet(el);toast(errText(ev.error));return}
-  showVerdict(el,{cert,grader,rule,res:ev.data});
+  showVerdict(el,{cert,grader,rule,photo,res:ev.data});
 }
 function showVerdict(el,x){
   const res=x.res||{},rule=x.rule||{},name=res.name||("Cert "+x.cert),noPsa=(res.flags||[]).includes("psa_missing");
@@ -668,15 +694,21 @@ function showVerdict(el,x){
   else if(res.pending||noPsa)v='<div class="verdict wait"><div class="vt"><span class="spin"></span>'+(noPsa?"Checking PSA and Card Ladder":"Price pending")+"</div><p>"+(noPsa?"We're reading this slab's PSA page and Card Ladder value. ":"Card Ladder is checking this slab. ")+"This usually takes under a minute. You can add it now and the details and estimate fill in on their own.</p></div>";
   else v='<div class="verdict ok"><div class="vt">'+ic("check",18)+"Eligible</div></div>";
   const calc=res.eligible?'<div class="calc"><div><span>Market value<small>'+esc(res.source||"Waiting on Card Ladder")+'</small></span><b class="num">'+(res.value!=null?money(res.value):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(rule.name||"")+'</small></span><b class="num">'+(+res.pct||+rule.pay_pct||0)+'%</b></div><div class="tot"><span>Estimated buyout<span class="est">Estimate</span></span><b class="num">'+(res.payout!=null?money(res.payout):"Pending")+"</b></div></div>"+(rule.payout_note?'<p class="tiny" style="margin:8px 2px 0">'+esc(rule.payout_note)+". Final price is set at QC.</p>":'<p class="tiny" style="margin:8px 2px 0">Final price is set at QC.</p>'):"";
-  el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(x.photo||res.image?'<img src="'+esc(x.photo||res.image)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+
+  if(x.photo&&!x.photoUrl)x.photoUrl=URL.createObjectURL(x.photo);
+  const shown=x.photoUrl||res.image;
+  el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(shown?'<img src="'+esc(shown)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+
 
+    (res.eligible&&!x.photo?'<button class="btn sec block" id="vpic" style="margin-top:10px">'+ic("scan",20)+'Add a photo of the slab</button><input type="file" id="vfile" accept="image/*" capture="environment" hidden>':"")+
+    (res.eligible&&x.photo?'<p class="tiny" style="margin:8px 2px 0">The photo from your scan is saved with this slab.</p>':"")+
     '<div class="actions">'+(res.eligible?'<button class="btn" id="vadd">'+ic("plus",20)+"Add to claim</button>":"")+'<button class="btn sec" id="vnext">'+ic("scan",20)+"Scan "+(res.eligible?"another":"a different slab")+"</button></div>";
   el.parentNode.onclick=e=>{if(e.target===el.parentNode)closeSheet(el)};
   $("#vnext",el).addEventListener("click",()=>{closeSheet(el);openScanner()});
+  const vp=$("#vpic",el);if(vp){const f=$("#vfile",el);vp.addEventListener("click",()=>f.click());f.addEventListener("change",async()=>{if(!f.files[0])return;const b=await shrinkPhoto(f.files[0]);if(b){x.photo=b;x.photoUrl=null;showVerdict(el,x)}})}
   const add=$("#vadd",el);
   if(add)add.addEventListener("click",async()=>{add.disabled=true;
     const r=await sb.rpc("consign_add",{p_rule:rule.id,p_grader:x.grader,p_cert:x.cert});
     if(r.error){add.disabled=false;toast(errText(r.error));return}
+    if(x.photo)await savePhoto(r.data,x.photo);
     await loadAll();const n=draftItems().length;
     el.innerHTML='<div class="grab"></div><div class="verdict ok" style="margin-top:6px"><div class="vt">'+ic("check",18)+"Added to your claim</div><p>"+plural(n,"slab")+" in your claim | "+money(sum(draftItems(),i=>i.est_payout))+' estimated</p></div><div class="actions"><button class="btn" id="vn2">'+ic("scan",20)+'Scan the next slab</button><button class="btn sec" id="vrv">Review claim</button></div><button class="btn sec block" style="margin-top:8px" data-close>Done for now</button>';
     $("#vn2",el).addEventListener("click",()=>{closeSheet(el);openScanner()});
@@ -812,19 +844,23 @@ const claimsWith=st=>{const by=new Map();S.items.filter(i=>st.includes(i.status)
   return[...by].map(([cid,items])=>({c:S.claims.find(x=>x.id===cid)||{},items:items.sort((a,b)=>a.seq-b.seq)})).sort((a,b)=>String(a.c.submitted_at).localeCompare(String(b.c.submitted_at)))};
 const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"",when(c.submitted_at),"week of "+weekLabel(c.week_start)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+"</div></div>"+(btn||"")+"</div>"};
 function flagsOf(it){const f=[];if(it.ineligible)f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");return f}
-// PSA photo (tap to see it big) with the grade beside it
+// the slab's photo with its grade on it (tap to see it big): the photo taken while scanning first, PSA's photo second
 function slabPic(it){
-  const g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
-  if(!it.image_url)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
-  return'<button type="button" class="athumb" data-photo="'+esc(it.image_url)+'" aria-label="See the PSA photo"><img src="'+esc(it.image_url)+'" alt="" loading="lazy">'+g+"</button>";
+  const u=picOf(it),g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
+  if(!u)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
+  return'<button type="button" class="athumb" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(u)+'" alt="" loading="lazy">'+g+"</button>";
 }
-function photoSheet(url,it){
-  const el=sheet('<div class="bigpic" id="bp"><img src="'+esc(url)+'" alt="Front"></div>'+(it?'<p class="hint" style="text-align:center">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert||"")+"</p>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
-  // admins can also see the back (PSA gives front and back)
-  if(S.admin&&it&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=(r.data&&r.data.images)||[];
-    if(im.length>1&&document.body.contains(el))$("#bp",el).innerHTML=im.slice().sort((a,b)=>Number(b.front)-Number(a.front)).map(x=>'<img src="'+esc(x.url)+'" alt="'+(x.front?"Front":"Back")+'">').join("")});
+function photoSheet(it){
+  const scan=it.photo_path&&S.purl.get(it.photo_path),pics=[];
+  if(scan)pics.push([scan.url,"Photo from the scan"]);
+  if(it.image_url)pics.push([it.image_url,"PSA front"]);
+  const strip=l=>l.map(x=>'<figure><img src="'+esc(x[0])+'" alt=""><figcaption>'+esc(x[1])+"</figcaption></figure>").join("");
+  const el=sheet('<div class="bigpic" id="bp">'+strip(pics)+'</div><p class="hint" style="text-align:center">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert||"")+'</p><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  // admins also get PSA's back photo
+  if(S.admin&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
+    if(im.length&&document.body.contains(el))$("#bp",el).innerHTML=strip((scan?[[scan.url,"Photo from the scan"]]:[]).concat(im.map(x=>[x.url,x.front?"PSA front":"PSA back"])))});
 }
-document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(!b)return;e.stopPropagation();e.preventDefault();const row=b.closest("[data-item],[data-id]");const it=S.items.find(i=>i.image_url===b.dataset.photo);photoSheet(b.dataset.photo,it)},true);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(!b)return;e.stopPropagation();e.preventDefault();const it=S.items.find(i=>i.id===b.dataset.photo);if(it)photoSheet(it)},true);
 function aRow(it,ops){
   const v=valOf(it),f=flagsOf(it);
   return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert,ruleOf(it.rule_id).name].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";

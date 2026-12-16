@@ -440,3 +440,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 110
 - Consigner portal (admin): Review, Intake & QC, Payouts and Review claim show each slab's PSA photo with its grade on it. Tap the photo to see it big (front and back).
+
+## Version 111
+- Consigner portal keeps a photo from the scan, like the ledger: when a cert reads, the app saves a photo of the slab with it (private storage, each consigner only sees their own). It's the slab's main photo for consigners and admins; PSA's front and back show next to it when PSA has them. Typed certs get an "Add a photo of the slab" button. Run consign-4.sql (already done in Supabase).
