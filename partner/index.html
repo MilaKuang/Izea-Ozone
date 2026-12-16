@@ -230,6 +230,9 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 /* admin */
 .queue{margin-bottom:14px}
 .qhead{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
+.rvtools{display:flex;gap:8px;margin:2px 0 0}.rvtools input{flex:1;min-width:0;margin:0}.rvtools select{width:auto;max-width:42%;margin:0}
+.rvh{display:flex;align-items:flex-start;gap:6px}.rvhb{flex:1;min-width:0}.rvmin{flex:none;width:34px;height:34px;margin-top:2px;border:0;border-radius:10px;background:transparent;color:var(--ink2);display:grid;place-items:center;cursor:pointer}.rvmin:active{background:var(--line)}
+.rvsum{font-size:13px;color:var(--ink2);padding:0 2px 8px}.queue.min{padding-bottom:6px}.queue.min .rvsum{padding-bottom:2px}
 .qhead .who{font-weight:800;font-size:16px}
 .qhead .meta{color:var(--mute);font-size:13px}
 .qhead .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
@@ -892,13 +895,51 @@ function aRow(it,ops){
   const v=valOf(it),f=flagsOf(it);
   return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert,ruleOf(it.rule_id).name].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
 }
+// review queue: search, filter and fold each claim
+const RV=()=>S.rv||(S.rv={q:"",who:"",show:"",min:new Set((()=>{try{return JSON.parse(localStorage.getItem("cp-rv-min")||"[]")}catch(e){return[]}})())});
+const rvSave=()=>{try{localStorage.setItem("cp-rv-min",JSON.stringify([...RV().min]))}catch(e){}};
+const RVSHOW=[["","All"],["ready","Ready to approve"],["price","Needs a price"],["fails","Fails a rule"]];
+const rvKind=i=>i.ineligible?"fails":i.estimate_value==null?"price":"ready";
 function aReview(){
   const q=claimsWith(["submitted"]);
   if(!q.length)return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3></div><div class="empty"><b>All caught up</b>New claims show up here when consigners submit them.</div>';
-  return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3><span class="tiny">'+plural(sum(q,x=>x.items.length),"slab")+"</span></div>"+q.map(({c,items})=>{
-    const ok=items.filter(i=>!i.ineligible&&i.estimate_value!=null);
-    return'<section class="box queue">'+claimHead(c,items,'<span class="qbtns"><button class="btn sm" data-act="review-claim-admin" data-id="'+c.id+'">Review claim</button>'+(ok.length?'<button class="btn sm sec" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===items.length?"all":ok.length)+"</button>":"")+"</span>")+items.map(i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">'+ic("x",16)+'Deny</button>'+(i.estimate_value==null?'<button class="btn sm sec" data-act="set-est" data-id="'+i.id+'">Set price</button>':"")+'<button class="btn sm" data-act="approve" data-id="'+i.id+'">'+ic("check",16)+"Approve</button>")).join("")+"</section>"}).join("");
+  const f=RV(),who=[...new Map(q.map(({c})=>[c.consigner_id,profOf(c.consigner_id).display_name])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
+  const cnt=k=>sum(q,x=>x.items.filter(i=>!k||rvKind(i)===k).length);
+  setTimeout(rvWire,0);
+  return'<div class="sech" style="margin-top:8px"><h3>Claims to review</h3><span class="tiny">'+plural(cnt(""),"slab")+" | "+plural(q.length,"claim")+'</span><button class="btn sm sec" type="button" id="rvall" style="margin-left:auto">'+(q.every(({c})=>f.min.has(c.id))?"Expand all":"Minimize all")+"</button></div>"+
+    '<div class="rvtools"><input id="rvq" type="search" placeholder="Search slabs, certs, people, claim #" value="'+esc(f.q)+'" autocomplete="off">'+
+    (who.length>1?'<select id="rvw" aria-label="Consigner"><option value="">Everyone</option>'+who.map(([id,n])=>'<option value="'+id+'"'+(f.who===id?" selected":"")+">"+esc(n)+"</option>").join("")+"</select>":"")+"</div>"+
+    '<div class="chips" id="rvs">'+RVSHOW.map(([k,l])=>'<button class="chip'+(f.show===k?" on":"")+'" type="button" data-k="'+k+'">'+l+" "+cnt(k)+"</button>").join("")+"</div>"+
+    '<div id="rvlist">'+rvList()+"</div>";
 }
+function rvList(){
+  const f=RV(),t=f.q.trim().toLowerCase();
+  const q=claimsWith(["submitted"]).filter(({c})=>!f.who||c.consigner_id===f.who);
+  const hit=(c,i)=>(!f.show||rvKind(i)===f.show)&&(!t||[nameOf(i),setLine(i),i.cert,profOf(c.consigner_id).display_name,"#"+c.seq,"claim "+c.seq].some(v=>String(v||"").toLowerCase().includes(t)));
+  const out=q.map(({c,items:all})=>({c,all,items:all.filter(i=>hit(c,i))})).filter(x=>x.items.length);
+  if(!out.length)return'<div class="empty"><b>No slabs match</b>Try a different search or filter.</div>';
+  return out.map(({c,items,all})=>{
+    const min=f.min.has(c.id),part=items.length<all.length;
+    const ok=items.filter(i=>!i.ineligible&&i.estimate_value!=null);
+    const fold='<button class="rvmin" type="button" data-act="rv-min" data-id="'+c.id+'" aria-label="'+(min?"Expand":"Minimize")+' claim" aria-expanded="'+(!min)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(min?"M9 6l6 6-6 6":"M6 9l6 6 6-6")+'"/></svg></button>';
+    const sumLine='<div class="rvsum">'+plural(items.length,"slab")+(part?" of "+all.length:"")+" | "+money(sum(items,i=>valOf(i).p||0))+(items.some(i=>rvKind(i)!=="ready")?" | "+[["price","need a price"],["fails","fail a rule"]].map(([k,l])=>{const n=items.filter(i=>rvKind(i)===k).length;return n?n+" "+l:""}).filter(Boolean).join(", "):"")+"</div>";
+    return'<section class="box queue'+(min?" min":"")+'"><div class="rvh">'+fold+'<div class="rvhb">'+claimHead(c,all,'<span class="qbtns"><button class="btn sm" data-act="review-claim-admin" data-id="'+c.id+'">Review claim</button>'+(ok.length?'<button class="btn sm sec" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===all.length?"all":ok.length)+"</button>":"")+"</span>")+sumLine+"</div></div>"+
+      (min?"":items.map(i=>RVROW(i)).join(""))+"</section>";
+  }).join("");
+}
+function rvPaint(){const b=$("#rvlist");if(!b)return render();b.innerHTML=rvList();rvBind(b);const all=$("#rvall");if(all){const q=claimsWith(["submitted"]);all.textContent=q.every(({c})=>RV().min.has(c.id))?"Expand all":"Minimize all"}}
+function rvBind(root){
+  $$("[data-act]",root).forEach(b=>b.addEventListener("click",e=>{const fn=ACT[b.dataset.act];if(fn){e.stopPropagation();fn(b.dataset,b)}}));
+  $$("[data-item]",root).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item)}));
+}
+function rvWire(){
+  const q=$("#rvq");if(!q||q.dataset.w)return;q.dataset.w=1;const f=RV();
+  q.addEventListener("input",()=>{f.q=q.value;rvPaint()});
+  const w=$("#rvw");if(w)w.addEventListener("change",()=>{f.who=w.value;rvPaint()});
+  $$("#rvs [data-k]").forEach(b=>b.addEventListener("click",()=>{f.show=b.dataset.k;$$("#rvs [data-k]").forEach(x=>x.classList.toggle("on",x===b));rvPaint()}));
+  $("#rvall").addEventListener("click",()=>{const ids=claimsWith(["submitted"]).map(({c})=>c.id),all=ids.every(id=>f.min.has(id));ids.forEach(id=>all?f.min.delete(id):f.min.add(id));rvSave();rvPaint()});
+}
+const RVROW=i=>aRow(i,'<button class="btn sm bad" data-act="deny" data-id="'+i.id+'">'+ic("x",16)+'Deny</button>'+(i.estimate_value==null?'<button class="btn sm sec" data-act="set-est" data-id="'+i.id+'">Set price</button>':"")+'<button class="btn sm" data-act="approve" data-id="'+i.id+'">'+ic("check",16)+"Approve</button>");
 // review a whole claim at once: each slab is marked Approve or Deny (with its reason), then saved together
 function claimReview(cid){
   const c=S.claims.find(x=>x.id===cid)||{},items=S.items.filter(i=>i.claim_id===cid&&i.status==="submitted").sort((a,b)=>a.seq-b.seq);
@@ -1149,6 +1190,7 @@ const ACT={
   "forget-area":()=>{localStorage.removeItem("repack-area-default");toast("You'll be asked which area to open next time")},
   consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),
   "review-claim-admin":d=>claimReview(d.id),
+  "rv-min":d=>{const f=RV();f.min.has(d.id)?f.min.delete(d.id):f.min.add(d.id);rvSave();rvPaint()},
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
   unapprove:d=>setStatus([d.id],"submitted",null,true).then(()=>toast("Back in review")),

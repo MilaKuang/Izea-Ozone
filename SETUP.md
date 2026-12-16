@@ -448,3 +448,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Consigner portal: the last 5 Card Ladder sales (same grade) on the scan result and the slab sheet, with date, where it sold, sale type, price and a View sale link. The pricer saves them on each Card Ladder lookup.
 - Consigner portal: pull any sheet down from the top to close it.
 - Consigner portal: a slab with no PSA or Card Ladder data says "Waiting on PSA and Card Ladder" instead of promising an instant check.
+
+## v113
+- Consigner portal Review: search (slab name, cert, consigner, claim #), filter by consigner and by Ready to approve | Needs a price | Fails a rule, and minimize each claim (or all) to a one-line summary. Minimized claims stay minimized on that phone.
