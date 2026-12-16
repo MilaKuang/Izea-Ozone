@@ -472,3 +472,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v120
 - New "Send to LastPack" choice on the start screen (next to Repack Ledger and Consigner portal): scan slabs going to LastPack, ours from any week (still in stock) and consigners' slabs from the consigner portal. The list stays on the phone until cleared; CSV exports the certs, one per line.
+
+## v121
+- Menu button in the header of both the ledger and the consigner portal (it replaces the portal's Ledger button). It opens the start screen: Repack Ledger, Consigner portal or Send to LastPack, even if this phone remembers a choice.
