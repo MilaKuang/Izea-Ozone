@@ -475,3 +475,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v121
 - Menu button in the header of both the ledger and the consigner portal (it replaces the portal's Ledger button). It opens the start screen: Repack Ledger, Consigner portal or Send to LastPack, even if this phone remembers a choice.
+
+## v122
+- CSV exports on iPhone no longer save an extra text file with the file name in it (the share sheet was given a title, which Save to Files kept as its own file).
+- Send to LastPack: CSV now comes with lastpack-invoice-<date>.txt listing every slab (name, cert, ours or which consigner, market, 92%), with total market and the sale at 92%, split by ours and each consigner.

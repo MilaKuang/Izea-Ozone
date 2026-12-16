@@ -956,7 +956,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=121;
+const APP_VERSION=122;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1092,11 +1092,34 @@ async function exportFile(name,text,mime){
   try{
     const file=new File([blob],name,{type:mime});
     if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==="AbortError")return}
+      try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==="AbortError")return}
     }
   }catch(e){}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+// several files in one share (iPhone/Android), or one download each elsewhere
+async function exportFiles(list){
+  const files=list.map(x=>new File([x.text],x.name,{type:x.mime||"text/plain"}));
+  try{if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==="AbortError")return}}}catch(e){}
+  for(const x of list){await exportFile(x.name,x.text,x.mime);await new Promise(r=>setTimeout(r,400))}
+}
+// the slip that goes with a LastPack CSV: every slab, then market and the sale at 92%
+const LP_RATE=92;
+function sendInvoice(l){
+  const m=n=>money(+n||0),pad=(t,n)=>(t+" ".repeat(n)).slice(0,n);
+  const ours=l.filter(c=>c.src!=="consign"),cx=l.filter(c=>c.src==="consign"),tot=sum(l,c=>c.mv);
+  const at=n=>round2((+n||0)*LP_RATE/100);
+  const line=(c,i)=>(i+1)+". "+(c.desc||"(no name)")+"\n   Cert "+c.cert+" | "+(c.src==="consign"?"Consignment"+(c.who?" ("+c.who+")":""):"Ours"+(c.wk?" ("+c.wk+")":""))+"\n   Market "+m(c.mv)+" | At "+LP_RATE+"% "+m(at(c.mv));
+  const byWho={};cx.forEach(c=>{const k=c.who||"Consigner";byWho[k]=(byWho[k]||[]).concat(c)});
+  return ["LASTPACK SLABS","Date: "+fmtDate(todayISO()),"Slabs: "+l.length,"",
+    ...l.slice().reverse().map(line),"",
+    "----------------------------------------",
+    pad("Total market",24)+m(tot),
+    pad("Sale at "+LP_RATE+"%",24)+m(at(tot)),"",
+    pad("Ours ("+ours.length+")",24)+m(sum(ours,c=>c.mv))+" market | "+m(at(sum(ours,c=>c.mv))),
+    ...Object.entries(byWho).map(([k,v])=>pad(k+" ("+v.length+")",24)+m(sum(v,c=>c.mv))+" market | "+m(at(sum(v,c=>c.mv)))),
+    "","Market is the CL value in the app when scanned. Sale assumes LastPack pays "+LP_RATE+"% of market."].join("\n")+"\n";
 }
 const stampCols=o=>[o.createdBy||"",o.createdAt?fmtTime(o.createdAt):"",o.updatedBy||"",o.updatedAt?fmtTime(o.updatedAt):""];
 const CARD_HEAD=["Week","Date Purchased","PSA Cert #","Item Description","Owner","Market Value","Consignor %","Consignor Payout","Status","Repacker","Repacker Status","Sold Price / Trade Value","Cash Received","% of Market","Received In Trade For (Cert)","Sold Date","Sold In Lot","Type","Condition","Notes","Photos","Added By","Added At","Last Edited By","Last Edited At"];
@@ -4247,7 +4270,7 @@ const actions={
   "send-scan"(){scanModal("send")},
   "go-menu"(){location.href="index.html?menu=1"},
   "lp-exit"(){try{sessionStorage.removeItem(AREA_S);if(localStorage.getItem(AREA_L)==="lastpack")localStorage.removeItem(AREA_L)}catch(e){}location.reload()},
-  "send-csv"(){const l=sendList();if(!l.length)return;exportFile("lastpack-certs-"+fileTag()+".csv",l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n");toast("Exported "+plural(l.length,"cert"))},
+  "send-csv"(){const l=sendList();if(!l.length)return;const t=fileTag();exportFiles([{name:"lastpack-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-invoice-"+t+".txt",text:sendInvoice(l)}]);toast("Exported "+plural(l.length,"cert")+" + invoice")},
   "send-clear"(){const l=sendList();if(!l.length||!confirm("Clear all "+plural(l.length,"slab")+" from the LastPack list?"))return;sendSave([]);render();toast("List cleared")},
   "send-del"(id){sendSave(sendList().filter(c=>c.cert!==id));render()},
   "singles"(){if(!state.hasSingles){toast("Run upgrade-10.sql in Supabase first");return}singlesModal()},
