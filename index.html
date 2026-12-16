@@ -626,6 +626,7 @@ img.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;dis
 </script>
 <div id="app"></div>
 <input type="file" id="csvin" accept=".csv,text/csv,text/plain" hidden>
+<script src="sound.js"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -953,7 +954,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=115;
+const APP_VERSION=116;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -2127,9 +2128,7 @@ function normalizeCert(raw){
 }
 function beep(ok){
   try{if(navigator.vibrate)navigator.vibrate(ok?40:[60,40,60]);
-    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-    const c=new A(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);
-    o.frequency.value=ok?880:260;g.gain.value=.08;o.start();o.stop(c.currentTime+(ok?.09:.25));setTimeout(()=>c.close(),400);
+    if(window.scanSound)window.scanSound(!!ok);
   }catch(e){}
 }
 let zxP=null;

@@ -304,6 +304,7 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 <body>
 <div id="app"><div class="welcome"><div class="skel"></div><div class="skel"></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="../sound.js"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -623,7 +624,7 @@ async function openScanner(opt){
     $("#pkdone",o).addEventListener("click",()=>{stopScanner();opt.onDone&&opt.onDone()});
     const go=()=>{const c=$("#pkc",o).value.replace(/\D/g,"");if(c.length>=6)handle(c)};$("#pkgo",o).addEventListener("click",go);$("#pkc",o).addEventListener("keydown",e=>{if(e.key==="Enter")go()})};
   const flash=(ok,msg)=>{const m=$("#scm",o);m.textContent=msg;m.className="msg "+(ok?"good":"bad");clearTimeout(st.ft);st.ft=setTimeout(()=>{m.textContent="";m.className="msg"},2200)};
-  const handle=cert=>{const r=opt.onCert(cert);flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(r.ok?40:[60,60,60]);paintPanel()};
+  const handle=cert=>{const r=opt.onCert(cert);flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(r.ok?40:[60,60,60]);if(window.scanSound)window.scanSound(!!r.ok);paintPanel()};
   paintPanel();
   $("#scx",o).addEventListener("click",()=>{stopScanner();if(opt.onDone)opt.onDone()});
   const tb=$("#sct",o);if(tb)tb.addEventListener("click",()=>{stopScanner();typeCert()});
@@ -636,7 +637,7 @@ async function openScanner(opt){
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
   const hit=cert=>{if(st.stop)return;
     if(opt.continuous){if(cert===st.last&&Date.now()-st.lastAt<2500)return;st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert);return}
-    $(".guide",o).classList.add("hit");if(navigator.vibrate)navigator.vibrate(40);st.stop=true;
+    $(".guide",o).classList.add("hit");if(navigator.vibrate)navigator.vibrate(40);if(window.scanSound)window.scanSound(true);st.stop=true;
     grabPhoto(v).then(photo=>{st.stop=false;stopScanner();lookupCert(cert,"PSA",photo)})};
   let det=null;
   try{st.worker=new Worker("../scan-worker.js");st.worker.onmessage=e=>{st.busy=false;const r=e.data&&e.data.r;if(r&&r.cert)hit(r.cert)};st.worker.onerror=()=>{st.worker=null}}catch(e){st.worker=null}

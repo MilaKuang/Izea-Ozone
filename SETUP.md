@@ -457,3 +457,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v115
 - Consigner portal fix: the Undo in the bottom message could still be tapped after it faded, so tapping a button in that spot (like "Mark received" in a pickup check) undid the last step. Undo now only works while it is showing.
+
+## v116
+- Scanners (ledger and consigner portal): a soft two-note chime with a little bubble pop for every slab scanned, and a low muted tap for a miss (sound.js, made in the browser, no audio files).

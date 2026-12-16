@@ -1,7 +1,7 @@
-const CACHE = "repack-ledger-v115";
+const CACHE = "repack-ledger-v116";
 // the card name reader is large and rarely changes, so it lives in its own cache that app updates keep
 const OCR_CACHE = "repack-ocr-1";
-const ASSETS = ["./", "./index.html", "./zxing.min.js", "./scan-core.js", "./scan-worker.js", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./theme.css", "./theme.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];
+const ASSETS = ["./", "./index.html", "./zxing.min.js", "./scan-core.js", "./scan-worker.js", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./theme.css", "./theme.js", "./sound.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];
 // the barcode engine (versioned folder, never changes) is kept with the name reader so updates do not download it again
 const ENGINE = ["./scan/zxing-3.1.8/zxing-reader.js", "./scan/zxing-3.1.8/zxing_reader.wasm"];
 
