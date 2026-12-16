@@ -467,3 +467,5 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v118
 - Consigner chat: a little more space under the message box so it no longer sits right on the tab bar.
+## v119
+- A slab still in stock in any week (not sold, not carried on, not accepted by a repacker) can no longer be added to another week. Blocked in the scanner, Add card, Bulk add, lots, trade-ins and offline uploads.

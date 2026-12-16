@@ -775,6 +775,7 @@ async function flushQueue(quiet){
       // already in the week (scanned on another phone meanwhile): fill a blank name, then drop it from the queue
       const ex=state.week.cards.find(c=>c.cert===x.cert);
       if(ex){if(x.desc&&!ex.desc){try{await sb.from("cards").update({description:x.desc}).eq("id",ex.id)}catch(e){}}qRemove(x.cert);dup++;continue}
+      if(stockElsewhere(x.cert,state.week)){qRemove(x.cert);dup++;continue}
       let r;
       try{r=await sb.from("cards").insert(newCardRow({cert:x.cert,desc:x.desc||"",owner:x.owner,pct:x.pct,date:(x.at||"").slice(0,10)||todayISO()})).select("id").single()}catch(e){break}
       if(r&&r.error){if(r.error.code==="23505"){qRemove(x.cert);dup++;continue}if(!isNetErr(r.error)&&!quiet)toast("Could not upload "+x.cert+": "+errText(r.error));break}
@@ -954,7 +955,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=118;
+const APP_VERSION=119;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1564,6 +1565,7 @@ function singlesModal(buyId,init){
     if(rs.some(r=>!r.desc&&!r.cert)){toast("Each card needs a name (or a cert for a slab)");return}
     const dup=rs.map(r=>r.cert).filter(Boolean).find(x=>w.cards.some(c=>c.cert===x));
     if(dup){toast("Cert "+dup+" is already in this week. Link that slab to the buy from its card sheet.");return}
+    const se=rs.map(r=>r.cert).filter(Boolean).map(x=>stockElsewhere(x,w)).find(Boolean);if(se){toast(stockMsg(se));return}
     busy(f,true);let bid=buyId;
     if(!b&&f.paid.value!==""&&+f.paid.value>0){bid=uuid();const name=f.name.value.trim();
       if(!await api(sb.from("spend").insert({id:bid,week_id:w.id,partner:f.who.value,amount:round2(+f.paid.value||0),entry_date:f.date.value||todayISO(),note:name||"Lot",kind:"buy"}))){busy(f,false);return}}
@@ -1692,6 +1694,7 @@ function tradeModal(opt){
     const rows=newRows();
     if(rows.some(r=>!r.cert&&!r.desc)){toast("Each slab we got needs a cert or a name");return}
     const certs=rows.map(r=>r.cert).filter(Boolean),dupe=certs.find(x=>[state.week,...state.history].some(z=>z.cards.some(c=>c.cert===x)));
+    const se=certs.map(x=>stockElsewhere(x,null)).find(Boolean);if(se){toast(stockMsg(se));return}
     if(dupe&&!confirm("Cert "+dupe+" is already in the app. Add it again anyway?"))return;
     if(tpt&&f.cmode.value==="in"&&+f.cash.value>0&&!tpt.get()){tpt.need();toast("Pick who took the cash");return}
     busy(f,true);
@@ -2268,6 +2271,9 @@ async function readBarcodeLegacy(file){
   }
   return null;
 }
+// a slab still in stock in another week (not sold, not carried on, not accepted by a repacker) can't be added again
+function stockElsewhere(cert,w){if(!cert||!state)return null;for(const wk of [state.week,...state.history]){if(w&&wk.id===w.id)continue;const c=wk.cards.find(c=>c.cert===cert&&!c.sold&&!c.carried&&c.repack!=="accepted");if(c)return{c,w:wk}}return null}
+const stockMsg=h=>"Cert "+h.c.cert+" is still in stock in "+(h.w===state.week?"this week":weekTag(h.w))+(h.c.desc?": "+h.c.desc:"")+". Sell or remove it there first.";
 function newCardRow(o,weekId){return Object.assign({week_id:weekId||state.week.id},cardRow(Object.assign({date:todayISO(),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,soldPrice:"",soldDate:"",notes:""},o)))}
 // mode "sell": scanning picks cards that are already in the week, then opens Edit many to mark them sold
 function scanModal(mode,opt){
@@ -2343,6 +2349,7 @@ function scanModal(mode,opt){
       if(it){if(desc&&!it.title){it.title=desc;paint();flash("Name added to "+cert,"ok")}else if(!desc)flash("Already scanned "+cert);return}
       const ex=tw.cards.find(c=>c.cert===cert);
       if(ex){beep(false);flash("Already in "+twName+": "+(ex.desc||cert)+". Link it from Edit many.","warn");return}
+      const se=stockElsewhere(cert,tw);if(se){beep(false);flash(stockMsg(se),"warn");return}
       session.unshift({cert,title:desc||"",owner:"Lot",st:"collect",fresh:true});beep(true);hit();flash(desc||!naming?"Added "+cert+" to the lot":"Added "+cert+". Hold still to read the name...","ok");paint();return;
     }
     const inSess=session.find(x=>x.cert===cert);
@@ -2352,6 +2359,7 @@ function scanModal(mode,opt){
     if(ex){if(desc&&!ex.desc){if(await api(sb.from("cards").update({description:desc}).eq("id",ex.id))){ex.desc=desc;ui.dirty=true;beep(true);hit();flash("Name added to "+cert,"ok");return}}beep(false);flash("Already in "+twName+": "+cert,"warn");return}
     const qd=qList().find(x=>x.cert===cert);
     if(qd){if(desc&&!qd.desc){qUpdate(cert,{desc});beep(true);hit();flash("Name added to "+cert,"ok");return}beep(false);flash("Already saved offline: "+cert,"warn");return}
+    const se=stockElsewhere(cert,tw);if(se){beep(false);flash(stockMsg(se),"warn");return}
     const fields={cert,desc:desc||"",owner:own.value,pct:+pct.value||state.settings.defaultPct};
     pending.add(cert);
     // with no signal this is saved on the phone and uploads later
@@ -3278,6 +3286,7 @@ function cardModal(id,carry){
     const gotCash=v==="sold"||(v==="traded"&&+f.tradeCash.value>0);
     if(cpt&&gotCash&&!cpt.get()){cpt.need();toast("Pick who took the money");return null}
     const rec={kind:f.ckind?f.ckind.value:undefined,cond:f.cond?f.cond.value:"",buyId:d.buyId||null,date:f.date.value||todayISO(),cert:f.ckind&&f.ckind.value==="single"?"":f.cert.value.trim(),desc:f.desc.value.trim(),owner:f.owner.value,mv:f.mv.value===""?"":+f.mv.value,pct:f.pct.value===""?state.settings.defaultPct:+f.pct.value,sold:isOut,saleType:isOut?v:"",soldPrice:price===""?"":+price,soldDate:isOut?f.soldDate.value:"",tradeCash:v==="traded"&&f.tradeCash.value!==""?+f.tradeCash.value:"",notes:f.notes.value.trim(),cost:f.cost?f.cost.value:(d.cost==null?"":d.cost),spendId:f.spendId?f.spendId.value:(d.spendId||null),repack:f.repack?f.repack.value:(d.repack||""),repacker:f.repacker?f.repacker.value:(d.repacker||""),repackDate:f.repack&&f.repack.value&&f.repack.value===d.repack?d.repackDate:"",paidTo:gotCash&&cpt?cpt.get():""};
+    if(rec.cert&&(!id||(c&&c.cert!==rec.cert))){const se=stockElsewhere(rec.cert,w);if(se){toast(stockMsg(se));return null}}
     let cardId=id;
     if(id){if(!await api(sb.from("cards").update(cardRow(rec)).eq("id",id)))return null}
     else{const r=await api(sb.from("cards").insert(Object.assign({week_id:w.id},cardRow(rec),d.fromCardId?{from_card_id:d.fromCardId}:{})).select("id").single());if(!r)return null;cardId=r.data.id}
@@ -3317,14 +3326,16 @@ function bulkModal(){
   const el=modal('<h2>Bulk add certs</h2><p class="hint">Paste PSA cert numbers, one per line or separated by commas or spaces. Fill in details later (they show as Needs details).</p><form id="bf"><textarea name="certs" rows="6" placeholder="124484639&#10;76806809"></textarea><div class="two"><div>'+field("Date",'<input type="date" name="date" value="'+todayISO()+'">')+"</div><div>"+field("Consignor %",'<input name="pct" type="number" step="0.1" value="'+state.settings.defaultPct+'">')+"</div></div>"+field("Owner",'<select name="owner">'+["Shared",...state.settings.partners].map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+'<div class="actions"><button class="btn" type="submit">Add</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
   $("#bf",el).addEventListener("submit",async e=>{
     e.preventDefault();const f=e.target;
-    const certs=[...new Set(f.certs.value.split(/[\s,;]+/).map(normalizeCert).filter(Boolean))];
-    if(!certs.length){toast("Paste at least one cert number");return}
+    const all=[...new Set(f.certs.value.split(/[\s,;]+/).map(normalizeCert).filter(Boolean))];
+    if(!all.length){toast("Paste at least one cert number");return}
+    const held=all.filter(x=>stockElsewhere(x,state.week)),certs=all.filter(x=>!held.includes(x));
+    if(!certs.length){toast(held.length===1?stockMsg(stockElsewhere(held[0],state.week)):"All "+held.length+" are still in stock in another week");return}
     busy(f,true);
     const rows=certs.map(cert=>newCardRow({cert,date:f.date.value||todayISO(),owner:f.owner.value,pct:+f.pct.value||state.settings.defaultPct}));
     const r=await api(sb.from("cards").upsert(rows,{onConflict:"week_id,cert",ignoreDuplicates:true}).select("id"));
     if(!r){busy(f,false);return}
     const n=(r.data||[]).length;
-    closeModal();await refreshRender();toast(n+" added"+(certs.length-n?", "+(certs.length-n)+" duplicates skipped":""));
+    closeModal();await refreshRender();toast(n+" added"+(certs.length-n?", "+(certs.length-n)+" duplicates skipped":"")+(held.length?", "+held.length+" still in stock in another week skipped":""));
   });
 }
 function entryModal(kind,id,weekId){
