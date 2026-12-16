@@ -153,6 +153,7 @@ textarea{min-height:70px;resize:vertical}
 .verdict .vt{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
 .verdict p{margin:4px 0 0;font-size:14px}
 .calc{display:grid;gap:0;border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line) inset;overflow:hidden}
+.rsales{display:grid;gap:0;border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line) inset;overflow:hidden}.rs{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.rs:first-child{border-top:0}.rsl{flex:1;min-width:0;display:grid;gap:2px}.rsl small{color:var(--ink2);font-size:13px}.rsl .rst{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs .btn{flex:none}
 .calc div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
 .calc div:first-child{border-top:0}
 .calc span{color:var(--mute);font-size:14px}
@@ -362,7 +363,21 @@ function sheet(html,opt){
   document.body.appendChild(o);document.body.classList.add("noscroll");
   o.addEventListener("click",e=>{if(e.target===o&&!(opt&&opt.sticky))closeSheet(o)});
   o.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeSheet(o)));
+  if(!(opt&&opt.sticky))swipeDown(o.firstChild,o);
   return o.firstChild;
+}
+// pull a sheet down from its top to close it
+function swipeDown(sh,o){
+  let y0=null,x0=0,t0=0,dy=0,on=false;
+  const reset=anim=>{sh.style.transition=anim?"transform .2s ease":"none";sh.style.transform="";o.style.transition=anim?"background-color .2s ease":"none";o.style.backgroundColor=""};
+  sh.addEventListener("touchstart",e=>{if(e.touches.length!==1||e.target.closest("input,select,textarea,video,[data-noswipe]")){y0=null;return}
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;on=false},{passive:true});
+  sh.addEventListener("touchmove",e=>{if(y0===null)return;const d=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
+    if(!on){if(d<8||Math.abs(dx)>d||sh.scrollTop>0){if(d<-8||Math.abs(dx)>8)y0=null;return}on=true}
+    dy=Math.max(0,d);e.preventDefault();sh.style.transition="none";sh.style.transform="translateY("+dy+"px)";o.style.backgroundColor="rgba(9,13,22,"+Math.max(0,.5-dy/900)+")"},{passive:false});
+  const end=()=>{if(y0===null||!on){y0=null;return}y0=null;on=false;
+    if(dy>110||(dy>40&&dy/Math.max(1,Date.now()-t0)>.5)){sh.style.transition="transform .18s ease";sh.style.transform="translateY(100%)";setTimeout(()=>closeSheet(o),170)}else reset(true)};
+  sh.addEventListener("touchend",end);sh.addEventListener("touchcancel",()=>{if(on)reset(true);y0=null;on=false});
 }
 function closeSheet(o){(o?[o.closest?o.closest(".overlay")||o:o]:$$(".overlay")).forEach(x=>x&&x.remove());if(!$(".overlay"))document.body.classList.remove("noscroll");if(S.onClose){const f=S.onClose;S.onClose=null;f()}}
 
@@ -552,6 +567,18 @@ function cProfile(){
   return h;
 }
 
+// ---------- recent Card Ladder sales ----------
+const PLAT={EBAY:"eBay",GOLDIN:"Goldin",HERITAGE:"Heritage",PWCC:"PWCC",ALT:"Alt",FANATICS:"Fanatics",MYSLABS:"MySlabs"};
+function recentSales(list){
+  const L=(Array.isArray(list)?list:[]).filter(x=>x&&x.price!=null).slice(0,5);
+  if(!L.length)return "";
+  const dt=d=>{const x=new Date(d+"T12:00:00");return isNaN(x)?esc(d||""):x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})};
+  const pl=x=>{const k=String(x.platform||"").trim().toUpperCase();return PLAT[k]||String(x.platform||"").replace(/\b\w+/g,w=>w[0].toUpperCase()+w.slice(1).toLowerCase())};
+  return '<div class="sech"><h3>Last '+L.length+" sale"+(L.length>1?"s":"")+'</h3><span class="tiny">Card Ladder | same grade</span></div><div class="rsales">'+
+    L.map(x=>'<div class="rs"><div class="rsl"><b class="num">'+money(+x.price)+"</b><small>"+dt(x.date)+" | "+esc(pl(x))+(x.type?" | "+esc(x.type):"")+"</small>"+(x.title?'<small class="rst">'+esc(x.title)+"</small>":"")+"</div>"+
+      (/^https:\/\//.test(x.url||"")?'<a class="btn sec sm" href="'+esc(x.url)+'" target="_blank" rel="noopener">View sale</a>':"")+"</div>").join("")+"</div>";
+}
+
 // ---------- item sheet ----------
 function itemSheet(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;
@@ -566,7 +593,7 @@ function itemSheet(id){
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"Failed QC | we're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
     (admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Fails a rule</div><p>"+esc(it.ineligible)+"</p></div>":"")+
     '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(v.src)+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
-    '<div class="sech"><h3>Price history</h3></div>'+tl+
+    '<div class="sech"><h3>Price history</h3></div>'+tl+recentSales(it.cl_recent)+
     '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
     (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
@@ -691,12 +718,12 @@ function showVerdict(el,x){
   const grade=res.grade!=null?String(+res.grade):"";
   let v;
   if(!res.eligible)v='<div class="verdict bad"><div class="vt">'+ic("x",18)+"Not eligible</div><p>"+esc(res.reason||"This slab doesn't fit what we buy")+"</p></div>";
-  else if(res.pending||noPsa)v='<div class="verdict wait"><div class="vt"><span class="spin"></span>'+(noPsa?"Checking PSA and Card Ladder":"Price pending")+"</div><p>"+(noPsa?"We're reading this slab's PSA page and Card Ladder value. ":"Card Ladder is checking this slab. ")+"This usually takes under a minute. You can add it now and the details and estimate fill in on their own.</p></div>";
+  else if(res.pending||noPsa)v='<div class="verdict wait"><div class="vt">'+(noPsa?"Waiting on PSA and Card Ladder":"Price pending")+"</div><p>"+(noPsa?"We still need to look up this slab's PSA details and Card Ladder value. ":"We still need this slab's Card Ladder value. ")+"You can add it now, and the details and estimate fill in once we've checked it.</p></div>";
   else v='<div class="verdict ok"><div class="vt">'+ic("check",18)+"Eligible</div></div>";
   const calc=res.eligible?'<div class="calc"><div><span>Market value<small>'+esc(res.source||"Waiting on Card Ladder")+'</small></span><b class="num">'+(res.value!=null?money(res.value):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(rule.name||"")+'</small></span><b class="num">'+(+res.pct||+rule.pay_pct||0)+'%</b></div><div class="tot"><span>Estimated buyout<span class="est">Estimate</span></span><b class="num">'+(res.payout!=null?money(res.payout):"Pending")+"</b></div></div>"+(rule.payout_note?'<p class="tiny" style="margin:8px 2px 0">'+esc(rule.payout_note)+". Final price is set at QC.</p>":'<p class="tiny" style="margin:8px 2px 0">Final price is set at QC.</p>'):"";
   if(x.photo&&!x.photoUrl)x.photoUrl=URL.createObjectURL(x.photo);
   const shown=x.photoUrl||res.image;
-  el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(shown?'<img src="'+esc(shown)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+
+  el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(shown?'<img src="'+esc(shown)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+recentSales(res.recent)+
 
     (res.eligible&&!x.photo?'<button class="btn sec block" id="vpic" style="margin-top:10px">'+ic("scan",20)+'Add a photo of the slab</button><input type="file" id="vfile" accept="image/*" capture="environment" hidden>':"")+
     (res.eligible&&x.photo?'<p class="tiny" style="margin:8px 2px 0">The photo from your scan is saved with this slab.</p>':"")+

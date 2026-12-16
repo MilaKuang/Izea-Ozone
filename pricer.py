@@ -178,7 +178,17 @@ async (cert) => {
   const grade = (t.match(/Grade: (\w+)/) || [])[1] || "";
   const profile = ((t.match(/Profile: ([^\n]*)/) || [])[1] || "").replace(/\s*\(Pop \d+\).*$/, "").replace(/\s*close\s*$/, "").trim();
   const all = q(".stat-item").filter(e => /^\s*Price/.test(e.innerText)).map(e => parseFloat(e.innerText.replace(/[^\d.]/g, ""))).filter(n => !isNaN(n));
-  return { cl: Math.round(cl * 100) / 100, grade, profile, prices: all.slice(0, 40) };
+  // the 5 newest sales: date, where it sold, sale type, price and a link to the listing
+  const rows = q(".list-item").filter(r => [...r.querySelectorAll(".stat-item")].some(e => /^\s*Price/.test(e.innerText)));
+  const recent = rows.slice(0, 5).map(r => {
+    const st = k => { const e = [...r.querySelectorAll(".stat-item")].find(e => e.innerText.trim().startsWith(k)); return e ? e.innerText.trim().slice(k.length).trim() : ""; };
+    const lines = r.innerText.split("\n").map(x => x.trim()).filter(Boolean), head = (lines[0] || "").split(" - ");
+    const a = r.closest("a") || r.querySelector("a"), dt = new Date(st("Date Sold"));
+    return { date: isNaN(dt) ? st("Date Sold") : dt.toISOString().slice(0, 10), platform: head[0] || "", seller: head.slice(1).join(" - "),
+             title: (lines[1] || "").slice(0, 160), type: st("Type"), price: parseFloat(st("Price").replace(/[^\d.]/g, "")) || null,
+             url: a && /^https:\/\//.test(a.href) ? a.href : "" };
+  });
+  return { cl: Math.round(cl * 100) / 100, grade, profile, prices: all.slice(0, 40), recent };
 }
 """
 
@@ -334,8 +344,12 @@ def consign_jobs(cl, me):
                 log("  Consigner cert %s: not on Card Ladder" % j["cert"])
                 continue
             # newest sales first, as Card Ladder lists them; the database picks the value by each category's rule
-            rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"],
-                 {"status": "done", "cl_green": r["cl"], "sales": r["prices"][:10], "profile": r["profile"], "finished_at": now()})
+            done = {"status": "done", "cl_green": r["cl"], "sales": r["prices"][:10], "profile": r["profile"], "finished_at": now()}
+            try:
+                rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"], dict(done, sale_list=r.get("recent") or []))
+            except Exception:
+                # database without the sale_list column (consign-5.sql not run yet)
+                rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"], done)
             log("  Consigner cert %s: $%.2f | last 3 sales %s" % (j["cert"], r["cl"], ", ".join("$%.2f" % p for p in r["prices"][:3]) or "none"))
         except Exception as e:
             rest("PATCH", "consign_price_requests?id=eq.%s" % j["id"], {"status": "error", "message": str(e)[:300], "finished_at": now()})

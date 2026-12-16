@@ -443,3 +443,8 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## Version 111
 - Consigner portal keeps a photo from the scan, like the ledger: when a cert reads, the app saves a photo of the slab with it (private storage, each consigner only sees their own). It's the slab's main photo for consigners and admins; PSA's front and back show next to it when PSA has them. Typed certs get an "Add a photo of the slab" button. Run consign-4.sql (already done in Supabase).
+
+## v112 (needs consign-5.sql)
+- Consigner portal: the last 5 Card Ladder sales (same grade) on the scan result and the slab sheet, with date, where it sold, sale type, price and a View sale link. The pricer saves them on each Card Ladder lookup.
+- Consigner portal: pull any sheet down from the top to close it.
+- Consigner portal: a slab with no PSA or Card Ladder data says "Waiting on PSA and Card Ladder" instead of promising an instant check.
