@@ -469,3 +469,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Consigner chat: a little more space under the message box so it no longer sits right on the tab bar.
 ## v119
 - A slab still in stock in any week (not sold, not carried on, not accepted by a repacker) can no longer be added to another week. Blocked in the scanner, Add card, Bulk add, lots, trade-ins and offline uploads.
+
+## v120
+- New "Send to LastPack" choice on the start screen (next to Repack Ledger and Consigner portal): scan slabs going to LastPack, ours from any week (still in stock) and consigners' slabs from the consigner portal. The list stays on the phone until cleared; CSV exports the certs, one per line.
