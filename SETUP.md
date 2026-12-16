@@ -454,3 +454,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v114
 - Consigner portal slab sheet: Card Ladder green value shown next to Last 5 sales.
+
+## v115
+- Consigner portal fix: the Undo in the bottom message could still be tapped after it faded, so tapping a button in that spot (like "Mark received" in a pickup check) undid the last step. Undo now only works while it is showing.
