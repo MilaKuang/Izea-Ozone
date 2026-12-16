@@ -460,3 +460,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v116
 - Scanners (ledger and consigner portal): a soft two-note chime with a little bubble pop for every slab scanned, and a low muted tap for a miss (sound.js, made in the browser, no audio files).
+
+## v117 (needs consign-6.sql)
+- Consigner portal chat: consigners get a Chat tab to message us. Every admin sees every conversation (chat button next to Ledger, with an unread count) and any of you can reply. New messages show up live, and push a notification to the other side: admins get "Message from Jay", the consigner gets "Mila replied". Tapping the notification opens that chat. Admins can also start a chat from a consigner's sheet (Message Jay) or New message.
+- Consigner profile photos: Profile > Add a photo (cropped square). It shows in their header and next to their name for admins in Consigners, Chats and their sheet. Stored privately like scan photos.

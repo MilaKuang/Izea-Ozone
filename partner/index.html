@@ -267,6 +267,46 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .person small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .person .pills{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .person.off{opacity:.55}
+/* profile photos */
+.avatar,.person .av,.cav,.bigav{overflow:hidden}
+.avatar img,.person .av img,.cav img,.bigav img{width:100%;height:100%;object-fit:cover;display:block}
+.me{display:flex;align-items:center;gap:14px;margin:8px 0 14px}
+.me .ct{min-width:0}.me b{display:block;font-size:17px;font-weight:800}.me small{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.me.sheetme{margin:0 0 4px}.me.sheetme h2{margin:0}
+.bigav{width:72px;height:72px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-size:28px;font-weight:800;flex:0 0 auto;box-shadow:0 0 0 1px var(--line) inset}
+.avb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+/* chat */
+.hchat{position:relative;margin-left:auto}.hchat.on{background:var(--ink);color:var(--bg)}
+.hchat .cnt{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+main.chatmain{padding-bottom:76px}
+.chead{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+.chead .ct{flex:1;min-width:0}.chead b{display:block;font-size:15.5px}.chead small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cav{width:40px;height:40px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+.cav.team{border-radius:11px;box-shadow:0 0 0 1px var(--line)}
+.chatlist{display:flex;flex-direction:column;gap:2px;padding-bottom:6px}
+.chatempty{text-align:center;color:var(--mute);padding:34px 18px;font-size:14.5px}
+.chatempty .ic{display:block;margin:0 auto 10px;color:var(--mute)}
+.chatempty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.cday{align-self:center;font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+.msg{display:flex;flex-direction:column;max-width:82%;margin-top:8px}
+.msg.run{margin-top:2px}
+.msg.me{align-self:flex-end;align-items:flex-end}.msg.them{align-self:flex-start;align-items:flex-start}
+.msg .who{font-size:12px;font-weight:700;color:var(--mute);margin:0 4px 3px}
+.bub{padding:9px 13px;border-radius:18px;font-size:15.5px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me .bub{background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:6px}
+.msg.them .bub{background:var(--card);box-shadow:0 0 0 1px var(--line) inset;border-bottom-left-radius:6px}
+.msg .at{font-size:11px;color:var(--mute);margin:3px 6px 0}
+.msg.run .at{display:none}
+.composer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;padding:8px 12px;
+  background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
+.composer textarea{flex:1;resize:none;border-radius:21px;padding:10px 15px;line-height:1.35;height:42px;min-height:42px;max-height:140px;overflow-y:auto}
+.composer .send{width:42px;height:42px;border-radius:99px;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.composer .send:disabled{opacity:.5}
+.chatrow .amt{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
+.chatrow .amt small{color:var(--mute);font-size:12px}
+.chatrow.unread b{font-weight:800}.chatrow.unread .main small{color:var(--ink);font-weight:600}
+.ub{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--neg);color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center}
+
 .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14.5px;margin:10px 0}
 .kv span{color:var(--mute)}
 .kv b{text-align:right;font-weight:650;word-break:break-word}
@@ -346,7 +386,10 @@ const ICON={
   home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6Z"/>',box:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
-  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  chat:'<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2Z"/>',
+  send:'<path d="M4 12 20 4l-4 16-4-7-8-1Z"/><path d="m12 13 8-9"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>'
 };
 const ic=(n,s)=>'<svg class="ic" viewBox="0 0 24 24" width="'+(s||20)+'" height="'+(s||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[n]||"")+"</svg>";
 let toastT=0;
@@ -394,7 +437,7 @@ const ADMIN_STATUS={draft:"Draft",submitted:"Submitted",approved:"Approved",deni
 const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
-const S={purl:new Map(),sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null};
+const S={purl:new Map(),sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null,msgs:[],reads:new Map(),chatWith:null};
 
 // best number we have for an item, and what it is
 function valOf(it){
@@ -414,30 +457,37 @@ async function loadAll(){
   const wk=await sb.rpc("consign_week_of");S.week=wk.data||todayISO();if(!S.viewWeek)S.viewWeek=S.week;
   const q=[sb.from("consign_rules").select("*").order("sort"),sb.from("consign_claims").select("*").order("seq",{ascending:false}),
     sb.from("consign_items").select("*").order("seq",{ascending:false}),sb.from("consign_payouts").select("*").order("seq",{ascending:false}),
-    sb.from("profiles").select("*").order("display_name")];
+    sb.from("profiles").select("*").order("display_name"),
+    sb.from("consign_messages").select("*").order("id",{ascending:false}).limit(2000),sb.from("consign_chat_reads").select("consigner_id,read_at")];
   if(S.admin)q.push(sb.from("consign_settings").select("*").eq("id",1).maybeSingle(),sb.from("pricer").select("last_seen,worker").eq("id",1).maybeSingle(),
     sb.from("consign_price_requests").select("id,cert,status,purpose,item_id,requested_at").in("status",["pending","working"]),
     sb.from("consign_sales").select("*"));
   const r=await Promise.all(q);
   const bad=r.find(x=>x&&x.error);if(bad)throw bad.error;
   S.rules=r[0].data||[];S.claims=r[1].data||[];S.items=r[2].data||[];S.payouts=r[3].data||[];S.profiles=r[4].data||[];
-  if(S.admin){S.settings=r[5].data;S.pricer=r[6].data;S.preq=r[7].data||[];S.sales=new Map((r[8].data||[]).map(x=>[x.item_id,x]))}
+  S.msgs=(r[5].data||[]).reverse();S.reads=new Map((r[6].data||[]).map(x=>[x.consigner_id,x.read_at]));
+  if(S.admin){S.settings=r[7].data;S.pricer=r[8].data;S.preq=r[9].data||[];S.sales=new Map((r[10].data||[]).map(x=>[x.item_id,x]))}
   if(!S.admin)S.me.profile=S.profiles.find(p=>p.id===S.me.id)||S.me.profile;
   await signPhotos();
   S.loaded=true;
 }
 // scan photos live in private storage: get short-lived links for the ones on screen
 async function signPhotos(){
-  const need=[...new Set(S.items.map(i=>i.photo_path).filter(p=>p&&!(S.purl.get(p)&&S.purl.get(p).exp>Date.now()+60000)))];
+  const need=[...new Set(S.items.map(i=>i.photo_path).concat(S.profiles.map(p=>p.avatar_path)).filter(p=>p&&!(S.purl.get(p)&&S.purl.get(p).exp>Date.now()+60000)))];
   for(let i=0;i<need.length;i+=100){try{const r=await sb.storage.from("consign-photos").createSignedUrls(need.slice(i,i+100),3600);
     (r.data||[]).forEach(x=>{if(x.signedUrl)S.purl.set(x.path,{url:x.signedUrl,exp:Date.now()+3600000})})}catch(e){}}
 }
 const picOf=it=>(it.photo_path&&S.purl.get(it.photo_path)&&S.purl.get(it.photo_path).url)||it.image_url||"";
 let reloadT=0;
-function softReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{try{await loadAll();if(!$(".overlay")&&!$(".scan"))render();else S.dirty=true}catch(e){}},400)}
+// typing a message: refresh the conversation but leave the text box alone
+const chatBusy=()=>{const t=$("#chatin");return!!t&&(t.value.trim()!==""||document.activeElement===t)};
+function softReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{try{await loadAll();
+  if(chatBusy()){const l=$("#chatlist"),cid=S.admin&&!S.viewAs?S.chatWith:(S.viewAs||S.me.id);if(l&&cid)l.innerHTML=bubbles(cid);paintBadges()}
+  else if(!$(".overlay")&&!$(".scan"))render();else S.dirty=true}catch(e){}},400)}
 function subscribe(){
   const ch=sb.channel("consign-live");
   ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"]:[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
+  ch.on("postgres_changes",{event:"INSERT",schema:"public",table:"consign_messages"},e=>gotMessage(e.new));
   ch.subscribe();
 }
 
@@ -460,6 +510,8 @@ async function enter(session){
       const {data:nm}=await sb.rpc("c_my_name");
       S.me={id:session.user.id,email:session.user.email,name:nm||"Admin"};S.tab=S.tab==="home"?"overview":S.tab;
     }
+    const want=new URLSearchParams(location.search).get("chat");
+    if(want){S.tab="chat";if(S.admin&&want!=="1")S.chatWith=want;history.replaceState(null,"",location.pathname)}
     await loadAll();subscribe();render();pushRefresh();
   }catch(e){toast(errText(e));renderLogin(/consign_|profiles|c_is_admin/.test(String(e&&e.message))?"The consigner portal isn't set up yet. Run consign.sql in Supabase.":"")}
 }
@@ -469,21 +521,24 @@ function render(){
   if(!S.me){renderLogin();return}
   const viewing=S.admin&&S.viewAs;
   const consignerView=!S.admin||viewing;
-  const tabs=consignerView?[["home","Home","home"],["scan","Scan","scan"],["items","My cards","cards"],["profile","Profile","user"]]
+  const tabs=consignerView?[["home","Home","home"],["scan","Scan","scan"],["items","My cards","cards"],["chat","Chat","chat",viewing?0:unreadFor(S.me.id)],["profile","Profile","user"]]
     :[["overview","Overview","home"],["review","Review","inbox",S.items.filter(i=>i.status==="submitted").length],["qc","Intake & QC","box",S.items.filter(i=>i.status==="approved"||i.status==="received").length],["payouts","Payouts","money",S.items.filter(i=>i.status==="qc_passed"||i.status==="locked").length],["settings","Settings","gear"]];
-  if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  if(!tabs.some(t=>t[0]===S.tab)&&!(S.tab==="chat"&&!consignerView))S.tab=tabs[0][0];
+  if(S.tab!=="chat")S.chatWith=null;
   const who=viewing?profOf(S.viewAs):null;
   const head='<header><img class="brand" src="../icon-192.png" alt=""><div class="ht"><h1>'+(consignerView?"Consign":"Consigners")+(S.admin&&!viewing?'<span class="role">Admin</span>':"")+'</h1><p>'+esc(viewing?who.display_name+"'s portal":S.me.name)+'</p></div>'+
-    (S.admin&&!viewing?'<a class="btn sec sm" href="../index.html?ledger=1" aria-label="Open the Repack Ledger">'+ic("cards",18)+'Ledger</a>':'<button class="avatar" data-tab="profile" aria-label="Profile">'+esc((viewing?who.display_name:S.me.name||"?").slice(0,1).toUpperCase())+"</button>")+"</header>"+
+    (S.admin&&!viewing?(()=>{const n=adminUnread();return'<button class="iconb hchat'+(S.tab==="chat"?" on":"")+'" data-tab="chat" aria-label="Chat'+(n?", "+n+" unread":"")+'">'+ic("chat",19)+(n?'<span class="cnt">'+n+"</span>":"")+"</button>"})()+'<a class="btn sec sm" href="../index.html?ledger=1" aria-label="Open the Repack Ledger">'+ic("cards",18)+'Ledger</a>':'<button class="avatar" data-tab="profile" aria-label="Profile">'+avatarIn(viewing?who:(S.me.profile||{display_name:S.me.name}))+"</button>")+"</header>"+
     (viewing?'<div class="viewbar">'+ic("eye",18)+"Viewing "+esc(who.display_name)+"'s portal | read-only<button data-act=\"exit-view\">Exit</button></div>":"");
   let body="";
-  if(consignerView){body=S.tab==="items"?cItems():S.tab==="profile"?cProfile():cHome()}
+  if(consignerView){body=S.tab==="items"?cItems():S.tab==="profile"?cProfile():S.tab==="chat"?chatThread(S.viewAs||S.me.id):cHome()}
+  else if(S.tab==="chat")body=S.chatWith?chatThread(S.chatWith):aChat();
   else body=S.tab==="review"?aReview():S.tab==="qc"?aQC():S.tab==="payouts"?aPayouts():S.tab==="settings"?aSettings():aOverview();
-  $("#app").innerHTML=head+"<main>"+body+"</main><nav>"+tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+(t[0]==="scan"?" scanb":"")+'"><span class="nb">'+ic(t[2],22)+"</span>"+t[1]+(t[3]?'<span class="cnt">'+t[3]+"</span>":"")+"</button>").join("")+"</nav>";
+  $("#app").innerHTML=head+"<main"+(S.tab==="chat"&&(consignerView||S.chatWith)?' class="chatmain"':"")+">"+body+"</main><nav>"+tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+(t[0]==="scan"?" scanb":"")+'"><span class="nb">'+ic(t[2],22)+"</span>"+t[1]+(t[3]?'<span class="cnt">'+t[3]+"</span>":"")+"</button>").join("")+"</nav>";
   bind();
+  if(S.tab==="chat")chatOpened(consignerView?(S.viewAs||S.me.id):S.chatWith);
 }
 function bind(){
-  $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab;if(t==="scan"){if(S.viewAs){toast("Read-only view");return}openScanner();return}S.tab=t;render();scrollTo(0,0)}));
+  $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab;if(t==="scan"){if(S.viewAs){toast("Read-only view");return}openScanner();return}if(t==="chat"&&S.admin&&!S.viewAs)S.chatWith=null;S.tab=t;render();if(t!=="chat")scrollTo(0,0)}));
   $$("[data-act]").forEach(b=>b.addEventListener("click",e=>{const f=ACT[b.dataset.act];if(f){e.stopPropagation();f(b.dataset,b)}}));
   $$("[data-item]").forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item)}));
 }
@@ -558,7 +613,8 @@ function cItems(){
 // ---------- consigner: profile ----------
 function cProfile(){
   const p=profOf(S.viewAs||S.me.id),ro=!!S.viewAs;
-  let h='<div class="sech" style="margin-top:8px"><h3>'+esc(p.display_name)+'</h3><span class="tiny">'+esc(p.email||"")+"</span></div>";
+  let h='<div class="me"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+"</small>"+
+    (ro?"":'<div class="avb"><button class="btn sec sm" data-act="avatar-pick">'+ic("camera",17)+(p.avatar_path?"Change photo":"Add a photo")+"</button>"+(p.avatar_path?'<button class="btn sec sm" data-act="avatar-rm">Remove</button>':"")+"</div>")+"</div></div>";
   h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(ro?'<div class="kv"><span>Method</span><b>'+esc(payLabel(p))+"</b></div>":
     '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
   if(!ro){
@@ -570,6 +626,102 @@ function cProfile(){
     pushLabel()},0);
   return h;
 }
+
+// ---------- profile photos ----------
+const avUrl=p=>p&&p.avatar_path&&S.purl.get(p.avatar_path)?S.purl.get(p.avatar_path).url:"";
+const avatarIn=p=>avUrl(p)?'<img src="'+esc(avUrl(p))+'" alt="">':esc(((p&&p.display_name)||"?").slice(0,1).toUpperCase());
+// square, centered, 512 px
+function squarePhoto(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=Math.min(512,m);
+  c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
+function pickAvatar(){
+  const i=document.createElement("input");i.type="file";i.accept="image/*";
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;const b=await squarePhoto(f);if(!b){toast("That photo couldn't be opened. Try another one.");return}
+    toast("Saving your photo");const path=S.me.id+"/avatar-"+Date.now()+".jpg";
+    try{const up=await sb.storage.from("consign-photos").upload(path,b,{contentType:"image/jpeg"});if(up.error)throw up.error;
+      const r=await sb.rpc("consign_set_avatar",{p_path:path});if(r.error){try{await sb.storage.from("consign-photos").remove([path])}catch(e){}throw r.error}
+      if(r.data)try{await sb.storage.from("consign-photos").remove([r.data])}catch(e){}
+      toast("Profile photo saved");await loadAll();render()}catch(e){toast("The photo didn't save: "+errText(e))}};
+  i.click();
+}
+async function removeAvatar(){
+  const r=await api(sb.rpc("consign_set_avatar",{p_path:null}));if(!r)return;
+  if(r.data)try{await sb.storage.from("consign-photos").remove([r.data])}catch(e){}
+  toast("Profile photo removed");await loadAll();render();
+}
+
+// ---------- chat ----------
+// one conversation per consigner. Any admin can answer; consigners only ever see their own.
+const msgsOf=cid=>S.msgs.filter(m=>m.consigner_id===cid);
+const theirs=m=>S.admin?!m.from_admin:m.from_admin;
+function unreadFor(cid){const r=S.reads.get(cid)||"";return msgsOf(cid).filter(m=>theirs(m)&&m.sender_id!==S.me.id&&m.created_at>r).length}
+const threadIds=()=>[...new Set(S.msgs.map(m=>m.consigner_id))];
+const adminUnread=()=>S.admin?threadIds().reduce((n,c)=>n+unreadFor(c),0):0;
+const dayLabel=ts=>{const d=new Date(ts),t=todayISO(),i=isoOf(d);return i===t?"Today":i===addDays(t,-1)?"Yesterday":MON[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():"")};
+const clock=ts=>new Date(ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+function bubbles(cid){
+  const l=msgsOf(cid);if(!l.length)return'<div class="chatempty">'+ic("chat",28)+"<b>"+(S.admin&&!S.viewAs?"No messages yet":"Questions about a claim, pickup or payout?")+"</b>"+(S.admin&&!S.viewAs?"Say hello to "+esc(profOf(cid).display_name)+".":"Send us a message. Izea, Mila or Alex will reply here.")+"</div>";
+  let h="",day="",prev=null;
+  for(const m of l){
+    const d=dayLabel(m.created_at);if(d!==day){h+='<div class="cday">'+esc(d)+"</div>";day=d;prev=null}
+    const right=S.admin&&!S.viewAs?m.from_admin:!m.from_admin,run=prev&&prev.sender_id===m.sender_id&&new Date(m.created_at)-new Date(prev.created_at)<300000;
+    const label=!run&&m.from_admin&&!(S.admin&&!S.viewAs&&m.sender_id===S.me.id)?m.sender_name:"";
+    h+='<div class="msg '+(right?"me":"them")+(run?" run":"")+'">'+(label?'<span class="who">'+esc(label)+"</span>":"")+'<div class="bub">'+esc(m.body)+'</div><span class="at">'+clock(m.created_at)+"</span></div>";
+    prev=m;
+  }
+  return h;
+}
+function chatThread(cid){
+  const ro=!!S.viewAs,admin=S.admin&&!S.viewAs,p=profOf(cid);
+  let h=admin?'<div class="chead"><button class="iconb" data-act="chat-back" aria-label="All chats">'+ic("back",18)+'</button><span class="cav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+'</small></div><button class="btn sec sm" data-act="consigner" data-id="'+cid+'">Details</button></div>'
+    :'<div class="chead"><span class="cav team"><img src="../icon-192.png" alt=""></span><div class="ct"><b>'+(ro?esc(p.display_name)+" and us":"Ozone and Ferex")+"</b><small>"+(ro?"Read-only":"Any of us can reply")+"</small></div></div>";
+  h+='<div id="chatlist" class="chatlist">'+bubbles(cid)+"</div>";
+  if(!ro)h+='<form id="chatf" class="composer" autocomplete="off"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message"></textarea><button class="send" type="submit" aria-label="Send">'+ic("send",20)+"</button></form>";
+  setTimeout(()=>wireChat(cid),0);
+  return h;
+}
+function wireChat(cid){
+  const list=$("#chatlist");if(list)scrollTo(0,document.body.scrollHeight);
+  const f=$("#chatf");if(!f)return;const t=$("#chatin",f);
+  const grow=()=>{t.style.height="42px";t.style.height=Math.min(Math.max(t.scrollHeight+2,42),140)+"px"};
+  t.addEventListener("input",grow);
+  t.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/iphone|ipad|android/i.test(navigator.userAgent)){e.preventDefault();f.requestSubmit()}});
+  f.addEventListener("submit",async e=>{e.preventDefault();const body=t.value.trim();if(!body)return;const b=$(".send",f);b.disabled=true;
+    const r=await sb.rpc("consign_send",S.admin?{p_body:body,p_consigner:cid}:{p_body:body});b.disabled=false;
+    if(r.error){toast(errText(r.error));return}
+    t.value="";grow();t.focus();S.reads.set(cid,new Date().toISOString());
+    const got=await sb.from("consign_messages").select("*").eq("id",r.data).maybeSingle();if(got.data)gotMessage(got.data)});
+}
+// a new message arrived (live) or was just sent
+function gotMessage(m){
+  if(!m||S.msgs.some(x=>x.id===m.id))return;S.msgs.push(m);S.msgs.sort((a,b)=>a.id-b.id);
+  const open=S.tab==="chat"&&(S.admin&&!S.viewAs?S.chatWith:(S.viewAs||S.me.id))===m.consigner_id;
+  if(open){const l=$("#chatlist");if(l){l.innerHTML=bubbles(m.consigner_id);scrollTo(0,document.body.scrollHeight)}chatOpened(m.consigner_id);return}
+  if(S.tab==="chat"&&S.admin&&!S.chatWith&&!$(".overlay")){render();return}
+  paintBadges();
+}
+let readT=0;
+function chatOpened(cid){
+  if(!cid||S.viewAs||document.hidden||!unreadFor(cid))return;
+  S.reads.set(cid,new Date().toISOString());paintBadges();
+  clearTimeout(readT);readT=setTimeout(()=>sb.rpc("consign_chat_read",S.admin?{p_consigner:cid}:{}).then(()=>{},()=>{}),300);
+}
+function paintBadges(){
+  const n=S.admin&&!S.viewAs?adminUnread():S.viewAs?0:unreadFor(S.me.id);
+  $$('[data-tab="chat"]').forEach(b=>{let c=b.querySelector(".cnt");if(!n){if(c)c.remove();return}if(!c){c=document.createElement("span");c.className="cnt";b.appendChild(c)}c.textContent=n});
+}
+function aChat(){
+  const ids=threadIds().map(id=>({id,last:msgsOf(id).slice(-1)[0]})).sort((a,b)=>b.last.id-a.last.id);
+  let h='<div class="sech" style="margin-top:8px"><h3>Chats</h3><button class="lk" data-act="chat-new">New message</button></div>';
+  if(!ids.length)return h+'<div class="empty"><b>No chats yet</b>When a consigner messages you, it shows up here. Any of you can reply.<div class="actions"><button class="btn block" data-act="chat-new">'+ic("chat",20)+"Message a consigner</button></div></div>";
+  return h+ids.map(({id,last})=>{const p=profOf(id),n=unreadFor(id),by=last.from_admin?(last.sender_id===S.me.id?"You":last.sender_name)+": ":"";
+    return'<button class="person chatrow'+(n?" unread":"")+'" data-act="chat-open" data-id="'+id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(by+last.body)+'</small></span><span class="amt"><small>'+esc(dayLabel(last.created_at)==="Today"?clock(last.created_at):dayLabel(last.created_at))+"</small>"+(n?'<span class="ub">'+n+"</span>":"")+"</span></button>"}).join("");
+}
+function chatPicker(){
+  const cs=consigners().filter(p=>p.active);
+  const el=sheet('<h2>Message a consigner</h2>'+(cs.length?cs.map(p=>'<button class="person" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email)+"</small></span></button>").join(""):'<p class="hint">Add a consigner first.</p>')+'<div class="actions"><button class="btn sec block" data-close>Cancel</button></div>');
+  $$("[data-id]",el).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);openChat(b.dataset.id)}));
+}
+function openChat(cid){S.viewAs=null;S.tab="chat";S.chatWith=S.admin?cid:null;render()}
 
 // ---------- recent Card Ladder sales ----------
 const PLAT={EBAY:"eBay",GOLDIN:"Goldin",HERITAGE:"Heritage",PWCC:"PWCC",ALT:"Alt",FANATICS:"Fanatics",MYSLABS:"MySlabs"};
@@ -828,14 +980,15 @@ function aOverview(){
   if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>";
   h+=cs.map(p=>{const l=wk.filter(i=>i.consigner_id===p.id&&i.status!=="draft"),cnt={};l.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
     const tot=round2(sum(l.filter(i=>LIVE.includes(i.status)),i=>valOf(i).p)),paid=round2(sum(pays.filter(x=>x.consigner_id===p.id),x=>x.amount));
-    return'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+esc(p.display_name.slice(0,1).toUpperCase())+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc(payLabel(p))+'</small><span class="pills">'+Object.keys(ADMIN_STATUS).filter(k=>cnt[k]).map(k=>'<span class="pill '+(STATUS[k].t||"")+'">'+ADMIN_STATUS[k]+" "+cnt[k]+"</span>").join("")+(l.length?"":'<span class="pill">Nothing this week</span>')+'</span></span><span class="amt"><b class="num">'+money(tot)+"</b><small>paid "+money(paid)+"</small></span></button>"}).join("");
+    return'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc(payLabel(p))+'</small><span class="pills">'+Object.keys(ADMIN_STATUS).filter(k=>cnt[k]).map(k=>'<span class="pill '+(STATUS[k].t||"")+'">'+ADMIN_STATUS[k]+" "+cnt[k]+"</span>").join("")+(l.length?"":'<span class="pill">Nothing this week</span>')+'</span></span><span class="amt"><b class="num">'+money(tot)+"</b><small>paid "+money(paid)+"</small></span></button>"}).join("");
   return h;
 }
 function consignerSheet(id){
   const p=profOf(id),items=S.items.filter(i=>i.consigner_id===id&&i.status!=="draft"),pays=S.payouts.filter(x=>x.consigner_id===id);
-  const el=sheet('<h2>'+esc(p.display_name)+'</h2><p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Slabs submitted</span><b>"+items.length+"</b><span>Paid to date</span><b>"+money(sum(pays,x=>x.amount))+"</b><span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
-    '<div class="menu"><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button></div>"+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Slabs submitted</span><b>"+items.length+"</b><span>Paid to date</span><b>"+money(sum(pays,x=>x.amount))+"</b><span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
+    '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button></div>"+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   $$("[data-k]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.k;
+    if(k==="chat"){closeSheet(el);openChat(id)}
     if(k==="view"){closeSheet(el);S.viewAs=id;S.tab="home";S.viewWeek=S.week;render();scrollTo(0,0)}
     if(k==="edit"){closeSheet(el);editConsigner(p)}
     if(k==="pw"){closeSheet(el);setPassword(p)}
@@ -1173,6 +1326,8 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
+  "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),
+  "avatar-pick":()=>pickAvatar(),"avatar-rm":()=>removeAvatar(),
   pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),
   scan:()=>openScanner(),"type-cert":()=>typeCert(),"review-claim":()=>reviewClaim(),
   "rm-item":async d=>{if(await api(sb.rpc("consign_remove",{p_item:d.id}))){await loadAll();render()}},
