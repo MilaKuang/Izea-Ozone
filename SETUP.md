@@ -479,3 +479,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v122
 - CSV exports on iPhone no longer save an extra text file with the file name in it (the share sheet was given a title, which Save to Files kept as its own file).
 - Send to LastPack: CSV now comes with lastpack-invoice-<date>.txt listing every slab (name, cert, ours or which consigner, market, 92%), with total market and the sale at 92%, split by ours and each consigner.
+
+## consign-7.sql (database only)
+- Recording a repacker sale for a slab whose payout was already locked now sends the consigner a "Sold" notification (once, not again on a re-import).

@@ -832,11 +832,13 @@ create table if not exists public.consign_sales (
 create or replace function public.consign_record_sale(p_item uuid, p_repacker text, p_value numeric, p_pct numeric,
   p_date date default null, p_file text default '') returns void
 language plpgsql security definer set search_path = public as $$
-declare it public.consign_items;
+declare it public.consign_items; was_locked boolean; had_sale boolean;
 begin
   if not public.c_is_admin() then raise exception 'not allowed'; end if;
   select * into it from public.consign_items where id = p_item for update;
   if it.id is null then raise exception 'Slab not found'; end if;
+  was_locked := it.status = 'locked';
+  select exists (select 1 from public.consign_sales where item_id = p_item) into had_sale;
   if it.status not in ('approved', 'received', 'qc_passed', 'locked') then
     raise exception '% is % and cannot be marked sold', coalesce(nullif(it.card_name, ''), 'Cert ' || it.cert), it.status;
   end if;
@@ -858,6 +860,10 @@ begin
     select * into it from public.consign_items where id = p_item;
     perform public.consign_notify(it.consigner_id, 'locked', 'Sold: ' || coalesce(nullif(it.card_name, ''), 'Cert ' || it.cert),
       'Your payout is locked at ' || '$' || to_char(it.final_payout, 'FM999,990.00') || ' | we will send it soon');
+  elsif was_locked and not had_sale then
+    -- payout was already locked: still tell the consigner it sold (once, not on a re-import)
+    perform public.consign_notify(it.consigner_id, 'locked', 'Sold: ' || coalesce(nullif(it.card_name, ''), 'Cert ' || it.cert),
+      'Your $' || to_char(it.final_payout, 'FM999,990.00') || ' payout goes out once ' || p_repacker || ' pays us');
   end if;
 end $$;
 
