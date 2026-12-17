@@ -2,7 +2,7 @@
 // Works on ImageData only (no DOM), so it runs in a Web Worker. Needs zxing-wasm's reader (ZXingWASM global).
 (function(G){
 "use strict";
-const OPT={ys:2,band:true};
+const OPT={ys:2,band:true,tiltN:2,tiltUp:1,tiltRot:false};
 // newer PSA labels use Code 128 (or a QR on the back); older labels use Interleaved 2 of 5 (ITF), some Code 39
 const FORMATS=["Code128","QRCode","ITF","Code39"];
 const certOf=t=>{const s=String(t||"").trim();const m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
@@ -16,7 +16,7 @@ async function zread(id,opt){
     let t=String(x.text||"").trim();if(x.format==="ITF"){if(!/^\d{8}$|^\d{10}$/.test(t))continue;if(t.length===10&&t[0]==="0")t=t.slice(1)}
     const c=certOf(t);if(!c)continue;
     const p=x.position,mx=p?(p.topLeft.x+p.topRight.x+p.bottomLeft.x+p.bottomRight.x)/4:cx,my=p?(p.topLeft.y+p.topRight.y+p.bottomLeft.y+p.bottomRight.y)/4:cy,d=(mx-cx)*(mx-cx)+(my-cy)*(my-cy);
-    if(d<bd){bd=d;best={cert:c,format:x.format}}}
+    if(d<bd){bd=d;best={cert:c,format:x.format,at:[Math.round(mx),Math.round(my)]}}}
   return best;
 }
 function lumOf(id){const d=id.data,n=id.width*id.height,g=new Uint8ClampedArray(n);for(let i=0,j=0;i<n;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;return g}
@@ -69,6 +69,48 @@ function hSharpUp(l,w,h,sig,amt,up){const W=w*up,o=new Uint8ClampedArray(W*h),k=
   for(let y=0;y<h;y++){const b=y*w;for(let x=0;x<w;x++){let a=0;for(let j=-k;j<=k;j++)a+=l[b+Math.min(w-1,Math.max(0,x+j))]*g[j+k];row[x]=l[b+x]+amt*(l[b+x]-a/gs)}
     for(let X=0;X<W;X++){const xs=(X+0.5)/up-0.5,x0=Math.max(0,Math.min(w-2,Math.floor(xs))),f=Math.max(0,Math.min(1,xs-x0));const v=row[x0]*(1-f)+row[x0+1]*f;o[y*W+X]=v<0?0:v>255?255:v}}
   return{l:o,w:W}}
+// ---- tilted labels: find barcode patches at any angle, then cut each one out upright ----
+// A PSA barcode is wide and short, so once it tilts past ~10 degrees no straight row crosses every bar
+// and the reader sees nothing. Small cells whose edges all run one way (high "coherence") are grouped
+// with touching cells of the same direction; each strong group is a barcode candidate.
+function tiltRegions(l,w,h,cell,maxN){
+  const cw=Math.floor(w/cell),ch=Math.floor(h/cell),n=cw*ch,phi=new Float32Array(n),wt=new Float32Array(n);
+  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){let sxx=0,syy=0,sxy=0;
+    const y0=Math.max(1,cy*cell),y1=Math.min(h-1,(cy+1)*cell),x0=Math.max(1,cx*cell),x1=Math.min(w-1,(cx+1)*cell);
+    for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x++){const i=y*w+x,gx=l[i+1]-l[i-1],gy=l[i+w]-l[i-w];sxx+=gx*gx;syy+=gy*gy;sxy+=gx*gy}
+    const e=sxx+syy,k=cy*cw+cx;if(e<cell*cell*120)continue;const d=sxx-syy,coh=Math.sqrt(d*d+4*sxy*sxy)/e;if(coh<0.72)continue;
+    phi[k]=0.5*Math.atan2(2*sxy,d);wt[k]=e*coh*coh}
+  // group touching cells whose bar direction agrees (within ~12 degrees, wrapping at 180)
+  const lab=new Int32Array(n).fill(-1),groups=[],near=(a,b)=>{let d=Math.abs(a-b);if(d>Math.PI/2)d=Math.PI-d;return d<0.21};
+  for(let s=0;s<n;s++){if(!wt[s]||lab[s]>=0)continue;const gi=groups.length,q=[s];lab[s]=gi;let W=0,c2=0,s2=0;const cells=[];
+    while(q.length){const k=q.pop(),x=k%cw,y=(k/cw)|0;cells.push(k);W+=wt[k];c2+=wt[k]*Math.cos(2*phi[k]);s2+=wt[k]*Math.sin(2*phi[k]);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=cw||Y>=ch)continue;const j=Y*cw+X;if(wt[j]&&lab[j]<0&&near(phi[j],phi[k])){lab[j]=gi;q.push(j)}}}
+    groups.push({cells,W,th:0.5*Math.atan2(s2,c2)})}
+  const out=[];
+  for(const g of groups.filter(g=>g.cells.length>=4).sort((a,b)=>b.W-a.W).slice(0,maxN||3)){
+    const c=Math.cos(g.th),s=Math.sin(g.th);let mx=0,my=0;for(const k of g.cells){mx+=(k%cw+0.5)*cell;my+=(((k/cw)|0)+0.5)*cell}mx/=g.cells.length;my/=g.cells.length;
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(const k of g.cells){const px=(k%cw+0.5)*cell-mx,py=(((k/cw)|0)+0.5)*cell-my,u=px*c+py*s,v=-px*s+py*c;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+    // across the bars: room for the quiet zone and edge bars the cells missed; along the bars: half a cell
+    const pu=(u1-u0)*0.18+cell*1.5,pv=cell*0.9;
+    // a PSA barcode is much wider than tall; a tall or square patch is text, art or an edge
+    if(u1-u0+2*pu<cell*5||(u1-u0+2*pu)<1.6*(v1-v0+2*pv))continue;
+    out.push({th:g.th,cx:mx,cy:my,u0:u0-pu,u1:u1+pu,v0:v0-pv,v1:v1+pv,W:g.W})}
+  return out}
+// the patch, turned so the bars stand straight up (bilinear sampling, `up` = optional enlargement)
+function upright(l,w,h,r,up){
+  const c=Math.cos(r.th),s=Math.sin(r.th),PW=Math.max(8,Math.round((r.u1-r.u0)*up)),PH=Math.max(8,Math.round((r.v1-r.v0)*up)),o=new Uint8ClampedArray(PW*PH);
+  for(let y=0;y<PH;y++){const v=r.v0+y/up;for(let x=0;x<PW;x++){const u=r.u0+x/up;
+    let sx=r.cx+u*c-v*s,sy=r.cy+u*s+v*c;if(sx<0)sx=0;if(sy<0)sy=0;if(sx>w-1.001)sx=w-1.001;if(sy>h-1.001)sy=h-1.001;
+    const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i=y0*w+x0;
+    o[y*PW+x]=(l[i]*(1-fx)+l[i+1]*fx)*(1-fy)+(l[i+w]*(1-fx)+l[i+w+1]*fx)*fy}}
+  return{l:o,w:PW,h:PH}}
+// 0 when the bars already stand straight (or lie flat): the plain reads above cover those
+const offAxis=th=>{const a=Math.abs(th)%(Math.PI/2);return Math.min(a,Math.PI/2-a)};
+// how far apart two bar directions are (they repeat every 180 degrees)
+const angGap=(a,b)=>{const d=Math.abs(a-b)%Math.PI;return Math.min(d,Math.PI-d)};
+// live-video order of (search size, read way); fine + flattened first, it rescued the most real labels
+const TILT_PLAN=[["fine","f"],["coarse","l"],["fine","l"],["coarse","f"],["fine","s"],["coarse","s"]];
 // share of the frame that is blown-out white (glare), for the on-screen hint
 function glareOf(l){let n=0;for(let i=0;i<l.length;i+=3)if(l[i]>=250)n++;return n/(l.length/3)}
 // level "fast": for live video, ~1 heavy step per frame. "full": every step, for a still photo.
@@ -77,6 +119,22 @@ async function readFrame(id,level,state){
   let r=await zread(id);if(r)return Object.assign(r,{how:"raw"});
   const l=lumOf(id),glare=glareOf(l),fl=flatten(l,w,h,Math.max(6,Math.round(w/70)),0.15);
   r=await zread(grayID(fl,w,h));if(r)return Object.assign(r,{how:"flat",glare});
+  // tilted slab: read each barcode-looking patch turned upright.
+  // Two search sizes: fine cells find short PSA barcodes, coarse cells find big or blurry ones.
+  // Ways to read a patch: as is | glare-flattened | flattened, smoothed along the bars and sharpened across them.
+  const fine=Math.max(7,Math.round(Math.max(w,h)/125)),coarse=Math.max(10,Math.round(Math.max(w,h)/90));
+  const TV={l:g=>upright(l,w,h,g,OPT.tiltUp),f:g=>upright(fl,w,h,g,OPT.tiltUp),
+    s:g=>{const p=upright(fl,w,h,g,1),s=barSmooth(p.l,p.w,p.h,0,Math.min(8,Math.max(3,Math.round(p.h/8))),0.1,0.5,OPT.ys),u=hSharpUp(s.l,p.w,s.h,1.2,1.0,2);return{l:u.l,w:u.w,h:s.h}}};
+  // live video tries one size and one way per frame (the camera gives many frames); a still photo tries them all
+  const PLAN=level==="full"?[[fine,"fls"],[coarse,"fls"]]:[TILT_PLAN[state?(state.tk=((state.tk|0)+1)%TILT_PLAN.length):0]].map(([c,v])=>[c==="fine"?fine:coarse,v]);
+  const tried=[];
+  for(const [cell,ways] of PLAN){
+    const regs=tiltRegions(l,w,h,cell,level==="full"?3:OPT.tiltN).filter(x=>offAxis(x.th)>0.04);
+    for(const g of regs){
+      // the same barcode found at both sizes: read it once
+      if(tried.some(t=>Math.abs(t.cx-g.cx)<cell*2&&Math.abs(t.cy-g.cy)<cell*2&&angGap(t.th,g.th)<0.07))continue;tried.push(g);
+      for(const v of ways){const p=TV[v](g);r=await zread(grayID(p.l,p.w,p.h),{tryRotate:OPT.tiltRot});
+        if(r)return Object.assign(r,{how:"tilt",glare,deg:Math.round(g.th*180/Math.PI)})}}}
   const reg=barRegion(l,w,h,12),R=Math.max(4,Math.round(w/110));
   if(!reg||reg.x1-reg.x0<60||reg.y1-reg.y0<12)return{cert:null,glare,ms:Date.now()-t0};
   const th=reg.th,bb=OPT.band?cropL(fl,w,reg):{l:fl,w,h},bw=bb.w,bh=bb.h;
@@ -90,5 +148,5 @@ async function readFrame(id,level,state){
   }
   return{cert:null,glare,ms:Date.now()-t0};
 }
-G.ScanCore={OPT,readFrame,lumOf,flatten,glareOf,certOf};
+G.ScanCore={OPT,readFrame,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
 })(typeof self!=="undefined"?self:window);

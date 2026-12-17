@@ -482,3 +482,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## consign-7.sql (database only)
 - Recording a repacker sale for a slab whose payout was already locked now sends the consigner a "Sold" notification (once, not again on a re-import).
+
+## v123
+- Scanner reads tilted slabs: the barcode no longer has to be level. Before, a PSA barcode tilted more than about 10 degrees could not be read (it is wide and short, so no straight line crosses every bar). Now the reader finds barcode-shaped patches at any angle, turns each one upright and reads it, with the same glare handling as before. Works in the ledger scanner, the consigner portal scanner and photo reads.
+- Tested on 168 synthetic slab frames (tilted 0-180 degrees, blur, glare, motion): 21% read before, 95% live and 98% from a photo now. On 18 of our own saved scan photos, turned to 20-135 degrees: 0-1 of 18 read before, 7-9 of 18 now (11 of 18 read when straight), no wrong reads.
