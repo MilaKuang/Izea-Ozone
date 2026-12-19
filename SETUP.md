@@ -489,3 +489,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v124
 - Ledger card sheets (edit and view) show the last 5 Card Ladder sales for a slab, like the consigner portal: price, date, where it sold, sale type, title and a View sale link. Needs upgrade-16.sql (adds cards.cl_recent). "Run CL" fills it; RepackBridge.setValues accepts a recent list per cert.
+
+## v125
+- Fix overpaid: when a partner was paid more than a week owes them, the Summary partner card (and the earlier-weeks list in Money) shows "Fix overpaid". Put the extra toward a week that still owes them (adds a minus payout here and a matching payout there), or record the money coming back (a minus payout, back to Ozone if Ozone is the bank).
