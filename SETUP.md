@@ -492,3 +492,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v125
 - Fix overpaid: when a partner was paid more than a week owes them, the Summary partner card (and the earlier-weeks list in Money) shows "Fix overpaid". Put the extra toward a week that still owes them (adds a minus payout here and a matching payout there), or record the money coming back (a minus payout, back to Ozone if Ozone is the bank).
+
+## v126
+- Shelved the last 5 sales on ledger card sheets (SHOW_RECENT=false). The saved sales stay in cards.cl_recent; flip the flag to bring them back.

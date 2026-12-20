@@ -665,7 +665,9 @@ function cfg(){
 const num=v=>v==null?"":+v;
 // Card Ladder's newest same-grade sales for a slab (filled by "run CL"), same look as the consigner portal
 const PLAT={EBAY:"eBay",GOLDIN:"Goldin",HERITAGE:"Heritage",PWCC:"PWCC",ALT:"Alt",FANATICS:"Fanatics",MYSLABS:"MySlabs"};
+const SHOW_RECENT=false; // shelved for now: saved sales stay in cards.cl_recent, just not shown
 function recentSales(c){
+  if(!SHOW_RECENT)return "";
   const L=(c&&Array.isArray(c.recent)?c.recent:[]).filter(x=>x&&x.price!=null).slice(0,5);
   if(!L.length)return "";
   const dt=d=>{const x=new Date(d+"T12:00:00");return isNaN(x)?esc(d||""):x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})};
@@ -968,7 +970,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=125;
+const APP_VERSION=126;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
