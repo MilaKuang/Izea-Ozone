@@ -234,6 +234,7 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 /* admin */
 .queue{margin-bottom:14px}
 .qhead{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
+.arlk{display:inline-flex;align-items:center;gap:6px;margin:12px 2px 4px;font-size:14px;font-weight:650;background:none;border:0;color:var(--acc);cursor:pointer;padding:0;font-family:inherit}
 .rvtools{display:flex;gap:8px;margin:2px 0 0}.rvtools input{flex:1;min-width:0;margin:0}.rvtools select{width:auto;max-width:42%;margin:0}
 .rvh{display:flex;align-items:flex-start;gap:6px}.rvhb{flex:1;min-width:0}.rvmin{flex:none;width:34px;height:34px;margin-top:2px;border:0;border-radius:10px;background:transparent;color:var(--ink2);display:grid;place-items:center;cursor:pointer}.rvmin:active{background:var(--line)}
 .rvsum{font-size:13px;color:var(--ink2);padding:0 2px 8px}.queue.min{padding-bottom:6px}.queue.min .rvsum{padding-bottom:2px}
@@ -394,6 +395,7 @@ const weekLabel=ws=>{if(!ws)return"Not submitted";const e=addDays(ws,6),a=dOf(ws
 const when=ts=>{if(!ts)return"";const d=new Date(ts),m=(Date.now()-d)/6e4;if(m<1)return"just now";if(m<60)return Math.round(m)+" min ago";if(m<1440)return Math.round(m/60)+" h ago";return shortD(isoOf(d))+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const todayISO=()=>isoOf(new Date());
 const ICON={
+  archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   rows:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
@@ -1016,7 +1018,17 @@ const profitOf=it=>{const x=saleOf(it);return x&&it.final_payout!=null?round2(+x
 const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+" paid "+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"};
 
 // ---------- admin: overview ----------
-const consigners=()=>S.profiles.filter(p=>p.role==="consigner");
+const allConsigners=()=>S.profiles.filter(p=>p.role==="consigner");
+// archived consigners leave the lists; their claims, payouts and chats stay
+const consigners=()=>allConsigners().filter(p=>!p.archived_at);
+const archived=()=>allConsigners().filter(p=>p.archived_at).sort((a,b)=>String(b.archived_at).localeCompare(String(a.archived_at)));
+const openItemsOf=id=>S.items.filter(i=>i.consigner_id===id&&["submitted","approved","received","qc_passed","locked"].includes(i.status));
+// turn a login on or off: the login itself (consign-admin) and the profile, so the switch shows the truth
+async function setLogin(id,on){
+  const r=await sb.functions.invoke("consign-admin",{body:{action:"set_active",user_id:id,active:on}});
+  if(r.error||(r.data&&r.data.error))throw new Error((r.data&&r.data.error)||errText(r.error));
+  const u=await sb.from("profiles").update({active:on}).eq("id",id);if(u.error)throw u.error;
+}
 function aOverview(){
   const wk=S.items.filter(i=>i.week_start===S.viewWeek),pays=S.payouts.filter(p=>p.week_start===S.viewWeek),s=weekSummary(wk,pays);
   const pc=S.pricer&&S.pricer.last_seen&&Date.now()-new Date(S.pricer.last_seen)<120000;
@@ -1026,7 +1038,32 @@ function aOverview(){
   if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>";
   const f=S.cf||(S.cf={q:"",sort:"week"});
   if(cs.length>1){setTimeout(csWire,0);h+='<div class="rvtools" style="margin-bottom:10px"><input id="csq" type="search" placeholder="Find a consigner: name, email, phone" value="'+esc(f.q)+'" autocomplete="off"><select id="css" aria-label="Sort consigners">'+[["week","Active this week"],["name","Name A-Z"],["paid","Paid most"],["off","Turned off last"]].map(([k,l])=>'<option value="'+k+'"'+(f.sort===k?" selected":"")+">"+l+"</option>").join("")+"</select></div>"}
-  return h+'<div id="cslist">'+csList()+"</div>";
+  const ar=archived().length;
+  return h+'<div id="cslist">'+csList()+"</div>"+(ar?'<button class="lk arlk" data-act="archive-list">'+ic("archive",16)+"Archived consigners ("+ar+")</button>":"");
+}
+// archived consigners: search them, open one to restore it
+function archiveSheet(){
+  const el=sheet('<h2>Archived consigners</h2><p class="hint">Their logins are off. Claims, payouts and chats are kept.</p><input id="arq" type="search" placeholder="Search name, email, phone" autocomplete="off" style="margin:10px 0"><div id="arl"></div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  const paint=()=>{const t=$("#arq",el).value.trim().toLowerCase(),l=archived().filter(p=>!t||[p.display_name,p.email,p.phone].some(v=>String(v||"").toLowerCase().includes(t)));
+    $("#arl",el).innerHTML=l.length?l.map(p=>'<button class="person off" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email)+'</small><span class="pills"><span class="pill">Archived '+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+'</span></span></span><span class="amt"><b class="num">'+money(sum(S.payouts.filter(x=>x.consigner_id===p.id),x=>x.amount))+"</b><small>paid all time</small></span></button>").join(""):'<div class="empty"><b>No matches</b></div>';
+    $$("[data-id]",$("#arl",el)).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);consignerSheet(b.dataset.id)}))};
+  $("#arq",el).addEventListener("input",paint);paint();
+}
+function archiveConsigner(p){
+  const open=openItemsOf(p.id);
+  if(open.length){toast(p.display_name+" still has "+plural(open.length,"open slab")+". Pay, deny or return them first.");return}
+  const el=sheet('<h2>Archive '+esc(p.display_name)+'?</h2><p class="hint">They leave the consigner list and their login turns off. Their claims, payouts and chats are kept, and you can restore them any time from Archived consigners.</p><div class="actions"><button class="btn bad" id="arok">'+ic("archive",20)+'Archive</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#arok",el).addEventListener("click",async e=>{e.target.disabled=true;
+    try{if(p.active)await setLogin(p.id,false);const u=await sb.from("profiles").update({archived_at:new Date().toISOString(),archived_by:S.me.name||"Admin"}).eq("id",p.id);
+      if(u.error)throw /archived_at/.test(u.error.message)?new Error("Run consign-8.sql in Supabase first"):u.error;
+      closeSheet(el);toast(p.display_name+" archived");await loadAll();render()}catch(x){e.target.disabled=false;toast(errText(x))}});
+}
+function restoreConsigner(p){
+  const el=sheet('<h2>Restore '+esc(p.display_name)+'?</h2><p class="hint">They go back to the consigner list.</p><label class="chk"><input type="checkbox" id="rson" checked>Turn their login back on</label><div class="actions"><button class="btn" id="rsok">'+ic("check",20)+'Restore</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#rsok",el).addEventListener("click",async e=>{e.target.disabled=true;
+    try{const u=await sb.from("profiles").update({archived_at:null,archived_by:null}).eq("id",p.id);if(u.error)throw u.error;
+      if($("#rson",el).checked)await setLogin(p.id,true);
+      closeSheet(el);toast(p.display_name+" restored");await loadAll();render()}catch(x){e.target.disabled=false;toast(errText(x))}});
 }
 // the consigner list on Overview: search and sort, repainted on its own so typing keeps focus
 function csList(){
@@ -1048,15 +1085,18 @@ function csWire(){
 function consignerSheet(id){
   const p=profOf(id),items=S.items.filter(i=>i.consigner_id===id&&i.status!=="draft"),pays=S.payouts.filter(x=>x.consigner_id===id);
   const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Slabs submitted</span><b>"+items.length+"</b><span>Paid to date</span><b>"+money(sum(pays,x=>x.amount))+"</b><span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
-    '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button></div>"+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+    (p.archived_at?'<div class="verdict wait"><div class="vt">'+ic("archive",18)+"Archived</div><p>"+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+". They don't show in the consigner list.</p></div>":"")+
+    '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>"+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   $$("[data-k]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.k;
     if(k==="chat"){closeSheet(el);openChat(id)}
     if(k==="view"){closeSheet(el);S.viewAs=id;S.tab="home";S.viewWeek=S.week;render();scrollTo(0,0)}
     if(k==="edit"){closeSheet(el);editConsigner(p)}
     if(k==="pw"){closeSheet(el);setPassword(p)}
     if(k==="csv")download("consigner-"+p.display_name.replace(/[^\w]+/g,"-").toLowerCase()+"-"+todayISO()+".csv",itemsCSV(items));
-    if(k==="active"){b.disabled=true;const r=await sb.functions.invoke("consign-admin",{body:{action:"set_active",user_id:id,active:!p.active}});b.disabled=false;
-      if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}closeSheet(el);toast(p.active?"Login turned off":"Login turned on");await loadAll();render()}
+    if(k==="active"){b.disabled=true;try{await setLogin(id,!p.active)}catch(x){b.disabled=false;toast(errText(x));return}
+      closeSheet(el);toast(p.active?"Login turned off":"Login turned on");await loadAll();render()}
+    if(k==="archive"){closeSheet(el);archiveConsigner(p)}
+    if(k==="restore"){closeSheet(el);restoreConsigner(p)}
   }));
 }
 function consignerForm(p){
@@ -1270,7 +1310,7 @@ function aSettings(){
   const st=S.settings||{},DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   let h='<div class="sech" style="margin-top:8px"><h3>What we buy</h3><span class="tiny">Same rates for every consigner</span></div><div class="menu">'+S.rules.map(r=>'<button class="mi'+(r.active?"":" off")+'" data-act="rule" data-id="'+r.id+'"><span class="ruleh"><span class="rt"><b>'+esc(r.name)+'</b><em>'+esc(r.kind==="single"?"Off for now | slabs only":r.active?ruleBlurb(r):"Not accepting")+'</em></span><span class="pct num">'+(+r.pay_pct)+"%</span></span></button>").join("")+"</div>";
   h+='<div class="sech"><h3>Consigner area</h3></div><div class="box"><form id="csf"><label for="rd">Week starts on</label><select id="rd" name="rd">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(+st.reset_day===i?" selected":"")+">"+d+"</option>").join("")+'</select><p class="tiny">Weeks are kept forever. Claims stay in the week they were submitted in.</p><div class="actions"><button class="btn sec block" type="submit">Save</button></div></form></div>';
-  h+='<div class="sech"><h3>Export</h3></div><div class="box"><div class="row2"><div><label for="xc">Consigner</label><select id="xc"><option value="">Everyone</option>'+consigners().map(p=>'<option value="'+p.id+'">'+esc(p.display_name)+"</option>").join("")+'</select></div><div><label for="xw">Week</label><select id="xw"><option value="">All weeks</option>'+[...new Set(S.items.map(i=>i.week_start).filter(Boolean))].sort().reverse().map(w=>'<option value="'+w+'">'+esc(weekLabel(w))+"</option>").join("")+'</select></div><div><label for="xr">Category</label><select id="xr"><option value="">All</option>'+S.rules.map(r=>'<option value="'+r.id+'">'+esc(r.name)+"</option>").join("")+'</select></div><div><label for="xs">Status</label><select id="xs"><option value="">All</option>'+Object.entries(ADMIN_STATUS).filter(([k])=>k!=="draft").map(([k,v])=>'<option value="'+k+'">'+v+"</option>").join("")+'</select></div></div><div class="actions"><button class="btn block" data-act="export-all">'+ic("download",20)+"Download CSV</button></div></div>";
+  h+='<div class="sech"><h3>Export</h3></div><div class="box"><div class="row2"><div><label for="xc">Consigner</label><select id="xc"><option value="">Everyone</option>'+allConsigners().map(p=>'<option value="'+p.id+'">'+esc(p.display_name)+"</option>").join("")+'</select></div><div><label for="xw">Week</label><select id="xw"><option value="">All weeks</option>'+[...new Set(S.items.map(i=>i.week_start).filter(Boolean))].sort().reverse().map(w=>'<option value="'+w+'">'+esc(weekLabel(w))+"</option>").join("")+'</select></div><div><label for="xr">Category</label><select id="xr"><option value="">All</option>'+S.rules.map(r=>'<option value="'+r.id+'">'+esc(r.name)+"</option>").join("")+'</select></div><div><label for="xs">Status</label><select id="xs"><option value="">All</option>'+Object.entries(ADMIN_STATUS).filter(([k])=>k!=="draft").map(([k,v])=>'<option value="'+k+'">'+v+"</option>").join("")+'</select></div></div><div class="actions"><button class="btn block" data-act="export-all">'+ic("download",20)+"Download CSV</button></div></div>";
   h+='<div class="menu"><button class="mi" data-act="add-consigner">'+ic("plus")+'<span>Add consigner</span></button><button class="mi" data-act="push">'+ic("bell")+'<span>Notify me about new claims</span><em id="pushst">Checking</em></button><a class="mi" href="../index.html?ledger=1">'+ic("cards")+'<span>Repack Ledger</span></a><button class="mi" data-act="forget-area">'+ic("history")+'<span>Ask which area on open</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
   setTimeout(()=>{const f=$("#csf");if(f)f.addEventListener("submit",async e=>{e.preventDefault();
     if(await api(sb.from("consign_settings").update({reset_day:+f.rd.value,updated_by:S.me.name}).eq("id",1))){toast("Saved");await loadAll();render()}});pushLabel()},0);
@@ -1415,6 +1455,7 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
+  "archive-list":()=>archiveSheet(),
   "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),
   "avatar-pick":()=>pickAvatar(),"avatar-rm":()=>removeAvatar(),
   pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),

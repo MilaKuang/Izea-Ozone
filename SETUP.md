@@ -528,3 +528,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v136
 - Consigner portal Overview (admin): the Consigners list has a search box (name, email, phone, payout method) and a sort: Active this week (default, biggest buyouts first), Name A-Z, Paid most, or Turned off last.
+
+## v137 (run consign-8.sql)
+- Fix: "Turn login back on" now works. Turning a login off was blocking the sign-in but the profile kept saying Active, so the switch never offered to turn it back on. The portal now updates the profile itself, and consign-8.sql lets the consign-admin function's changes stick too.
+- Archive a consigner: from their sheet, Archive consigner (only when they have no open slabs). Their login turns off and they leave the Overview list; claims, payouts and chats are kept, and exports still include them. "Archived consigners (n)" under the list opens a searchable archive, where Restore puts them back (and can turn their login back on).
