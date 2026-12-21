@@ -776,7 +776,7 @@ const payName=x=>"payout-"+(profOf(x.consigner_id).display_name||"consigner").re
 function payInfo(x){const c=S.claims.find(k=>k.id===x.claim_id)||{},l=payItems(x),p=profOf(x.consigner_id);
   return{c,l,p,rows:l.map(i=>({name:nameOf(i),cert:i.cert||"",grade:((i.grader||"PSA")+" "+(gradeOf(i)||"")).trim(),value:mktOf(i),pct:+i.pay_pct,pay:owedOf(i)})),meta:[["Paid to",p.display_name],["Date",longD(x.paid_date)],["Amount",money(x.amount)],["Method",x.method||(p.payout_type?payLabel(p):"")],["Paid by",x.paid_by],["Claim","#"+(c.seq||"")],["Slabs",String(l.length)]].concat(x.note?[["Note",x.note]]:[])}}
 function payCSV(x){const d=payInfo(x),q=v=>{v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  return[["Payout statement"],...d.meta,[],["Card","Cert","Grade","Locked value","Pay %","Your payout"],...d.rows.map(r=>[r.name,r.cert,r.grade,r.value.toFixed(2),r.pct,r.pay.toFixed(2)]),["Total","","",round2(sum(d.rows,r=>r.value)).toFixed(2),"",round2(sum(d.rows,r=>r.pay)).toFixed(2)],["Paid","","","","",(+x.amount).toFixed(2)]].map(r=>r.map(q).join(",")).join("\r\n")}
+  return[["Payout statement"],...d.meta,[],["Card","Cert","Grade","Market value","Your payout"],...d.rows.map(r=>[r.name,r.cert,r.grade,r.value.toFixed(2),r.pay.toFixed(2)]),["Total","","",round2(sum(d.rows,r=>r.value)).toFixed(2),round2(sum(d.rows,r=>r.pay)).toFixed(2)],["Amount paid","","","",(+x.amount).toFixed(2)]].map(r=>r.map(q).join(",")).join("\r\n")}
 let pdfLib=null;
 const loadPdf=()=>pdfLib||(pdfLib=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";sc.onload=()=>res(window.jspdf.jsPDF);sc.onerror=()=>{pdfLib=null;rej(new Error("Couldn't load the PDF maker. Check your connection."))};document.head.appendChild(sc)}));
 async function payPDF(x){
@@ -786,16 +786,16 @@ async function payPDF(x){
   doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(money(x.amount),W-M,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("paid "+longD(x.paid_date),W-M,y+16,{align:"right"});
   y+=46;d.meta.filter(m=>m[0]!=="Amount").forEach((m,i)=>{const cx=M+(i%2)*(W-2*M)/2,cy=y+Math.floor(i/2)*16;doc.setTextColor(110);doc.text(m[0],cx,cy);doc.setTextColor(0);doc.text(String(m[1]).slice(0,48),cx+60,cy)});
   y+=Math.ceil((d.meta.length-1)/2)*16+18;
-  const cols=[[M,"Card","left",215],[M+228,"Cert","left"],[M+298,"Grade","left"],[W-M-108,"Locked value","right"],[W-M-62,"Pay %","right"],[W-M,"Payout","right"]];
+  const cols=[[M,"Card","left",230],[M+244,"Cert","left"],[M+318,"Grade","left"],[W-M-90,"Market value","right"],[W-M,"Your payout","right"]];
   const head=()=>{doc.setFillColor(238,240,243);doc.rect(M-6,y-12,W-2*M+12,18,"F");doc.setFont("helvetica","bold");doc.setFontSize(9);cols.forEach(c=>doc.text(c[1],c[0],y,{align:c[2]}));doc.setFont("helvetica","normal");y+=18};
   head();
-  d.rows.forEach(r=>{const nm=doc.splitTextToSize(r.name,215);const h=Math.max(1,nm.length)*11+6;if(y+h>740){doc.addPage();y=58;head()}
-    doc.setFontSize(9);doc.text(nm,M,y);doc.text(r.cert,cols[1][0],y);doc.text(r.grade,cols[2][0],y);doc.text(money(r.value),cols[3][0],y,{align:"right"});doc.text(r.pct+"%",cols[4][0],y,{align:"right"});doc.text(money(r.pay),cols[5][0],y,{align:"right"});
+  d.rows.forEach(r=>{const nm=doc.splitTextToSize(r.name,230);const h=Math.max(1,nm.length)*11+6;if(y+h>740){doc.addPage();y=58;head()}
+    doc.setFontSize(9);doc.text(nm,M,y);doc.text(r.cert,cols[1][0],y);doc.text(r.grade,cols[2][0],y);doc.text(money(r.value),cols[3][0],y,{align:"right"});doc.text(money(r.pay),cols[4][0],y,{align:"right"});
     y+=h;doc.setDrawColor(225);doc.line(M-6,y-9,W-M+6,y-9)});
   if(y>700){doc.addPage();y=58}
-  y+=8;doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("Total",M,y);doc.text(money(round2(sum(d.rows,r=>r.value))),cols[3][0],y,{align:"right"});doc.text(money(round2(sum(d.rows,r=>r.pay))),cols[5][0],y,{align:"right"});
-  y+=16;doc.text("Paid",M,y);doc.text(money(x.amount),cols[5][0],y,{align:"right"});
-  doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(120);doc.text("Locked value is the price set when the slab sold. Your payout is that value times your pay rate.",M,760);
+  y+=8;doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("Total",M,y);doc.text(money(round2(sum(d.rows,r=>r.value))),cols[3][0],y,{align:"right"});doc.text(money(round2(sum(d.rows,r=>r.pay))),cols[4][0],y,{align:"right"});
+  y+=16;doc.text("Amount paid",M,y);doc.text(money(x.amount),cols[4][0],y,{align:"right"});
+  doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(120);doc.text("Market value is what we took each slab at. Your payout is what you get after your percentage.",M,760);
   return doc.output("blob");
 }
 function paySheet(id){
@@ -803,7 +803,7 @@ function paySheet(id){
   const d=payInfo(x);
   const el=sheet('<h2>Payout statement</h2><p class="hint">'+esc(d.p.display_name)+" | claim #"+esc(d.c.seq||"")+'</p><div class="calc"><div class="tot"><span>Paid '+esc(shortD(x.paid_date))+"<small>"+esc([x.method,"by "+x.paid_by].filter(Boolean).join(" | "))+'</small></span><b class="num">'+money(x.amount)+"</b></div></div>"+
     (x.note?'<p class="tiny" style="margin:8px 2px 0">'+esc(x.note)+"</p>":"")+
-    '<div class="box kvl" style="margin-top:10px">'+(d.rows.length?d.rows.map(r=>'<div class="kvrow"><span>'+esc(r.name)+"<small>"+esc([r.grade,r.cert&&"cert "+r.cert,money(r.value)+" at "+r.pct+"%"].filter(Boolean).join(" | "))+'</small></span><b class="num">'+money(r.pay)+"</b></div>").join("")+'<div class="kvrow"><span><b>Total</b></span><b class="num">'+money(round2(sum(d.rows,r=>r.pay)))+"</b></div>":'<div class="kvrow"><span>No slab details on this payout</span></div>')+"</div>"+
+    '<div class="box kvl" style="margin-top:10px">'+(d.rows.length?d.rows.map(r=>'<div class="kvrow"><span>'+esc(r.name)+"<small>"+esc([r.grade,r.cert&&"cert "+r.cert,"market "+money(r.value)].filter(Boolean).join(" | "))+'</small></span><b class="num">'+money(r.pay)+"</b></div>").join("")+'<div class="kvrow"><span><b>Total</b><small>market '+money(round2(sum(d.rows,r=>r.value)))+'</small></span><b class="num">'+money(round2(sum(d.rows,r=>r.pay)))+'</b></div><div class="kvrow"><span><b>Amount paid</b></span><b class="num">'+money(x.amount)+"</b></div>":'<div class="kvrow"><span>No slab details on this payout</span></div>')+"</div>"+
     '<div class="actions"><button class="btn" id="ppdf">'+ic("download",18)+'PDF</button><button class="btn sec" id="pcsv">'+ic("download",18)+'CSV</button></div><button class="btn sec block" style="margin-top:8px" data-close>Close</button>');
   $("#pcsv",el).addEventListener("click",()=>download(payName(x)+".csv",payCSV(x)));
   $("#ppdf",el).addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{await saveBlob(payName(x)+".pdf",await payPDF(x))}catch(err){toast(err.message||"Couldn't make the PDF")}b.disabled=false});
