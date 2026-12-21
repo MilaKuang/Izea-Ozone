@@ -854,7 +854,7 @@ function cProfile(){
   h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(ro?'<div class="kv"><span>Method</span><b>'+esc(payLabel(p))+"</b></div>":
     '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
   if(!ro){
-    h+='<div class="menu"><button class="mi" data-act="push">'+ic("bell")+'<span>Notifications</span><em id="pushst">Checking</em></button><button class="mi" data-act="export-mine">'+ic("download")+'<span>Export my claims (CSV)</span></button><button class="mi" data-act="change-pw">'+ic("lock")+'<span>Change password</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
+    h+='<div class="menu"><button class="mi" data-act="push">'+ic("bell")+'<span>Notifications</span><em id="pushst">Checking</em></button><button class="mi" data-act="export-mine">'+ic("download")+'<span>Export my claims (CSV)</span></button><button class="mi" data-act="change-pw">'+ic("lock")+'<span>Change password</span></button><button class="mi" data-act="welcome">'+ic("check")+'<span>Run account setup again</span><em>payout, photo, password</em></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
     if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)h+='<div class="box"><h3>Get notified on iPhone</h3><p class="hint">Tap Share, then Add to Home Screen, and open Consign from your Home Screen. iPhone needs iOS 16.4 or newer for notifications.</p></div>';
   }else h+='<div class="menu"><button class="mi" data-act="export-mine">'+ic("download")+"<span>Export "+esc(p.display_name)+"'s claims (CSV)</span></button></div>";
   setTimeout(()=>{const f=$("#payf");if(f){$("#pt",f).addEventListener("change",e=>{$("#ph",f).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
@@ -1844,7 +1844,7 @@ const ACT={
   "review-claim-admin":d=>claimReview(d.id),
   "rv-min":d=>{const f=RV();f.min.has(d.id)?f.min.delete(d.id):f.min.add(d.id);rvSave();if(S.tab==="qc"){const y=scrollY;render();scrollTo(0,y)}else rvPaint()},
   "pay-open":d=>paySheet(d.id),"pay-more":()=>{S.payN=(S.payN||5)+10;const y=scrollY;render();scrollTo(0,y)},
-  "check-update":()=>checkUpdate(),
+  "check-update":()=>checkUpdate(),"welcome":()=>welcomeFlow(["pay","photo","pw"]),
   "q-min-all":d=>{const f=RV(),ids=d.ids.split(",").map(x=>d.k+x),all=ids.every(id=>f.min.has(id));ids.forEach(id=>all?f.min.delete(id):f.min.add(id));rvSave();const y=scrollY;render();scrollTo(0,y)},
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
