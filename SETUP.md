@@ -563,3 +563,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v144
 - Consigner portal: an admin-set estimate now sticks. The source is saved as "Set by <name> | <source>", so the database no longer treats it as an automatic Card Ladder or TCGplayer price and overwrites it on save.
+
+## v145
+- Ledger: no "half of the loss" while a week still has slabs to sell. Unsold cost is not a loss yet, so each partner's "still owed" is just what they spent minus what they've been paid back. A loss only splits 50/50 once every slab in the week has sold. Profit still splits 50/50 as before.
