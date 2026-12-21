@@ -503,3 +503,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Consigner portal slab sheet: Prev and Next buttons (and the arrow keys) step through the slabs in the list you opened it from, with "3 of 12".
 - Duplicate check for admins: a slab shows a Duplicate flag (row flag, list pill and a box on the slab sheet) when the same cert is in another open claim or still in the ledger's unsold stock. Earlier paid claims with the same cert show as "Consigned before".
 - Tap the cert number on a slab sheet or an admin row to copy it.
+
+## v129
+- Consigner portal photo viewer: opened from a list, it has Prev and Next (and the arrow keys) to step to the next slab's photos without closing, with "3 of 12". Steps through the slabs in that list that have a photo.
