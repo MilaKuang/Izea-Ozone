@@ -247,6 +247,28 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .qbtns{margin-left:auto;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}.qbtns .btn{margin-left:0}
 .arow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .arow:first-of-type{border-top:0}
+/* photo grid view: the same rows, laid out as photo tiles */
+.gridv .list:has(>.slab),.gridv .box:has(>.slab),.gridv .box.queue:not(.min):has(>.arow){display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;align-items:start}
+.gridv .box:has(>.slab)>:not(.slab),.gridv .box.queue:has(>.arow)>:not(.arow){grid-column:1/-1}
+@media(min-width:720px){.gridv .list:has(>.slab),.gridv .box:has(>.slab),.gridv .box.queue:not(.min):has(>.arow){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.gridv .slab,.gridv .box .slab{flex-direction:column;align-items:stretch;gap:6px;padding:6px;border-radius:12px;border-top:0;box-shadow:0 0 0 1px var(--line) inset;position:relative}
+.gridv .slab .thumb{width:100%;height:auto;aspect-ratio:5/8;border-radius:9px;align-self:stretch}
+.gridv .slab .grade{position:absolute;top:10px;left:10px;width:auto;height:auto;padding:3px 6px;flex-direction:row;gap:3px;border-radius:7px;align-self:auto}
+.gridv .slab .grade b{font-size:13px;margin:0}.gridv .slab .grade small{font-size:9px}
+.gridv .slab .nm{font-size:12.5px}.gridv .slab .st{display:none}
+.gridv .slab .pills{margin-top:4px}.gridv .slab .pill{font-size:10.5px}
+.gridv .slab .amt{text-align:left}.gridv .slab .amt small{display:none}
+.gridv .slab .rm{position:absolute;top:8px;right:8px;background:var(--card);border-radius:99px}
+.gridv .arow{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:6px;border:0;border-radius:12px;box-shadow:0 0 0 1px var(--line) inset;background:var(--card);cursor:pointer}
+.gridv .arow .athumb{width:100%;height:auto;aspect-ratio:5/8}
+.gridv .arow>.grade{width:100%;height:auto;aspect-ratio:5/8}
+.gridv .arow .nm{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gridv .arow .st{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gridv .arow .flag{font-size:11px}
+.gridv .arow .amt{text-align:left}.gridv .arow .amt small{display:none}
+.gridv .arow .ops{gap:4px}.gridv .arow .ops .btn{min-height:30px;padding:4px 6px;font-size:12px;flex:1 1 40%}.gridv .arow .ops .btn .ic{display:none}
+.gridv .arow:has(.flag){box-shadow:0 0 0 1.5px var(--neg) inset}
+
 .athumb{position:relative;width:48px;height:68px;border-radius:8px;overflow:hidden;border:0;padding:0;background:var(--chip);display:block;cursor:zoom-in;flex:0 0 auto}
 .athumb.big{width:100%;height:100%;border-radius:10px}
 .athumb .gtag{position:absolute;left:0;right:0;bottom:0;background:rgba(23,32,51,.86);color:#fff;font-size:10.5px;font-weight:800;text-align:center;padding:2px 0;letter-spacing:.01em}
@@ -372,6 +394,8 @@ const weekLabel=ws=>{if(!ws)return"Not submitted";const e=addDays(ws,6),a=dOf(ws
 const when=ts=>{if(!ts)return"";const d=new Date(ts),m=(Date.now()-d)/6e4;if(m<1)return"just now";if(m<60)return Math.round(m)+" min ago";if(m<1440)return Math.round(m/60)+" h ago";return shortD(isoOf(d))+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const todayISO=()=>isoOf(new Date());
 const ICON={
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  rows:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   prev:'<path d="M15 18l-6-6 6-6"/>',
   next:'<path d="M9 18l6-6-6-6"/>',
@@ -411,6 +435,8 @@ const errText=e=>{const m=String((e&&(e.message||e.error_description||e.error))|
   return m.replace(/^.*?ERROR:\s*/,"")};
 async function api(p){const r=await p;if(r&&r.error){toast(errText(r.error));return null}return r||{}}
 
+// photo grid or list, remembered on this device
+const gridOn=()=>{if(S.grid==null){try{S.grid=localStorage.getItem("cp-grid")==="1"}catch(e){S.grid=false}document.body.classList.toggle("gridv",S.grid)}return S.grid};
 // ---------- sheets ----------
 function sheet(html,opt){
   const o=document.createElement("div");o.className="overlay";
@@ -540,6 +566,7 @@ function render(){
   if(S.tab!=="chat")S.chatWith=null;
   const who=viewing?profOf(S.viewAs):null;
   const head='<header><img class="brand" src="../icon-192.png" alt=""><div class="ht"><h1>'+(consignerView?"Consign":"Consigners")+(S.admin&&!viewing?'<span class="role">Admin</span>':"")+'</h1><p>'+esc(viewing?who.display_name+"'s portal":S.me.name)+'</p></div>'+
+    '<button class="iconb" data-act="view-toggle" aria-label="'+(gridOn()?"Show as a list":"Show as photos")+'">'+ic(gridOn()?"rows":"grid",19)+"</button>"+
     (S.admin&&!viewing?(()=>{const n=adminUnread();return'<button class="iconb hchat'+(S.tab==="chat"?" on":"")+'" data-tab="chat" aria-label="Chat'+(n?", "+n+" unread":"")+'">'+ic("chat",19)+(n?'<span class="cnt">'+n+"</span>":"")+"</button>"})()+'<a class="btn sec sm" href="../index.html?menu=1" aria-label="Menu: Ledger, Consigner portal or Send to LastPack">'+ic("menu",18)+'Menu</a>':'<button class="avatar" data-tab="profile" aria-label="Profile">'+avatarIn(viewing?who:(S.me.profile||{display_name:S.me.name}))+"</button>")+"</header>"+
     (viewing?'<div class="viewbar">'+ic("eye",18)+"Viewing "+esc(who.display_name)+"'s portal | read-only<button data-act=\"exit-view\">Exit</button></div>":"");
   let body="";
@@ -1372,6 +1399,7 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
+  "view-toggle":()=>{S.grid=!gridOn();try{localStorage.setItem("cp-grid",S.grid?"1":"0")}catch(e){}document.body.classList.toggle("gridv",S.grid);render()},
   "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),
   "avatar-pick":()=>pickAvatar(),"avatar-rm":()=>removeAvatar(),
   pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),
