@@ -321,6 +321,10 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .upd.new .ui{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
 .upd.spin .ui svg{animation:updspin .9s linear infinite}
 @keyframes updspin{to{transform:rotate(360deg)}}
+
+/* first-login welcome */
+.weldots{display:flex;gap:6px;justify-content:center;margin:2px 0 12px}.weldots i{width:7px;height:7px;border-radius:99px;background:var(--line)}.weldots i.on{background:var(--acc);width:20px}.weldots i.was{background:var(--acc);opacity:.5}
+.welav{display:flex;justify-content:center;margin:14px 0 4px}.welav .bigav{width:96px;height:96px;font-size:36px}
 /* chat */
 .hchat{position:relative;margin-left:auto}.hchat.on{background:var(--ink);color:var(--bg)}
 .hchat .cnt{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
@@ -508,7 +512,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=158;
+const APP_VERSION=159;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -611,6 +615,7 @@ async function enter(session){
     }
     routeFrom(location.search);if(location.search)history.replaceState(null,"",location.pathname);
     await loadAll();subscribe();render();pushRefresh();
+    if(!S.admin)setTimeout(maybeWelcome,400);
   }catch(e){toast(errText(e));renderLogin(/consign_|profiles|c_is_admin/.test(String(e&&e.message))?"The consigner portal isn't set up yet. Run consign.sql in Supabase.":"")}
 }
 
@@ -859,20 +864,64 @@ function cProfile(){
   return h;
 }
 
+
+// ---------- first login: payout method, photo, own password ----------
+// shown once per device on a consigner's first sign-in (and again while no payout method is saved)
+const welKey=()=>"cp-welcome-"+(S.me&&S.me.id);
+function maybeWelcome(){
+  if(S.admin||S.viewAs||!S.me||$(".overlay"))return;
+  const p=profOf(S.me.id);let seen=false;try{seen=localStorage.getItem(welKey())==="1"}catch(e){}
+  // already set up on another phone (payout method and photo saved): don't ask again here
+  if(!seen&&p.payout_type&&p.avatar_path){try{localStorage.setItem(welKey(),"1")}catch(e){}return}
+  if(seen&&p.payout_type)return;
+  if(seen&&!p.payout_type){try{if(sessionStorage.getItem(welKey()))return;sessionStorage.setItem(welKey(),"1")}catch(e){}welcomeFlow(["pay"]);return}
+  welcomeFlow(["pay","photo","pw"]);
+}
+function welcomeFlow(steps){
+  let i=0;const p=()=>profOf(S.me.id),done=()=>{try{localStorage.setItem(welKey(),"1")}catch(e){}};
+  const el=sheet('<div id="welb"></div>');
+  const dots=()=>steps.length>1?'<div class="weldots">'+steps.map((_,k)=>'<i class="'+(k===i?"on":k<i?"was":"")+'"></i>').join("")+"</div>":"";
+  const next=()=>{i++;if(i>=steps.length){done();closeSheet(el);toast("You're all set");render();return}paint()};
+  const paint=()=>{
+    const b=$("#welb",el),st=steps[i],pr=p();
+    if(st==="pay"){
+      b.innerHTML=dots()+'<h2>'+(steps.length>1?"Welcome, "+esc((pr.display_name||"").split(" ")[0])+"!":"How should we pay you?")+'</h2><p class="hint">'+(steps.length>1?"First, how should we pay you? We send your money here once your slabs are paid for.":"We send your money here once your slabs are paid for.")+'</p>'+
+        '<label for="wpt">Method</label><select id="wpt"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(pr.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="wph">Send to</label><input id="wph" value="'+esc(pr.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===pr.payout_type)||["","","@username"])[2])+'" autocomplete="off"><label for="wpp">Phone (optional)</label><input id="wpp" type="tel" value="'+esc(pr.phone||"")+'">'+
+        '<div class="actions"><button class="btn" id="wgo">Save and continue</button><button class="btn sec" id="wskip">Later</button></div>';
+      $("#wpt",b).addEventListener("change",e=>{$("#wph",b).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
+      $("#wgo",b).addEventListener("click",async e=>{const t=$("#wpt",b).value,h=$("#wph",b).value.trim();if(!t||!h){toast("Pick a method and where to send it");return}e.target.disabled=true;
+        if(await api(sb.rpc("consign_save_profile",{p_type:t,p_handle:h,p_phone:$("#wpp",b).value.trim()}))){await loadAll();next()}else e.target.disabled=false});
+      $("#wskip",b).addEventListener("click",next);
+    }else if(st==="photo"){
+      b.innerHTML=dots()+'<h2>Add a profile photo</h2><p class="hint">So we know who we\'re chatting with. You can change it any time in Profile.</p><div class="welav"><span class="bigav">'+avatarIn(pr)+'</span></div>'+
+        '<div class="actions"><button class="btn" id="wph2">'+ic("camera",18)+(pr.avatar_path?"Change photo":"Choose a photo")+'</button><button class="btn sec" id="wnext">'+(pr.avatar_path?"Continue":"Skip")+"</button></div>";
+      $("#wph2",b).addEventListener("click",()=>{pickAvatar(()=>paint())});
+      $("#wnext",b).addEventListener("click",next);
+    }else if(st==="pw"){
+      b.innerHTML=dots()+'<h2>Set your own password</h2><p class="hint">We gave you a starting password. Pick one only you know. You can also do this later in Profile.</p>'+
+        '<input id="wp1" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)"><input id="wp2" type="password" autocomplete="new-password" placeholder="Type it again" style="margin-top:8px">'+
+        '<div class="actions"><button class="btn" id="wpgo">Save password</button><button class="btn sec" id="wpskip">Skip for now</button></div>';
+      $("#wpgo",b).addEventListener("click",async e=>{const a=$("#wp1",b).value,c=$("#wp2",b).value;if(a.length<8){toast("Use at least 8 characters");return}if(a!==c){toast("The two passwords don't match");return}e.target.disabled=true;
+        if(await api(sb.auth.updateUser({password:a}))){toast("Password changed");next()}else e.target.disabled=false});
+      $("#wpskip",b).addEventListener("click",next);
+    }
+  };
+  paint();
+}
 // ---------- profile photos ----------
 const avUrl=p=>p&&p.avatar_path&&S.purl.get(p.avatar_path)?S.purl.get(p.avatar_path).url:"";
 const avatarIn=p=>avUrl(p)?'<img src="'+esc(avUrl(p))+'" alt="">':esc(((p&&p.display_name)||"?").slice(0,1).toUpperCase());
 // square, centered, 512 px
 function squarePhoto(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=Math.min(512,m);
   c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
-function pickAvatar(){
+function pickAvatar(after){
   const i=document.createElement("input");i.type="file";i.accept="image/*";
   i.onchange=async()=>{const f=i.files[0];if(!f)return;const b=await squarePhoto(f);if(!b){toast("That photo couldn't be opened. Try another one.");return}
     toast("Saving your photo");const path=S.me.id+"/avatar-"+Date.now()+".jpg";
     try{const up=await sb.storage.from("consign-photos").upload(path,b,{contentType:"image/jpeg"});if(up.error)throw up.error;
       const r=await sb.rpc("consign_set_avatar",{p_path:path});if(r.error){try{await sb.storage.from("consign-photos").remove([path])}catch(e){}throw r.error}
       if(r.data)try{await sb.storage.from("consign-photos").remove([r.data])}catch(e){}
-      toast("Profile photo saved");await loadAll();render()}catch(e){toast("The photo didn't save: "+errText(e))}};
+      toast("Profile photo saved");await loadAll();render();if(typeof after==="function")after()}catch(e){toast("The photo didn't save: "+errText(e))}};
   i.click();
 }
 async function removeAvatar(){
