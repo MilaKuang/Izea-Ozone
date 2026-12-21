@@ -1440,7 +1440,7 @@ function priceSheet(it,field){
     '<label for="pv">Market value</label><input id="pv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><label for="ps">Source</label><select id="ps">'+["Card Ladder","Collectr","TCGplayer","eBay sold","Manual"].map(s=>"<option>"+s+"</option>").join("")+'</select><p class="tiny" id="pp"></p><div class="actions"><button class="btn" id="pgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
   const upd=()=>{const v=+$("#pv",el).value;$("#pp",el).textContent=v>0?"Payout at "+(+it.pay_pct)+"%: "+money(v*it.pay_pct/100):""};$("#pv",el).addEventListener("input",upd);upd();
   $("#pgo",el).addEventListener("click",async()=>{const v=round2($("#pv",el).value);if(!(v>0)){toast("Enter a value");return}
-    const patch=isQC?{qc_value:v,qc_source:$("#ps",el).value}:{estimate_value:v,estimate_source:$("#ps",el).value+" (set by "+S.me.name+")"};
+    const patch=isQC?{qc_value:v,qc_source:$("#ps",el).value}:{estimate_value:v,estimate_source:"Set by "+S.me.name+" | "+$("#ps",el).value};
     if(await api(sb.from("consign_items").update(patch).eq("id",it.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
 }
 

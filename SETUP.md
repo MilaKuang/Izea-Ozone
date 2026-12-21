@@ -560,3 +560,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v143
 - Fix: rows on the Claims list open their claim.
+
+## v144
+- Consigner portal: an admin-set estimate now sticks. The source is saved as "Set by <name> | <source>", so the database no longer treats it as an automatic Card Ladder or TCGplayer price and overwrites it on save.
