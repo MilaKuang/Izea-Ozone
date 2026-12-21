@@ -730,7 +730,7 @@ function cHome(){
   const myClaims=S.claims.filter(c=>c.status==="submitted"&&c.consigner_id===(S.viewAs||S.me.id)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at)));
   h+='<div class="sech"><h3>Your claims</h3>'+(sent.length?'<button class="lk" data-tab="items">All slabs</button>':"")+"</div>";
   h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(ro?"Nothing submitted yet.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
-  setTimeout(()=>$$("[data-claim]").forEach(x=>x.addEventListener("click",()=>claimItemsSheet(x.dataset.claim))),0);
+  setTimeout(wireClaims,0);
   const act=S.rules.filter(r=>r.active&&r.kind==="slab"),pid=S.viewAs||S.me.id;
   h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+rateFor(r,pid)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
   h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, lock the amount once we are paid for it, and pay you that locked amount.</p>';
@@ -1151,14 +1151,16 @@ function aOverview(){
   const rows=consigners().map(p=>({p,b:books(items.filter(i=>i.consigner_id===p.id))})).filter(x=>x.b.n||x.b.pipeN).sort((a,c)=>c.b.profit-a.b.profit||c.b.market-a.b.market);
   h+='<div class="sech"><h3>By consigner</h3><button class="lk" data-tab="people">All consigners</button></div>';
   h+=rows.length?rows.map(({p,b})=>'<button class="person" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(["market "+money(b.market),"paid "+money(b.paid),b.owed?"owed "+money(b.owed):"",b.pipeN?b.pipeN+" in review/QC":""].filter(Boolean).join(" | "))+'</small></span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"profit")+"</small></span></button>").join(""):'<div class="empty"><b>Nothing in this range</b>Pick a longer range or wait for claims to pass QC.</div>';
-  const recent=S.claims.filter(c=>c.status==="submitted"&&inRange(c.submitted_at)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at))).slice(0,8);
-  if(recent.length){h+='<div class="sech"><h3>Latest claims</h3></div><div class="list">'+recent.map(c=>claimRow(c,S.items.filter(i=>i.claim_id===c.id),true)).join("")+"</div>"}
-  setTimeout(()=>$$("[data-claim]").forEach(x=>x.addEventListener("click",()=>claimItemsSheet(x.dataset.claim))),0);
+  const recent=S.claims.filter(c=>c.status==="submitted"&&!c.archived_at&&inRange(c.submitted_at)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at))).slice(0,8);
+  if(recent.length){h+='<div class="sech"><h3>Latest claims</h3><button class="lk" data-act="see-claims">All claims</button></div><div class="list">'+recent.map(c=>claimRow(c,S.items.filter(i=>i.claim_id===c.id),true)).join("")+"</div>"}
+  setTimeout(wireClaims,0);
   return h;
 }
 // Consigners tab: everyone, all time, with the dates of their claims; no weeks here
 function aPeople(){
-  let h='<div class="sech" style="margin-top:8px"><h3>Consigners</h3><button class="lk" data-act="add-consigner">Add consigner</button></div>';
+  const seg='<div class="seg" style="margin:8px 0 4px"><button type="button" data-act="ppl" data-k="people" class="'+(S.ppl!=="claims"?"on":"")+'">Consigners</button><button type="button" data-act="ppl" data-k="claims" class="'+(S.ppl==="claims"?"on":"")+'">Claims</button></div>';
+  if(S.ppl==="claims")return seg+aClaims();
+  let h=seg+'<div class="sech" style="margin-top:8px"><h3>Consigners</h3><button class="lk" data-act="add-consigner">Add consigner</button></div>';
   const cs=consigners();
   if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>"+(archived().length?'<button class="lk arlk" data-act="archive-list">'+ic("archive",16)+"Archived consigners ("+archived().length+")</button>":"");
   const f=S.cf||(S.cf={q:"",sort:"recent"});if(f.sort==="week")f.sort="recent";
@@ -1166,6 +1168,42 @@ function aPeople(){
   h+='<div class="rvtools" style="margin-bottom:10px"><input id="csq" type="search" placeholder="Find a consigner: name, email, phone" value="'+esc(f.q)+'" autocomplete="off"><select id="css" aria-label="Sort consigners">'+[["recent","Latest claim"],["profit","Most profit"],["market","Most market"],["open","Most open slabs"],["paid","Paid most"],["name","Name A-Z"],["new","Newest consigner"],["off","Turned off last"]].map(([k,l])=>'<option value="'+k+'"'+(f.sort===k?" selected":"")+">"+l+"</option>").join("")+"</select></div>";
   const ar=archived().length;
   return h+'<div id="cslist">'+csList()+"</div>"+(ar?'<button class="lk arlk" data-act="archive-list">'+ic("archive",16)+"Archived consigners ("+ar+")</button>":"");
+}
+// every claim, newest first: search, filter, and step through them
+const CLF=[["open","Open"],["owed","Owed"],["paid","Paid"],["all","All"],["arch","Archived"]];
+function claimsFiltered(){
+  const f=S.clf||"open",t=(S.clq||"").trim().toLowerCase();
+  return S.claims.filter(c=>c.status==="submitted").filter(c=>f==="arch"?c.archived_at:!c.archived_at).filter(c=>{
+    if(f==="arch"||f==="all")return true;const st=claimState(S.items.filter(i=>i.claim_id===c.id)).l;
+    return f==="paid"?st==="Paid":f==="owed"?st==="Owed"||st==="Partly paid":!["Paid","Nothing accepted"].includes(st)})
+   .filter(c=>{if(!t)return true;const p=profOf(c.consigner_id);return String(c.seq)===t.replace(/^#/,"")||[p.display_name,p.email].some(v=>String(v||"").toLowerCase().includes(t))||S.items.some(i=>i.claim_id===c.id&&(String(i.cert||"")===t||String(nameOf(i)).toLowerCase().includes(t)))})
+   .sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at)));
+}
+function aClaims(){
+  setTimeout(()=>{const q=$("#clq");if(q&&!q._w){q._w=1;q.addEventListener("input",()=>{S.clq=q.value;S.cln=30;const b=$("#cll");if(b){b.innerHTML=claimsList();wireClaims(b)}})}},0);
+  return'<div class="rvtools" style="margin:8px 0 10px"><input id="clq" type="search" placeholder="Claim #, consigner, cert or card" value="'+esc(S.clq||"")+'" autocomplete="off"></div><div class="chips">'+CLF.map(([k,l])=>'<button class="chip'+((S.clf||"open")===k?" on":"")+'" data-act="clf" data-k="'+k+'">'+l+"</button>").join("")+'</div><div id="cll">'+claimsList()+"</div>";
+}
+function claimsList(){
+  const l=claimsFiltered(),n=S.cln||30;
+  if(!l.length)return'<div class="empty"><b>No claims here</b>Try another filter or search.</div>';
+  return'<div class="list">'+l.slice(0,n).map(c=>claimRow(c,S.items.filter(i=>i.claim_id===c.id),true)).join("")+"</div>"+(l.length>n?'<button class="btn sec block" data-act="cl-more" style="margin-top:10px">Show '+Math.min(30,l.length-n)+" more of "+(l.length-n)+"</button>":"");
+}
+// claim rows open their claim; Prev / Next step through the rows on screen
+function wireClaims(root){
+  const rows=$$("[data-claim]",root||document),ids=[...new Set(rows.map(x=>x.dataset.claim))];
+  rows.forEach(x=>{if(x._w)return;x._w=1;x.addEventListener("click",()=>claimItemsSheet(x.dataset.claim,ids))});
+}
+async function archiveClaim(c,on){
+  const r=await sb.from("consign_claims").update(on?{archived_at:new Date().toISOString(),archived_by:S.me.name||"Admin"}:{archived_at:null,archived_by:null}).eq("id",c.id);
+  if(r.error){toast(/archived_at/.test(r.error.message)?"Run consign-11.sql in Supabase first":errText(r.error));return false}return true;
+}
+function deleteClaimSheet(c){
+  const l=S.items.filter(i=>i.claim_id===c.id),money=l.filter(i=>["locked","paid"].includes(i.status)||saleOf(i));
+  if(money.length){toast("Claim #"+c.seq+" has "+plural(money.length,"slab")+" sold, locked or paid. Archive it instead so the money records stay.");return}
+  const el=sheet('<h2>Delete claim #'+esc(c.seq)+'?</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+plural(l.length,"slab")+'. This removes the claim and its slabs for good, for you and the consigner. It can\'t be undone.</p><label for="dcf">Type DELETE to confirm</label><input id="dcf" autocomplete="off"><div class="actions"><button class="btn bad" id="dcok" disabled>'+ic("trash",20)+'Delete claim</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#dcf",el).addEventListener("input",e=>{$("#dcok",el).disabled=e.target.value.trim().toUpperCase()!=="DELETE"});
+  $("#dcok",el).addEventListener("click",async e=>{e.target.disabled=true;const r=await sb.from("consign_claims").delete().eq("id",c.id);
+    if(r.error){e.target.disabled=false;toast(errText(r.error));return}closeSheet(el);toast("Claim #"+c.seq+" deleted");await loadAll();render()});
 }
 // everything about one consigner across all weeks
 function statsOf(id){
@@ -1200,7 +1238,7 @@ function consignerSheet(id){
   const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><div class="calc"><div><span>Market they gave us<small>'+plural(bk.n,"slab")+' passed QC</small></span><b class="num">'+money(bk.market)+'</b></div><div><span>Paid to them</span><b class="num">'+money(bk.paid)+'</b></div>'+(bk.owed?'<div><span>Owed, not paid yet</span><b class="num">'+money(bk.owed)+"</b></div>":"")+'<div class="tot"><span>Our profit<small>'+(bk.margin!=null?bk.margin+"% margin | ":"")+plural(bk.soldN,"slab")+' sold</small></span><b class="num '+(bk.profit<0?"neg":"pos")+'">'+money(bk.profit)+"</b></div></div>"+'<p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Consigner since</span><b>"+esc(shortD(isoOf(new Date(p.created_at||Date.now()))))+"</b><span>Claims</span><b>"+st.claims.length+(st.last?" | last "+esc(dt(st.last)):"")+"</b><span>Slabs submitted</span><b>"+items.length+(st.open?" | "+st.open+" open":"")+"</b><span>Paid to date</span><b>"+money(st.paid)+(st.lastPay?" | last "+esc(shortD(st.lastPay)):"")+"</b>"+(st.owed?"<span>Locked, not paid</span><b>"+money(st.owed)+"</b>":"")+"<span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
     (p.archived_at?'<div class="verdict wait"><div class="vt">'+ic("archive",18)+"Archived</div><p>"+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+". They don't show in the consigner list.</p></div>":"")+
     '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="rates">'+ic("percent")+'<span>Pay rates</span><em>'+(hasOwnRate(p)?esc(S.rules.filter(r=>r.kind==="slab").map(r=>rateFor(r,p.id)+"%").join(" / ")):"normal")+'</em></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>"+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+(claimsH?'<div class="sech"><h3>Claims</h3><span class="tiny">newest first</span></div><div class="list">'+claimsH+"</div>":"")+(paysH?'<div class="sech"><h3>Payouts</h3></div><div class="box kvl">'+paysH+"</div>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
-  $$("[data-claim]",el).forEach(b=>b.addEventListener("click",()=>claimItemsSheet(b.dataset.claim)));
+  wireClaims(el);
   $$("[data-k]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.k;
     if(k==="chat"){closeSheet(el);openChat(id)}
     if(k==="view"){closeSheet(el);S.viewAs=id;S.tab="home";S.viewWeek=S.week;render();scrollTo(0,0)}
@@ -1215,14 +1253,22 @@ function consignerSheet(id){
   }));
 }
 // one claim's slabs, from a consigner's history; tap one to step through them
-function claimItemsSheet(cid){
+function claimItemsSheet(cid,list){
+  list=(list||[]).filter(x=>S.claims.some(c=>c.id===x));
   const c=S.claims.find(x=>x.id===cid)||{},l=S.items.filter(i=>i.claim_id===cid).sort((a,b)=>a.seq-b.seq),admin=S.admin&&!S.viewAs,b=books(l),st=claimState(l);
   const pays=S.payouts.filter(x=>x.claim_id===cid);
   const row=i=>{const x=saleOf(i),pr=profitOf(i),passed=PASSED.includes(i.status);
     return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([certTxt(i),passed?"market "+money(mktOf(i)):(STATUS[i.status]||{}).l].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
   const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+plural(l.length,"slab")+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>Market<small>'+plural(b.n,"slab")+' passed QC</small></span><b class="num">'+money(b.market)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
     (pays.length?'<div class="box kvl">'+pays.map(x=>'<div class="kvrow"><span>Paid '+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+'</span><b class="num">'+money(x.amount)+"</b></div>").join("")+"</div>":"")+
-    '<div class="box" style="margin-top:10px">'+l.map(row).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+    '<div class="box" style="margin-top:10px">'+l.map(row).join("")+"</div>"+
+    (admin?'<div class="menu" style="margin-top:12px">'+(c.archived_at?'<button class="mi" data-ck="unarch">'+ic("history")+"<span>Restore claim</span><em>archived "+esc(when(c.archived_at))+"</em></button>":'<button class="mi" data-ck="arch">'+ic("archive")+"<span>Archive claim</span></button>")+'<button class="mi dz" data-ck="del">'+ic("trash")+"<span>Delete claim</span></button></div>":"")+
+    '<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  sheetNav(el,list,list.indexOf(cid),n=>claimItemsSheet(n,list));
+  $$("[data-ck]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.ck;
+    if(k==="del"){closeSheet(el);deleteClaimSheet(c);return}
+    if(k==="arch"&&l.some(i=>["submitted","approved","received","qc_passed","locked"].includes(i.status))){toast("Finish this claim first: it still has open slabs");return}
+    b.disabled=true;if(await archiveClaim(c,k==="arch")){closeSheet(el);toast(k==="arch"?"Claim archived":"Claim restored");await loadAll();render()}else b.disabled=false}));
   $$("[data-item]",el).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-photo],[data-copy]"))return;itemSheet(b.dataset.item,l.map(i=>i.id))}));
 }
 const certTxt=i=>i.cert?"cert "+i.cert:"";
@@ -1584,6 +1630,10 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
+  "see-claims":()=>{S.tab="people";S.ppl="claims";render();scrollTo(0,0)},
+  "ppl":d=>{S.ppl=d.k;render()},
+  "clf":d=>{S.clf=d.k;S.cln=30;render()},
+  "cl-more":()=>{S.cln=(S.cln||30)+30;const b=$("#cll");if(b){b.innerHTML=claimsList();wireClaims(b);$$("[data-act]",b).forEach(x=>x.addEventListener("click",e=>{const fn=ACT[x.dataset.act];if(fn){e.stopPropagation();fn(x.dataset,x)}}))}},
   "ann-new":()=>annSheet(),
   "rng":d=>{S.rng=d.k;render()},
   "archive-list":()=>archiveSheet(),

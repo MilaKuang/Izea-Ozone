@@ -552,3 +552,8 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v141 (run consign-10.sql)
 - Announcements: admins post "Looking for" or "News" items with an end date (or none) from Settings > Announcements, or the bar at the top of Overview. Consigners see the running ones at the top of their Home; they disappear on their end date. Posting can also send a notification to every consigner's phone. Edit, end now or delete any time.
 - Pay rates per consigner: a consigner's sheet > Pay rates sets their own % per category (blank = the normal rate). It applies to slabs they add from then on, including the estimate they see while scanning, and their Home shows their own rates. Consigners with their own rate get an "Own rate" pill on the Consigners tab. Overall rates are still changed in Settings > What we buy.
+
+## v142 (run consign-11.sql)
+- Claims browser: Consigners tab > Claims lists every claim newest first. Search by claim #, consigner, cert or card name; filter Open, Owed, Paid, All or Archived; 30 at a time with Show more. Overview's Latest claims links to it.
+- A claim's sheet has Prev / Next (and the arrow keys) to step through the claims in the list you opened it from.
+- Admins can archive a claim once it has no open slabs (it leaves the Claims list; money records stay; Restore puts it back) or delete it (type DELETE to confirm). Deleting is only allowed when none of its slabs are sold, locked or paid.
