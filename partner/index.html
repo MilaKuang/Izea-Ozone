@@ -435,8 +435,8 @@ const errText=e=>{const m=String((e&&(e.message||e.error_description||e.error))|
   return m.replace(/^.*?ERROR:\s*/,"")};
 async function api(p){const r=await p;if(r&&r.error){toast(errText(r.error));return null}return r||{}}
 
-// photo grid or list, remembered on this device
-const gridOn=()=>{if(S.grid==null){try{S.grid=localStorage.getItem("cp-grid")==="1"}catch(e){S.grid=false}document.body.classList.toggle("gridv",S.grid)}return S.grid};
+// slabs show as photo tiles
+const gridOn=()=>{document.body.classList.add("gridv");return true};
 // ---------- sheets ----------
 function sheet(html,opt){
   const o=document.createElement("div");o.className="overlay";
@@ -566,7 +566,7 @@ function render(){
   if(S.tab!=="chat")S.chatWith=null;
   const who=viewing?profOf(S.viewAs):null;
   const head='<header><img class="brand" src="../icon-192.png" alt=""><div class="ht"><h1>'+(consignerView?"Consign":"Consigners")+(S.admin&&!viewing?'<span class="role">Admin</span>':"")+'</h1><p>'+esc(viewing?who.display_name+"'s portal":S.me.name)+'</p></div>'+
-    '<button class="iconb" data-act="view-toggle" aria-label="'+(gridOn()?"Show as a list":"Show as photos")+'">'+ic(gridOn()?"rows":"grid",19)+"</button>"+
+    (gridOn(),"")+
     (S.admin&&!viewing?(()=>{const n=adminUnread();return'<button class="iconb hchat'+(S.tab==="chat"?" on":"")+'" data-tab="chat" aria-label="Chat'+(n?", "+n+" unread":"")+'">'+ic("chat",19)+(n?'<span class="cnt">'+n+"</span>":"")+"</button>"})()+'<a class="btn sec sm" href="../index.html?menu=1" aria-label="Menu: Ledger, Consigner portal or Send to LastPack">'+ic("menu",18)+'Menu</a>':'<button class="avatar" data-tab="profile" aria-label="Profile">'+avatarIn(viewing?who:(S.me.profile||{display_name:S.me.name}))+"</button>")+"</header>"+
     (viewing?'<div class="viewbar">'+ic("eye",18)+"Viewing "+esc(who.display_name)+"'s portal | read-only<button data-act=\"exit-view\">Exit</button></div>":"");
   let body="";
@@ -1399,7 +1399,6 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
-  "view-toggle":()=>{S.grid=!gridOn();try{localStorage.setItem("cp-grid",S.grid?"1":"0")}catch(e){}document.body.classList.toggle("gridv",S.grid);render()},
   "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),
   "avatar-pick":()=>pickAvatar(),"avatar-rm":()=>removeAvatar(),
   pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),

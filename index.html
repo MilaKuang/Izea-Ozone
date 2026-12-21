@@ -79,7 +79,7 @@ button{font:inherit;color:inherit}
 .chip{background:var(--chip);border:0;border-radius:99px;padding:7px 12px;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--ink2)}
 .chip i{font-style:normal;opacity:.6;margin-left:4px;font-weight:600}
 .chip.on{background:var(--ink);color:var(--bg)}
-.minis{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:0 0 10px}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
 .mini.vtog{display:grid;place-items:center;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink2);cursor:pointer}
 .thumbsm .gtag{display:none}
 /* photo grid view on the Cards tab */
@@ -991,7 +991,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=132;
+const APP_VERSION=133;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1448,8 +1448,8 @@ function render(){
     if(top){const put=()=>{if(sc.isConnected&&Math.abs(sc.scrollTop-ui.pos[key])>2&&ui.pos[key]===top)sc.scrollTop=top};sc.scrollTop=top;requestAnimationFrame(put);setTimeout(put,80);setTimeout(put,300)}}
   hydrateThumbs($("#app"));trackMe();
 }
-// photo grid or list on the Cards tab, remembered on this device
-const gridOn=()=>{if(ui.grid==null){try{ui.grid=localStorage.getItem("repack-grid")==="1"}catch(e){ui.grid=false}}return ui.grid};
+// the Cards tab shows slabs as photo tiles
+const gridOn=()=>true;
 // rows of cards, as photo tiles in grid view
 const tileMode=()=>gridOn()&&ui.tab==="cards"&&!ui.hist;
 const cardsHTML=(l,fn)=>{const h=l.map(fn).join("");return tileMode()&&h?'<div class="tiles">'+h+"</div>":h};
@@ -1859,7 +1859,7 @@ function cardsView(){
   (isPast()?'<div class="quick inline"><button class="qbtn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="qbtn" data-act="add-card">'+ic("plus")+'Add card</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+"Import CSV</button></div>":'<div class="prow"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button></div><div class="quick"><button class="qbtn" data-act="bulk">'+ic("layers")+'Bulk certs</button>'+'<button class="qbtn" data-act="pick-scan">'+ic("scan")+'Scan to select</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+'Import CSV</button></div>').replace('<div class="quick">','<div class="quick inline">'))+
   '<div class="searchw">'+ic("search",18)+'<input class="search" id="q" type="search" placeholder="Search name, cert, owner" value="'+esc(ui.q)+'"><button class="qscan" type="button" data-act="scan-find" aria-label="Scan a slab to find it">'+ic("camera",16)+'Scan</button></div>'+
   '<div class="chips">'+chips.filter(c=>c[0]!=="flag"||ui.filter==="flag"||cs.some(x=>statusOk(x,"flag"))).map(c=>'<button class="chip '+(ui.filter===c[0]?"on":"")+'" data-act="filter" data-id="'+c[0]+'">'+c[1]+"<i>"+cs.filter(x=>statusOk(x,c[0])).length+"</i></button>").join("")+"</div>"+
-  '<div class="minis"><select class="mini" id="sortsel" aria-label="Sort">'+opt("new","Newest first",ui.sort)+opt("value","Highest value",ui.sort)+opt("low","Lowest value",ui.sort)+opt("name","Name A-Z",ui.sort)+opt("age","Longest in stock",ui.sort)+'</select><select class="mini" id="ownersel" aria-label="Owner">'+opt("","All owners",ui.owner)+opt(P[0],P[0],ui.owner)+opt(P[1],P[1],ui.owner)+opt("Shared","Shared",ui.owner)+'</select><button type="button" class="mini vtog" data-act="view-toggle" aria-label="'+(gridOn()?"Show as a list":"Show as photos")+'">'+ic(gridOn()?"rows":"grid",18)+"</button></div>"+
+  '<div class="minis"><select class="mini" id="sortsel" aria-label="Sort">'+opt("new","Newest first",ui.sort)+opt("value","Highest value",ui.sort)+opt("low","Lowest value",ui.sort)+opt("name","Name A-Z",ui.sort)+opt("age","Longest in stock",ui.sort)+'</select><select class="mini" id="ownersel" aria-label="Owner">'+opt("","All owners",ui.owner)+opt(P[0],P[0],ui.owner)+opt(P[1],P[1],ui.owner)+opt("Shared","Shared",ui.owner)+"</select></div>"+
   (ui.filter==="need"&&!ui.sel&&!isPast()&&state.week.cards.some(c=>!c.sold&&c.cert&&!c.desc)?'<button class="btn sec block" style="margin-bottom:10px" data-act="psa-fill">'+ic("scan",18)+"Fill missing names from PSA</button>":"")+
   '<div id="cardlist">'+cardListHTML()+"</div>"+(ui.sel||isPast()?"":earlierSection());
 }
@@ -4353,7 +4353,6 @@ const actions={
   "singles"(){if(!state.hasSingles){toast("Run upgrade-10.sql in Supabase first");return}singlesModal()},
   "buy-open"(id){entryModal("spend",id)},
   "sell-scan"(){scanModal("sell")},
-  "view-toggle"(){ui.grid=!gridOn();try{localStorage.setItem("repack-grid",ui.grid?"1":"0")}catch(e){}render()},
   pricer(){pricerModal()},
   "import-csv"(){importChooser()},
   "sel-repack"(){repackBulkModal()},

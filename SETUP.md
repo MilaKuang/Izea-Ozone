@@ -516,3 +516,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v132
 - Photo grid view. Ledger Cards tab: a grid/list button next to the sort menu. Consigner portal: a grid/list button in the header. Each device remembers its choice.
 - Tiles show the slab photo (PSA's first), the grade, the name and the value. Sold slabs are dimmed, flagged ones get a red edge, repack status and owner badges stay. Lots and "Added together" boxes keep their header with tiles under it. Tap a tile to open it; in Edit many a tap selects it. Review and QC tiles keep their Approve / Deny / Pass buttons.
+
+## v133
+- The photo grid is now the only view: the ledger Cards tab and the consigner portal always show slabs as photo tiles. The grid/list buttons are gone.
