@@ -541,3 +541,10 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Consigner portal: Consigners is its own admin tab, not tied to a week. Each consigner shows their latest claim date, number of claims, open slabs, anything locked but not paid, when they joined and what they've been paid all time. Search, plus sort by latest claim (default), most open slabs, name, paid most, newest consigner or turned off last. Archived consigners stay at the bottom.
 - A consigner's sheet now has their full history with dates: consigner since, last claim, last payout, every claim (sent date and time, ship or drop-off, slab statuses, value; tap one to see and step through its slabs) and every payout (date, method, who paid).
 - Overview stays weekly and shows just the consigners with slabs that week, with a link to the full list.
+
+## v140 (run consign-9.sql)
+- The consigner portal no longer works by week. The ledger keeps its weekly buys and sells.
+- Admin Overview: all-time numbers with a range (All time, This month, Last 30 days, This year, by when claims were sent): market value consigners gave us (slabs that passed QC only), paid to consigners, our profit and margin (what repackers paid us minus the consigner's payout), owed but not paid, expected profit on slabs not sold yet (at the usual repacker %), and what's still in review / QC. Then each consigner's market, paid and profit, and the latest claims.
+- Consigners tab and each consigner's sheet show the same lifetime numbers. Their history is one row per claim: date, slabs, market, paid, owed and status (In review, At QC, Waiting on sale, Owed, Partly paid, Paid), plus our profit for admins. Tap a claim to see every slab: its market, what the consigner gets, and for admins what the repacker paid and the profit.
+- Payouts are made per claim: the Payouts tab groups by claim, and consign-9.sql links every payout to its claim (older ones too, where all their slabs came from one claim).
+- Consigners see their own version without our profit: market value they gave us, paid to them, owed, waiting on sale, in review, and their claims with the same detail. My cards groups by claim.

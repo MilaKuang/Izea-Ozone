@@ -234,6 +234,8 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 /* admin */
 .queue{margin-bottom:14px}
 .qhead{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
+.pill.warn{background:color-mix(in srgb,#d97706 16%,transparent);color:#b45309}
+.crow .main small{white-space:normal}
 .kvl{padding:6px 14px}.kvrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.kvrow:first-child{border-top:0}.kvrow span{color:var(--mute)}
 .arlk{display:inline-flex;align-items:center;gap:6px;margin:12px 2px 4px;font-size:14px;font-weight:650;background:none;border:0;color:var(--acc);cursor:pointer;padding:0;font-family:inherit}
 .rvtools{display:flex;gap:8px;margin:2px 0 0}.rvtools input{flex:1;min-width:0;margin:0}.rvtools select{width:auto;max-width:42%;margin:0}
@@ -612,6 +614,48 @@ function weekSummary(items,payouts){
   return{n:live.length,est:round2(sum(live,i=>valOf(i).p)),approved:round2(sum(approved,i=>i.est_payout)),approvedN:approved.length,
     locked:round2(sum(locked,i=>i.final_payout)),lockedN:locked.length,paid:round2(sum(payouts,p=>p.amount))};
 }
+// ---------- the books: everything counted per claim, never per week ----------
+// only slabs that passed QC count toward what a consigner gave us
+const PASSED=["qc_passed","locked","paid"];
+const mktOf=i=>+(i.final_value!=null?i.final_value:i.qc_value)||0;
+const owedOf=i=>+(i.final_payout!=null?i.final_payout:i.qc_payout)||0;
+const claimOf=i=>S.claims.find(c=>c.id===i.claim_id)||{};
+// date range for the admin numbers, by when the claim was sent
+const RANGES=[["all","All time"],["month","This month"],["30","Last 30 days"],["year","This year"]];
+function inRange(ts){
+  const r=S.rng||"all";if(r==="all")return true;if(!ts)return false;const d=new Date(ts),n=new Date();
+  if(r==="month")return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth();
+  if(r==="year")return d.getFullYear()===n.getFullYear();
+  return n-d<=30*864e5;
+}
+const rangeChips=()=>'<div class="chips" id="rng">'+RANGES.map(([k,l])=>'<button class="chip'+((S.rng||"all")===k?" on":"")+'" data-act="rng" data-k="'+k+'">'+l+"</button>").join("")+"</div>";
+// what the repackers usually pay us, for the expected profit on slabs not sold yet
+const repPct=()=>{const l=[...(S.sales||new Map()).values()].slice(-40);return l.length?sum(l,x=>+x.pct)/l.length:92};
+function books(items){
+  const passed=items.filter(i=>PASSED.includes(i.status)),sold=passed.filter(i=>saleOf(i));
+  const paid=passed.filter(i=>i.status==="paid"),locked=passed.filter(i=>i.status==="locked"),waiting=passed.filter(i=>i.status==="qc_passed");
+  const pipe=items.filter(i=>["submitted","approved","received"].includes(i.status));
+  const repPaid=round2(sum(sold,i=>+saleOf(i).amount)),profit=round2(sum(sold,i=>+saleOf(i).amount-owedOf(i)));
+  const pct=repPct(),expected=round2(sum(passed.filter(i=>!saleOf(i)),i=>mktOf(i)*pct/100-owedOf(i)));
+  return{n:passed.length,market:round2(sum(passed,mktOf)),paid:round2(sum(paid,owedOf)),owed:round2(sum(locked,owedOf)),waiting:round2(sum(waiting,owedOf)),
+    soldN:sold.length,repPaid,profit,margin:repPaid?Math.round(profit/repPaid*1000)/10:null,expected,unsoldN:passed.length-sold.length,
+    pipeN:pipe.length,pipe:round2(sum(pipe,i=>valOf(i).p||0))};
+}
+// where a claim stands, from the consigner's side
+function claimState(l){
+  const passed=l.filter(i=>PASSED.includes(i.status)),open=l.filter(i=>["submitted","approved","received"].includes(i.status));
+  if(!passed.length)return open.length?{t:"info",l:l.some(i=>i.status==="submitted")?"In review":"At QC"}:{t:"bad",l:"Nothing accepted"};
+  const paid=passed.filter(i=>i.status==="paid").length;
+  if(paid===passed.length&&!open.length)return{t:"ok",l:"Paid"};
+  if(paid)return{t:"ok",l:"Partly paid"};
+  if(passed.some(i=>i.status==="locked"))return{t:"warn",l:"Owed"};
+  return{t:"info",l:"Waiting on sale"};
+}
+// one row per claim: date, slabs, market, paid, and our profit for admins
+function claimRow(c,l,admin){
+  const b=books(l),st=claimState(l),dt=c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"";
+  return'<button class="person crow" data-claim="'+c.id+'"><span class="main"><b>Claim #'+esc(c.seq)+(admin&&S.tab!=="people"&&!S.sheetFor?" | "+esc(profOf(c.consigner_id).display_name):"")+'</b><small>'+esc([dt,plural(l.length,"slab")+(b.n<l.length?", "+b.n+" passed QC":""),"market "+money(b.market)].join(" | "))+'</small><span class="pills"><span class="pill '+st.t+'">'+esc(st.l)+"</span>"+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+'</span></span><span class="amt"><b class="num">'+money(b.paid)+"</b><small>"+(admin?(b.soldN?'profit <span class="'+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</span>":"paid"):"paid to you")+"</small></span></button>";
+}
 function weekBar(){
   const weeks=[...new Set([S.week,...S.items.map(i=>i.week_start).filter(Boolean)])].sort().reverse();
   const i=weeks.indexOf(S.viewWeek);
@@ -620,19 +664,19 @@ function weekBar(){
 
 // ---------- consigner: home ----------
 function cHome(){
-  const ro=!!S.viewAs,items=mine(),wk=items.filter(i=>i.week_start===S.viewWeek),pays=myPayouts();
-  const s=weekSummary(wk,pays.filter(p=>p.week_start===S.viewWeek)),paidAll=round2(sum(pays,p=>p.amount)),draft=draftItems();
-  let h=weekBar()+'<section class="hero"><span class="lbl">Estimated buyout this week</span><span class="big num">'+money(s.est)+'</span><small>'+plural(s.n,"slab")+" submitted | final amounts are set at QC</small>"+
-    '<div class="hgrid"><div><span>Approved estimate</span><b class="num">'+money(s.approved)+"<em>"+s.approvedN+'</em></b></div><div><span>Locked for payout</span><b class="num">'+money(s.locked)+"<em>"+s.lockedN+'</em></b></div><div><span>Paid this week</span><b class="num">'+money(s.paid)+'</b></div><div><span>Paid to date</span><b class="num">'+money(paidAll)+"</b></div></div></section>";
+  const ro=!!S.viewAs,items=mine(),draft=draftItems(),sent=items.filter(i=>i.status!=="draft"),b=books(sent);
+  let h='<section class="hero"><span class="lbl">Market value you gave us</span><span class="big num">'+money(b.market)+'</span><small>'+plural(b.n,"slab")+' passed QC</small>'+
+    '<div class="hgrid"><div><span>Paid to you</span><b class="num">'+money(b.paid)+'</b></div><div><span>Owed to you</span><b class="num">'+money(b.owed)+'</b></div><div><span>Waiting on sale</span><b class="num">'+money(b.waiting)+'</b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+"</em></b></div></div></section>";
   if(!ro)h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>";
   if(draft.length){
     const tot=round2(sum(draft,i=>i.est_payout)),pend=draft.filter(i=>i.estimate_value==null).length;
     h+='<div class="sech"><h3>Your claim</h3><span class="tiny">Not sent yet</span></div><div class="box"><div class="boxh"><h3 class="num">'+plural(draft.length,"slab")+" | "+money(tot)+'<span class="est">Estimate</span></h3>'+(pend?"<small>"+pend+" price"+(pend===1?"":"s")+" pending</small>":"")+"</div>"+draft.map(i=>slabRow(i,{rm:!ro})).join("")+
       (ro?"":'<div class="actions"><button class="btn block" data-act="review-claim">'+ic("check",20)+"Review and submit</button></div>")+"</div>";
   }
-  const recent=items.filter(i=>i.status!=="draft").slice(0,6);
-  h+='<div class="sech"><h3>Recent</h3>'+(recent.length?'<button class="lk" data-tab="items">See all</button>':"")+"</div>";
-  h+=recent.length?'<div class="list">'+recent.map(i=>slabRow(i)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(ro?"Nothing submitted yet.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
+  const myClaims=S.claims.filter(c=>c.status==="submitted"&&c.consigner_id===(S.viewAs||S.me.id)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at)));
+  h+='<div class="sech"><h3>Your claims</h3>'+(sent.length?'<button class="lk" data-tab="items">All slabs</button>':"")+"</div>";
+  h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(ro?"Nothing submitted yet.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
+  setTimeout(()=>$$("[data-claim]").forEach(x=>x.addEventListener("click",()=>claimItemsSheet(x.dataset.claim))),0);
   const act=S.rules.filter(r=>r.active&&r.kind==="slab");
   h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+(+r.pay_pct)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
   h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, lock the amount once we are paid for it, and pay you that locked amount.</p>';
@@ -655,8 +699,8 @@ function cItems(){
   const all=mine().filter(i=>i.status!=="draft"),f=FILTERS.find(x=>x[0]===S.filter)||FILTERS[0],list=all.filter(f[2]);
   let h='<div class="chips">'+FILTERS.map(x=>{const n=all.filter(x[2]).length;return'<button class="chip'+(S.filter===x[0]?" on":"")+'" data-act="filter" data-f="'+x[0]+'">'+x[1]+(n?"<i>"+n+"</i>":"")+"</button>"}).join("")+"</div>";
   if(!list.length)return h+'<div class="empty"><b>Nothing here</b>'+(all.length?"No slabs with this status.":"Slabs you submit show up here.")+"</div>";
-  const weeks=[...new Set(list.map(i=>i.week_start))];
-  for(const w of weeks){const l=list.filter(i=>i.week_start===w);h+='<div class="sech"><h3>Week of '+esc(weekLabel(w))+'</h3><span class="tiny num">'+money(sum(l,i=>valOf(i).p))+"</span></div><div class=\"list\">"+l.map(i=>slabRow(i)).join("")+"</div>"}
+  const cl=[...new Set(list.map(i=>i.claim_id))];
+  for(const id of cl){const l=list.filter(i=>i.claim_id===id),c=S.claims.find(x=>x.id===id)||{};h+='<div class="sech"><h3>Claim #'+esc(c.seq||"")+'</h3><span class="tiny num">'+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+money(sum(l,i=>valOf(i).p))+"</span></div><div class=\"list\">"+l.map(i=>slabRow(i)).join("")+"</div>"}
   return h;
 }
 
@@ -1046,13 +1090,15 @@ async function setLogin(id,on){
   const u=await sb.from("profiles").update({active:on}).eq("id",id);if(u.error)throw u.error;
 }
 function aOverview(){
-  const wk=S.items.filter(i=>i.week_start===S.viewWeek),pays=S.payouts.filter(p=>p.week_start===S.viewWeek),s=weekSummary(wk,pays);
   const pc=S.pricer&&S.pricer.last_seen&&Date.now()-new Date(S.pricer.last_seen)<120000;
-  let h=weekBar()+'<section class="hero"><span class="lbl">Consigner buyouts this week</span><span class="big num">'+money(s.est)+"</span><small>"+plural(s.n,"slab")+" from "+plural(new Set(wk.filter(i=>LIVE.includes(i.status)).map(i=>i.consigner_id)).size,"consigner")+'</small><div class="hgrid"><div><span>Approved estimate</span><b class="num">'+money(s.approved)+"<em>"+s.approvedN+'</em></b></div><div><span>Locked, not paid</span><b class="num">'+money(sum(wk.filter(i=>i.status==="locked"),i=>i.final_payout))+'</b></div><div><span>Paid this week</span><b class="num">'+money(s.paid)+'</b></div><div><span>Our profit (sold)</span><b class="num">'+money(sum(wk,i=>profitOf(i)))+'</b></div><div><span>Card Ladder computer</span><b>'+(pc?"Online":"Offline")+(S.preq&&S.preq.length?"<em>"+S.preq.length+" waiting</em>":"")+"</b></div></div></section>";
-  // this week by consigner; the full list with all-time history lives on the Consigners tab
-  const act=consigners().map(p=>{const l=wk.filter(i=>i.consigner_id===p.id&&LIVE.includes(i.status));return{p,n:l.length,tot:round2(sum(l,i=>valOf(i).p))}}).filter(x=>x.n).sort((a,b)=>b.tot-a.tot);
-  h+='<div class="sech"><h3>Consigners this week</h3><button class="lk" data-tab="people">All consigners</button></div>';
-  h+=act.length?act.map(({p,n,tot})=>'<button class="person" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+plural(n,"slab")+'</small></span><span class="amt"><b class="num">'+money(tot)+"</b></span></button>").join(""):'<div class="empty"><b>No slabs this week yet</b>Claims show up here as consigners submit them.</div>';
+  const items=S.items.filter(i=>i.status!=="draft"&&inRange(claimOf(i).submitted_at)),b=books(items);
+  let h=rangeChips()+'<section class="hero"><span class="lbl">Market value consigners gave us</span><span class="big num">'+money(b.market)+"</span><small>"+plural(b.n,"slab")+" passed QC | "+esc(RANGES.find(r=>r[0]===(S.rng||"all"))[1].toLowerCase())+'</small><div class="hgrid"><div><span>Paid to consigners</span><b class="num">'+money(b.paid)+'</b></div><div><span>Our profit</span><b class="num">'+money(b.profit)+(b.margin!=null?"<em>"+b.margin+"%</em>":"")+'</b></div><div><span>Owed, not paid yet</span><b class="num">'+money(b.owed)+'</b></div><div><span>Expected on unsold</span><b class="num">'+money(b.expected)+"<em>"+b.unsoldN+'</em></b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+'</em></b></div><div><span>Card Ladder computer</span><b>'+(pc?"Online":"Offline")+(S.preq&&S.preq.length?"<em>"+S.preq.length+" waiting</em>":"")+"</b></div></div></section>";
+  const rows=consigners().map(p=>({p,b:books(items.filter(i=>i.consigner_id===p.id))})).filter(x=>x.b.n||x.b.pipeN).sort((a,c)=>c.b.profit-a.b.profit||c.b.market-a.b.market);
+  h+='<div class="sech"><h3>By consigner</h3><button class="lk" data-tab="people">All consigners</button></div>';
+  h+=rows.length?rows.map(({p,b})=>'<button class="person" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(["market "+money(b.market),"paid "+money(b.paid),b.owed?"owed "+money(b.owed):"",b.pipeN?b.pipeN+" in review/QC":""].filter(Boolean).join(" | "))+'</small></span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"profit")+"</small></span></button>").join(""):'<div class="empty"><b>Nothing in this range</b>Pick a longer range or wait for claims to pass QC.</div>';
+  const recent=S.claims.filter(c=>c.status==="submitted"&&inRange(c.submitted_at)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at))).slice(0,8);
+  if(recent.length){h+='<div class="sech"><h3>Latest claims</h3></div><div class="list">'+recent.map(c=>claimRow(c,S.items.filter(i=>i.claim_id===c.id),true)).join("")+"</div>"}
+  setTimeout(()=>$$("[data-claim]").forEach(x=>x.addEventListener("click",()=>claimItemsSheet(x.dataset.claim))),0);
   return h;
 }
 // Consigners tab: everyone, all time, with the dates of their claims; no weeks here
@@ -1062,7 +1108,7 @@ function aPeople(){
   if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>"+(archived().length?'<button class="lk arlk" data-act="archive-list">'+ic("archive",16)+"Archived consigners ("+archived().length+")</button>":"");
   const f=S.cf||(S.cf={q:"",sort:"recent"});if(f.sort==="week")f.sort="recent";
   setTimeout(csWire,0);
-  h+='<div class="rvtools" style="margin-bottom:10px"><input id="csq" type="search" placeholder="Find a consigner: name, email, phone" value="'+esc(f.q)+'" autocomplete="off"><select id="css" aria-label="Sort consigners">'+[["recent","Latest claim"],["open","Most open slabs"],["name","Name A-Z"],["paid","Paid most"],["new","Newest consigner"],["off","Turned off last"]].map(([k,l])=>'<option value="'+k+'"'+(f.sort===k?" selected":"")+">"+l+"</option>").join("")+"</select></div>";
+  h+='<div class="rvtools" style="margin-bottom:10px"><input id="csq" type="search" placeholder="Find a consigner: name, email, phone" value="'+esc(f.q)+'" autocomplete="off"><select id="css" aria-label="Sort consigners">'+[["recent","Latest claim"],["profit","Most profit"],["market","Most market"],["open","Most open slabs"],["paid","Paid most"],["name","Name A-Z"],["new","Newest consigner"],["off","Turned off last"]].map(([k,l])=>'<option value="'+k+'"'+(f.sort===k?" selected":"")+">"+l+"</option>").join("")+"</select></div>";
   const ar=archived().length;
   return h+'<div id="cslist">'+csList()+"</div>"+(ar?'<button class="lk arlk" data-act="archive-list">'+ic("archive",16)+"Archived consigners ("+ar+")</button>":"");
 }
@@ -1076,14 +1122,14 @@ function statsOf(id){
 // the list on the Consigners tab: search and sort, repainted on its own so typing keeps focus
 function csList(){
   const f=S.cf||{q:"",sort:"recent"},t=f.q.trim().toLowerCase();
-  const rows=consigners().map(p=>({p,st:statsOf(p.id)})).filter(({p})=>!t||[p.display_name,p.email,p.phone,payLabel(p)].some(v=>String(v||"").toLowerCase().includes(t)));
+  const rows=consigners().map(p=>({p,st:statsOf(p.id),b:books(S.items.filter(i=>i.consigner_id===p.id&&i.status!=="draft"))})).filter(({p})=>!t||[p.display_name,p.email,p.phone,payLabel(p)].some(v=>String(v||"").toLowerCase().includes(t)));
   const nm=(a,b)=>String(a.p.display_name).localeCompare(String(b.p.display_name));
   const by={name:nm,paid:(a,b)=>b.st.paid-a.st.paid||nm(a,b),open:(a,b)=>b.st.open-a.st.open||String(b.st.last||"").localeCompare(String(a.st.last||""))||nm(a,b),
-    new:(a,b)=>String(b.p.created_at||"").localeCompare(String(a.p.created_at||""))||nm(a,b),off:(a,b)=>(+!a.p.active)-(+!b.p.active)||nm(a,b),
+    new:(a,b)=>String(b.p.created_at||"").localeCompare(String(a.p.created_at||""))||nm(a,b),profit:(a,b)=>b.b.profit-a.b.profit||nm(a,b),market:(a,b)=>b.b.market-a.b.market||nm(a,b),off:(a,b)=>(+!a.p.active)-(+!b.p.active)||nm(a,b),
     recent:(a,b)=>String(b.st.last||"").localeCompare(String(a.st.last||""))||nm(a,b)};
   rows.sort(by[f.sort]||by.recent);
   if(!rows.length)return'<div class="empty"><b>No consigners match</b>Try another name, email or phone.</div>';
-  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,st})=>'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc([st.last?"Last claim "+shortD(isoOf(new Date(st.last))):"No claims yet",plural(st.claims.length,"claim"),payLabel(p)].filter(Boolean).join(" | "))+'</small><span class="pills">'+(st.open?'<span class="pill info">'+plural(st.open,"open slab")+"</span>":"")+(st.owed?'<span class="pill ok">Owed '+money(st.owed)+"</span>":"")+'<span class="pill">Since '+esc(shortD(isoOf(new Date(p.created_at||st.first||Date.now()))))+'</span></span></span><span class="amt"><b class="num">'+money(st.paid)+"</b><small>paid all time</small></span></button>").join("");
+  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,st,b})=>'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc([st.last?"Last claim "+shortD(isoOf(new Date(st.last))):"No claims yet",plural(st.claims.length,"claim"),"market "+money(b.market),"paid "+money(b.paid)].join(" | "))+'</small><span class="pills">'+(st.open?'<span class="pill info">'+plural(st.open,"open slab")+"</span>":"")+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+'<span class="pill">Since '+esc(shortD(isoOf(new Date(p.created_at||st.first||Date.now()))))+'</span></span></span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"our profit")+"</small></span></button>").join("");
 }
 function csWire(){
   const q=$("#csq"),so=$("#css"),paint=()=>{const b=$("#cslist");if(!b)return;b.innerHTML=csList();$$("[data-act]",b).forEach(x=>x.addEventListener("click",e=>{const fn=ACT[x.dataset.act];if(fn){e.stopPropagation();fn(x.dataset,x)}}))};
@@ -1093,10 +1139,10 @@ function csWire(){
 function consignerSheet(id){
   const p=profOf(id),st=statsOf(id),items=st.items,pays=st.pays;
   const dt=ts=>ts?shortD(isoOf(new Date(ts)))+", "+new Date(ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"";
-  const claimsH=st.claims.slice().sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at))).map(c=>{const l=items.filter(i=>i.claim_id===c.id),cnt={};l.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
-    return'<button class="person" data-claim="'+c.id+'"><span class="main"><b>Claim #'+esc(c.seq)+'</b><small>'+esc(["Sent "+dt(c.submitted_at),c.delivery==="ship"?"Ship":c.delivery==="dropoff"?"Drop-off":""].filter(Boolean).join(" | "))+'</small><span class="pills">'+Object.keys(ADMIN_STATUS).filter(k=>cnt[k]).map(k=>'<span class="pill '+(STATUS[k].t||"")+'">'+ADMIN_STATUS[k]+" "+cnt[k]+"</span>").join("")+'</span></span><span class="amt"><b class="num">'+money(sum(l.filter(i=>LIVE.includes(i.status)),i=>valOf(i).p||0))+"</b><small>"+plural(l.length,"slab")+"</small></span></button>"}).join("");
+  S.sheetFor=id;const bk=books(items);
+  const claimsH=st.claims.slice().sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at))).map(c=>claimRow(c,items.filter(i=>i.claim_id===c.id),true)).join("");S.sheetFor=null;
   const paysH=pays.slice().sort((a,b)=>String(b.paid_date).localeCompare(String(a.paid_date))).map(x=>'<div class="kvrow"><span>'+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+" | by "+esc(x.paid_by)+'</span><b class="num">'+money(x.amount)+"</b></div>").join("");
-  const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Consigner since</span><b>"+esc(shortD(isoOf(new Date(p.created_at||Date.now()))))+"</b><span>Claims</span><b>"+st.claims.length+(st.last?" | last "+esc(dt(st.last)):"")+"</b><span>Slabs submitted</span><b>"+items.length+(st.open?" | "+st.open+" open":"")+"</b><span>Paid to date</span><b>"+money(st.paid)+(st.lastPay?" | last "+esc(shortD(st.lastPay)):"")+"</b>"+(st.owed?"<span>Locked, not paid</span><b>"+money(st.owed)+"</b>":"")+"<span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
+  const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><div class="calc"><div><span>Market they gave us<small>'+plural(bk.n,"slab")+' passed QC</small></span><b class="num">'+money(bk.market)+'</b></div><div><span>Paid to them</span><b class="num">'+money(bk.paid)+'</b></div>'+(bk.owed?'<div><span>Owed, not paid yet</span><b class="num">'+money(bk.owed)+"</b></div>":"")+'<div class="tot"><span>Our profit<small>'+(bk.margin!=null?bk.margin+"% margin | ":"")+plural(bk.soldN,"slab")+' sold</small></span><b class="num '+(bk.profit<0?"neg":"pos")+'">'+money(bk.profit)+"</b></div></div>"+'<p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Consigner since</span><b>"+esc(shortD(isoOf(new Date(p.created_at||Date.now()))))+"</b><span>Claims</span><b>"+st.claims.length+(st.last?" | last "+esc(dt(st.last)):"")+"</b><span>Slabs submitted</span><b>"+items.length+(st.open?" | "+st.open+" open":"")+"</b><span>Paid to date</span><b>"+money(st.paid)+(st.lastPay?" | last "+esc(shortD(st.lastPay)):"")+"</b>"+(st.owed?"<span>Locked, not paid</span><b>"+money(st.owed)+"</b>":"")+"<span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
     (p.archived_at?'<div class="verdict wait"><div class="vt">'+ic("archive",18)+"Archived</div><p>"+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+". They don't show in the consigner list.</p></div>":"")+
     '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>"+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+(claimsH?'<div class="sech"><h3>Claims</h3><span class="tiny">newest first</span></div><div class="list">'+claimsH+"</div>":"")+(paysH?'<div class="sech"><h3>Payouts</h3></div><div class="box kvl">'+paysH+"</div>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   $$("[data-claim]",el).forEach(b=>b.addEventListener("click",()=>claimItemsSheet(b.dataset.claim)));
@@ -1114,10 +1160,16 @@ function consignerSheet(id){
 }
 // one claim's slabs, from a consigner's history; tap one to step through them
 function claimItemsSheet(cid){
-  const c=S.claims.find(x=>x.id===cid)||{},l=S.items.filter(i=>i.claim_id===cid).sort((a,b)=>a.seq-b.seq);
-  const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | sent "+esc(when(c.submitted_at))+" | "+plural(l.length,"slab")+'</p><div class="list" style="margin-top:10px">'+l.map(i=>slabRow(i,{admin:true})).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
-  $$("[data-item]",el).forEach(b=>b.addEventListener("click",()=>itemSheet(b.dataset.item,l.map(i=>i.id))));
+  const c=S.claims.find(x=>x.id===cid)||{},l=S.items.filter(i=>i.claim_id===cid).sort((a,b)=>a.seq-b.seq),admin=S.admin&&!S.viewAs,b=books(l),st=claimState(l);
+  const pays=S.payouts.filter(x=>x.claim_id===cid);
+  const row=i=>{const x=saleOf(i),pr=profitOf(i),passed=PASSED.includes(i.status);
+    return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([certTxt(i),passed?"market "+money(mktOf(i)):(STATUS[i.status]||{}).l].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
+  const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+plural(l.length,"slab")+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>Market<small>'+plural(b.n,"slab")+' passed QC</small></span><b class="num">'+money(b.market)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
+    (pays.length?'<div class="box kvl">'+pays.map(x=>'<div class="kvrow"><span>Paid '+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+'</span><b class="num">'+money(x.amount)+"</b></div>").join("")+"</div>":"")+
+    '<div class="box" style="margin-top:10px">'+l.map(row).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  $$("[data-item]",el).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-photo],[data-copy]"))return;itemSheet(b.dataset.item,l.map(i=>i.id))}));
 }
+const certTxt=i=>i.cert?"cert "+i.cert:"";
 function consignerForm(p){
   return'<label for="cf-n">Name</label><input id="cf-n" name="name" value="'+esc(p?p.display_name:"")+'" required autocomplete="off">'+(p?"":'<label for="cf-e">Email (their login)</label><input id="cf-e" name="email" type="email" required autocomplete="off"><label for="cf-p">Temporary password</label><input id="cf-p" name="pw" type="text" minlength="8" required autocomplete="off" value="'+esc(tempPw())+'"><p class="tiny">Send this to them. They can change it in Profile.</p>')+
     '<label for="cf-t">Payout method</label><select id="cf-t" name="type"><option value="">Not set</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p&&p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="cf-h">Send to</label><input id="cf-h" name="handle" value="'+esc(p?p.payout_handle:"")+'" autocomplete="off"><label for="cf-ph">Phone</label><input id="cf-ph" name="phone" type="tel" value="'+esc(p?p.phone:"")+'" autocomplete="off">';
@@ -1304,21 +1356,23 @@ function aQC(){
 // ---------- admin: payouts ----------
 function aPayouts(){
   const passed=S.items.filter(i=>i.status==="qc_passed"),locked=S.items.filter(i=>i.status==="locked");
-  const by=(l)=>{const m=new Map();l.forEach(i=>{const k=i.consigner_id+"|"+i.week_start;if(!m.has(k))m.set(k,[]);m.get(k).push(i)});return[...m]};
-  const soldWk=S.items.filter(i=>i.week_start===S.viewWeek&&saleOf(i));
-  let h=weekBar()+'<section class="hero"><span class="lbl">Our profit on consigned slabs</span><span class="big num">'+money(sum(soldWk,profitOf))+'</span><small>'+plural(soldWk.length,"slab")+" sold to repackers | week of "+esc(weekLabel(S.viewWeek))+'</small><div class="hgrid"><div><span>Repackers paid us</span><b class="num">'+money(sum(soldWk,i=>saleOf(i).amount))+'</b></div><div><span>Owed to consigners</span><b class="num">'+money(sum(soldWk,i=>i.final_payout))+'</b></div></div></section>'+
+  // grouped by claim: a payout always covers slabs from one claim
+  const by=(l)=>{const m=new Map();l.forEach(i=>{const k=i.claim_id;if(!m.has(k))m.set(k,[]);m.get(k).push(i)});return[...m]};
+  const cTag=l=>{const c=claimOf(l[0]);return"Claim #"+(c.seq||"?")+(c.submitted_at?" | sent "+shortD(isoOf(new Date(c.submitted_at))):"")};
+  const ob=books(S.items.filter(i=>i.status!=="draft"));
+  let h='<section class="hero"><span class="lbl">Owed to consigners</span><span class="big num">'+money(ob.owed)+'</span><small>locked, ready to pay</small><div class="hgrid"><div><span>Waiting on sale</span><b class="num">'+money(ob.waiting)+'</b></div><div><span>Our profit, all time</span><b class="num">'+money(ob.profit)+'</b></div></div></section>'+
     '<button class="btn block" data-act="import-repacker">'+ic("download",20)+'Import LastPack or Triumph CSV</button><p class="tiny" style="margin:6px 2px 0">Slabs the repacker accepted get locked at their value. Consigners get their category % of it and a notification.</p>'+
     '<div class="sech"><h3>QC passed | waiting for us to get paid</h3></div><p class="tiny" style="margin:-4px 2px 10px">Import the repacker CSV, or lock by hand once we are paid for a slab some other way.</p>';
-  h+=passed.length?by(passed).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">Week of '+esc(weekLabel(l[0].week_start))+" | "+money(sum(l,i=>i.qc_payout))+'</div></div><button class="btn sm" data-act="lock-many" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("lock",16)+"Lock all</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">Reprice</button><button class="btn sm" data-act="lock" data-id="'+i.id+'">'+ic("lock",16)+"We got paid | lock</button>")).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing waiting</b>Slabs that pass QC show up here.</div>';
+  h+=passed.length?by(passed).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">'+esc(cTag(l))+" | "+money(sum(l,i=>i.qc_payout))+'</div></div><button class="btn sm" data-act="lock-many" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("lock",16)+"Lock all</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">Reprice</button><button class="btn sm" data-act="lock" data-id="'+i.id+'">'+ic("lock",16)+"We got paid | lock</button>")).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing waiting</b>Slabs that pass QC show up here.</div>';
   h+='<div class="sech"><h3>Locked | ready to pay</h3></div>';
-  h+=locked.length?by(locked).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">'+esc(payLabel(p))+" | week of "+esc(weekLabel(l[0].week_start))+'</div></div><button class="btn sm" data-act="pay" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("money",16)+"Pay "+money(sum(l,i=>i.final_payout))+"</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="unlock" data-id="'+i.id+'">Unlock</button>')).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing to pay</b>Locked buyouts show up here.</div>';
+  h+=locked.length?by(locked).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">'+esc(payLabel(p))+" | "+esc(cTag(l))+'</div></div><button class="btn sm" data-act="pay" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("money",16)+"Pay "+money(sum(l,i=>i.final_payout))+"</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="unlock" data-id="'+i.id+'">Unlock</button>')).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing to pay</b>Locked buyouts show up here.</div>';
   const recent=S.payouts.slice(0,12);
   if(recent.length)h+='<div class="sech"><h3>Recent payouts</h3></div><div class="box">'+recent.map(x=>'<div class="arow"><span class="grade" style="background:var(--acc)"><small>PAID</small><b style="font-size:15px">'+ic("check",18)+'</b></span><div><div class="nm">'+esc(profOf(x.consigner_id).display_name)+" | "+money(x.amount)+'</div><div class="st">'+esc([shortD(x.paid_date),"paid by "+x.paid_by,x.method,"week of "+weekLabel(x.week_start)].filter(Boolean).join(" | "))+'</div></div><button class="btn sm sec" data-act="unpay" data-id="'+x.id+'">Undo</button></div>').join("")+"</div>";
   return h;
 }
 function paySheet(ids){
   const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout));
-  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+plural(l.length,"slab")+" | week of "+esc(weekLabel(l[0].week_start))+'. Only mark this once the money is actually sent.</p><div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><input id="pm" value="'+esc(p.payout_type?(PAYTYPES.find(t=>t[0]===p.payout_type)||[,""])[1]:"")+'"></div></div><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn" id="pgo">'+ic("check",20)+'Mark paid</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+plural(l.length,"slab")+" | claim #"+esc(claimOf(l[0]).seq||"")+'. Only mark this once the money is actually sent.</p><div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><input id="pm" value="'+esc(p.payout_type?(PAYTYPES.find(t=>t[0]===p.payout_type)||[,""])[1]:"")+'"></div></div><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn" id="pgo">'+ic("check",20)+'Mark paid</button><button class="btn sec" data-close>Cancel</button></div>');
   let by="Ozone";$$("#pb button",el).forEach(b=>b.addEventListener("click",()=>{by=b.dataset.v;$$("#pb button",el).forEach(x=>x.classList.toggle("on",x===b))}));
   $("#pgo",el).addEventListener("click",async()=>{const a=round2($("#pa",el).value);if(!(a>=0)||$("#pa",el).value===""){toast("Enter the amount sent");return}
     if(await api(sb.rpc("consign_pay",{p_items:ids,p_amount:a,p_date:$("#pd",el).value,p_paid_by:by,p_method:$("#pm",el).value,p_note:$("#pn",el).value}))){closeSheet(el);toast("Payout recorded");await loadAll();render()}});
@@ -1474,6 +1528,7 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
+  "rng":d=>{S.rng=d.k;render()},
   "archive-list":()=>archiveSheet(),
   "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),
   "avatar-pick":()=>pickAvatar(),"avatar-rm":()=>removeAvatar(),
