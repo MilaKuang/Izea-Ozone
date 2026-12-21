@@ -532,3 +532,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v137 (run consign-8.sql)
 - Fix: "Turn login back on" now works. Turning a login off was blocking the sign-in but the profile kept saying Active, so the switch never offered to turn it back on. The portal now updates the profile itself, and consign-8.sql lets the consign-admin function's changes stick too.
 - Archive a consigner: from their sheet, Archive consigner (only when they have no open slabs). Their login turns off and they leave the Overview list; claims, payouts and chats are kept, and exports still include them. "Archived consigners (n)" under the list opens a searchable archive, where Restore puts them back (and can turn their login back on).
+
+## v138
+- Tapping a notification takes you to it: a chat message opens that conversation (admins land in the consigner's thread), a new claim opens Review, approved / denied / QC / sold updates open My cards, a payout opens Home. If the app is already open it switches there; if the ledger is open it jumps to the consigner portal.
+- Chat: tapping the message box keeps the newest messages in view. With the keyboard up the box sits right on top of it and the page scrolls to the latest message.

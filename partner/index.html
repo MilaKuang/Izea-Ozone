@@ -306,6 +306,7 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .hchat{position:relative;margin-left:auto}.hchat.on{background:var(--ink);color:var(--bg)}
 .hchat .cnt{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
 main.chatmain{padding-bottom:84px}
+body.kbd nav{visibility:hidden}
 .chead{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
 .chead .ct{flex:1;min-width:0}.chead b{display:block;font-size:15.5px}.chead small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cav{width:40px;height:40px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:800;flex:0 0 auto}
@@ -522,6 +523,13 @@ const picOf=it=>it.cert?(it.image_url||scanOf(it)):(scanOf(it)||it.image_url||""
 let reloadT=0;
 // typing a message: refresh the conversation but leave the text box alone
 const chatBusy=()=>{const t=$("#chatin");return!!t&&(t.value.trim()!==""||document.activeElement===t)};
+// a notification link: ?chat=1 (consigner), ?chat=<consigner id> (admin), ?go=<tab>
+function routeFrom(q){
+  const p=new URLSearchParams(q||""),chat=p.get("chat"),go=p.get("go");
+  if(chat){S.viewAs=null;S.tab="chat";S.chatWith=S.admin&&chat!=="1"?chat:null;return true}
+  if(go){S.viewAs=null;const t=S.admin?{review:"review",items:"review",home:"overview"}[go]:{review:"home",items:"items",home:"home"}[go];if(t){S.tab=t;return true}}
+  return false;
+}
 function softReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{try{await loadAll();
   if(chatBusy()){const l=$("#chatlist"),cid=S.admin&&!S.viewAs?S.chatWith:(S.viewAs||S.me.id);if(l&&cid)l.innerHTML=bubbles(cid);paintBadges()}
   else if(!$(".overlay")&&!$(".scan"))render();else S.dirty=true}catch(e){}},400)}
@@ -551,8 +559,7 @@ async function enter(session){
       const {data:nm}=await sb.rpc("c_my_name");
       S.me={id:session.user.id,email:session.user.email,name:nm||"Admin"};S.tab=S.tab==="home"?"overview":S.tab;
     }
-    const want=new URLSearchParams(location.search).get("chat");
-    if(want){S.tab="chat";if(S.admin&&want!=="1")S.chatWith=want;history.replaceState(null,"",location.pathname)}
+    routeFrom(location.search);if(location.search)history.replaceState(null,"",location.pathname);
     await loadAll();subscribe();render();pushRefresh();
   }catch(e){toast(errText(e));renderLogin(/consign_|profiles|c_is_admin/.test(String(e&&e.message))?"The consigner portal isn't set up yet. Run consign.sql in Supabase.":"")}
 }
@@ -726,6 +733,14 @@ function wireChat(cid){
   const f=$("#chatf");if(!f)return;const t=$("#chatin",f);
   const grow=()=>{t.style.height="42px";t.style.height=Math.min(Math.max(t.scrollHeight+2,42),140)+"px"};
   t.addEventListener("input",grow);
+  // with the keyboard up, sit the box right on top of it and keep the newest messages in view
+  const vv=window.visualViewport,toEnd=()=>scrollTo(0,document.body.scrollHeight);
+  const place=()=>{if(!document.body.contains(f)){if(vv){vv.removeEventListener("resize",place);vv.removeEventListener("scroll",place)}return}
+    const kb=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,up=kb>80&&document.activeElement===t;
+    f.style.bottom=up?kb+"px":"";document.body.classList.toggle("kbd",up);if(document.activeElement===t)toEnd()};
+  if(vv){vv.addEventListener("resize",place);vv.addEventListener("scroll",place)}
+  t.addEventListener("focus",()=>{toEnd();setTimeout(place,60);setTimeout(place,350)});
+  t.addEventListener("blur",()=>setTimeout(place,120));
   t.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/iphone|ipad|android/i.test(navigator.userAgent)){e.preventDefault();f.requestSubmit()}});
   f.addEventListener("submit",async e=>{e.preventDefault();const body=t.value.trim();if(!body)return;const b=$(".send",f);b.disabled=true;
     const r=await sb.rpc("consign_send",S.admin?{p_body:body,p_consigner:cid}:{p_body:body});b.disabled=false;
@@ -1504,7 +1519,11 @@ async function boot(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&S.loaded)softReload()});
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
   navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});
-  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="refresh")softReload()});
+  navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type==="refresh")softReload();
+    if(d.type==="open"){let u;try{u=new URL(d.url)}catch(x){return}
+      if(!/\/partner\//.test(u.pathname)){location.href=d.url;return}
+      $$(".overlay").forEach(o=>o.remove());document.body.classList.remove("noscroll");
+      if(routeFrom(u.search)){loadAll().then(()=>{render();if(S.tab==="chat")chatOpened(S.admin?S.chatWith:S.me.id)}).catch(()=>render());scrollTo(0,0)}else softReload()}});
 }
 boot();
 </script>

@@ -992,7 +992,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=137;
+const APP_VERSION=138;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -4519,6 +4519,8 @@ async function boot(){
 boot();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+// a tapped notification for the consigner portal (a chat, a new claim) opens it there
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type!=="open")return;try{if(/\/partner\//.test(new URL(d.url).pathname))location.href=d.url}catch(x){}});
 
 </script>
 </body>
