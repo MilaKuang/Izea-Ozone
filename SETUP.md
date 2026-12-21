@@ -506,3 +506,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v129
 - Consigner portal photo viewer: opened from a list, it has Prev and Next (and the arrow keys) to step to the next slab's photos without closing, with "3 of 12". Steps through the slabs in that list that have a photo.
+
+## v130
+- Consigner portal: the photo viewer opened from a slab sheet also has Prev and Next. Stepping moves the slab sheet underneath along with it, so closing the photos lands on the slab you stopped on.

@@ -772,7 +772,7 @@ function itemSheet(id,list){
     (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
     (admin?adminItemOps(it):"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
-  sheetNav(el,list,at,n=>itemSheet(n,list));
+  el._nav=list;sheetNav(el,list,at,n=>itemSheet(n,list));
   const tb=$("#trk",el);if(tb)tb.addEventListener("click",()=>{closeSheet(el);trackingSheet(cl)});
   bindAdminOps(el,it);
 }
@@ -1060,7 +1060,7 @@ function slabPic(it){
   if(!u)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
   return'<button type="button" class="athumb" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(u)+'" alt="" loading="lazy">'+g+"</button>";
 }
-function photoSheet(it,list){
+function photoSheet(it,list,under){
   list=(list||[]).filter(x=>S.items.some(i=>i.id===x));const at=list.indexOf(it.id);
   const scan=it.photo_path&&S.purl.get(it.photo_path),pics=[];
   if(it.image_url)pics.push([it.image_url,it.cert?"PSA front":"Card"]);
@@ -1070,7 +1070,9 @@ function photoSheet(it,list){
   // admins also get PSA's back photo
   if(S.admin&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
     if(im.length&&document.body.contains(el))$("#bp",el).innerHTML=strip(im.map(x=>[x.url,x.front?"PSA front":"PSA back"]).concat(scan?[[scan.url,"Photo from the scan"]]:[]))});
-  sheetNav(el,list,at,n=>{const nx=S.items.find(i=>i.id===n);if(nx)photoSheet(nx,list)});
+  // opened from a slab sheet: stepping here moves that sheet along too, so closing lands on the same slab
+  sheetNav(el,list,at,n=>{const nx=S.items.find(i=>i.id===n);if(!nx)return;
+    if(under&&document.body.contains(under)){under.closest(".overlay").remove();itemSheet(n,under._nav);const s2=$$(".sheet").pop();photoSheet(nx,list,s2)}else photoSheet(nx,list)});
 }
 // Prev / Next (and the arrow keys) through the slabs of the list a sheet was opened from
 function sheetNav(el,list,at,open){
@@ -1086,7 +1088,9 @@ function sheetNav(el,list,at,open){
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;e.stopPropagation();e.preventDefault();
   try{await navigator.clipboard.writeText(b.dataset.copy);toast("Copied cert "+b.dataset.copy)}catch(x){toast("Copy failed")}},true);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(!b)return;e.stopPropagation();e.preventDefault();const it=S.items.find(i=>i.id===b.dataset.photo);if(!it)return;
-  const inSheet=b.closest(".sheet"),root=inSheet||document,list=inSheet?[]:[...new Set($$("[data-photo]",root).filter(x=>!x.closest(".overlay")).map(x=>x.dataset.photo))];photoSheet(it,list)},true);
+  const inSheet=b.closest(".sheet");
+  if(inSheet&&inSheet._nav)return photoSheet(it,inSheet._nav.filter(id=>id===it.id||picOf(S.items.find(i=>i.id===id)||{})),inSheet);
+  const list=inSheet?[]:[...new Set($$("[data-photo]").filter(x=>!x.closest(".overlay")).map(x=>x.dataset.photo))];photoSheet(it,list)},true);
 function aRow(it,ops){
   const v=valOf(it),f=flagsOf(it);
   return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(setLine(it))+(setLine(it)?" | ":"")+certCopy(it.cert)+esc([ruleOf(it.rule_id).name].filter(Boolean).map(x=>" | "+x).join(""))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
