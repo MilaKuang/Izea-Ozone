@@ -325,34 +325,21 @@ body.kbd nav{visibility:hidden}
 .chatempty{text-align:center;color:var(--mute);padding:34px 18px;font-size:14.5px}
 .chatempty .ic{display:block;margin:0 auto 10px;color:var(--mute)}
 .chatempty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-/* chat, iMessage style: blue for you, gray for them, tails on the last bubble of a run, swipe left for times */
-:root{--imsg:#0a84ff;--imsg-them:#e9e9eb;--imsg-them-ink:#111}
-@media(prefers-color-scheme:dark){:root{--imsg-them:#26252a;--imsg-them-ink:#f2f2f7}}
-.chatwrap{overflow:hidden;margin:0 -16px;padding:0 16px;touch-action:pan-y}
-.chatlist{transition:transform .25s ease}.chatlist.drag{transition:none}
-.cday{align-self:center;text-align:center;font-size:11.5px;font-weight:600;color:var(--mute);margin:16px 0 6px}.cday b{font-weight:700}
-.msg{display:flex;flex-direction:column;position:relative;margin-top:10px}
+.cday{align-self:center;font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+.msg{display:flex;flex-direction:column;max-width:82%;margin-top:8px}
 .msg.run{margin-top:2px}
-.msg.me{align-items:flex-end}.msg.them{align-items:flex-start}
-.msg .who{font-size:11.5px;color:var(--mute);margin:0 14px 2px}
-.bub{max-width:76%;padding:7px 12px 8px;border-radius:18px;font-size:16px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;position:relative}
-.msg.me .bub{background:var(--imsg);color:#fff}
-.msg.them .bub{background:var(--imsg-them);color:var(--imsg-them-ink)}
-.msg.me.run .bub{border-top-right-radius:6px}.msg.me.more .bub{border-bottom-right-radius:6px}
-.msg.them.run .bub{border-top-left-radius:6px}.msg.them.more .bub{border-bottom-left-radius:6px}
-.msg.tail.me .bub{border-bottom-right-radius:4px}.msg.tail.them .bub{border-bottom-left-radius:4px}
-.msg.tail.me .bub::after,.msg.tail.them .bub::after{content:"";position:absolute;bottom:0;width:12px;height:16px;background:inherit}
-.msg.tail.me .bub::after{right:-5px;border-bottom-left-radius:14px 12px;clip-path:polygon(0 0,100% 100%,0 100%)}
-.msg.tail.them .bub::after{left:-5px;border-bottom-right-radius:14px 12px;clip-path:polygon(100% 0,100% 100%,0 100%)}
-.msg .at{position:absolute;right:-62px;top:50%;transform:translateY(-50%);width:56px;font-size:11px;color:var(--mute);text-align:left}
-.msg .who~.at{top:calc(50% + 8px)}
-.dlv{align-self:flex-end;font-size:11px;font-weight:600;color:var(--mute);margin:3px 4px 0}
-.composer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;max-width:760px;margin:0 auto;padding:8px 12px 12px;
+.msg.me{align-self:flex-end;align-items:flex-end}.msg.them{align-self:flex-start;align-items:flex-start}
+.msg .who{font-size:12px;font-weight:700;color:var(--mute);margin:0 4px 3px}
+.bub{padding:9px 13px;border-radius:18px;font-size:15.5px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me .bub{background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:6px}
+.msg.them .bub{background:var(--card);box-shadow:0 0 0 1px var(--line) inset;border-bottom-left-radius:6px}
+.msg .at{font-size:11px;color:var(--mute);margin:3px 6px 0}
+.msg.run .at{display:none}
+.composer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;padding:8px 12px 14px;
   background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
-.composer .field{position:relative;display:flex;align-items:flex-end;border-radius:20px;box-shadow:0 0 0 1px var(--line) inset;background:var(--card)}
-.composer textarea{flex:1;resize:none;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:20px;padding:8px 44px 8px 14px;font-size:16px;line-height:1.3;height:38px;min-height:38px;max-height:140px;overflow-y:auto;outline:none}
-.composer .send{position:absolute;right:4px;bottom:4px;width:30px;height:30px;border-radius:99px;border:0;background:var(--imsg);color:#fff;display:grid;place-items:center;cursor:pointer;transition:opacity .15s,transform .15s}
-.composer .send:disabled{opacity:0;transform:scale(.6);pointer-events:none}
+.composer textarea{flex:1;resize:none;border-radius:21px;padding:10px 15px;line-height:1.35;height:42px;min-height:42px;max-height:140px;overflow-y:auto}
+.composer .send{width:42px;height:42px;border-radius:99px;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.composer .send:disabled{opacity:.5}
 .chatrow .amt{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
 .chatrow .amt small{color:var(--mute);font-size:12px}
 .chatrow.unread b{font-weight:800}.chatrow.unread .main small{color:var(--ink);font-weight:600}
@@ -501,7 +488,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=149;
+const APP_VERSION=150;
 // the version line at the bottom of Settings (admins) and Profile (consigners), with a check for a newer one
 const verBox=()=>'<div class="sech"><h3>About</h3></div><div class="box kvl"><div class="kvrow"><span>App version</span><b class="num">v'+APP_VERSION+'</b></div><div class="kvrow"><span>Updates</span><button class="lk" data-act="check-update" id="verck">Check for updates</button></div></div>';
 async function checkUpdate(){
@@ -881,47 +868,35 @@ const dayLabel=ts=>{const d=new Date(ts),t=todayISO(),i=isoOf(d);return i===t?"T
 const clock=ts=>new Date(ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 function bubbles(cid){
   const l=msgsOf(cid);if(!l.length)return'<div class="chatempty">'+ic("chat",28)+"<b>"+(S.admin&&!S.viewAs?"No messages yet":"Questions about a claim, pickup or payout?")+"</b>"+(S.admin&&!S.viewAs?"Say hello to "+esc(profOf(cid).display_name)+".":"Send us a message. Izea, Mila or Alex will reply here.")+"</div>";
-  const mine=m=>S.admin&&!S.viewAs?m.from_admin:!m.from_admin;
-  // a run is the same sender within 5 minutes; a time header shows on a new day or after an hour's gap
-  const gap=(a,b)=>new Date(b.created_at)-new Date(a.created_at);
-  const runs=(a,b)=>a&&b&&a.sender_id===b.sender_id&&gap(a,b)<300000&&dayLabel(a.created_at)===dayLabel(b.created_at);
-  let h="";
-  l.forEach((m,i)=>{
-    const prev=l[i-1],next=l[i+1];
-    if(!prev||dayLabel(prev.created_at)!==dayLabel(m.created_at)||gap(prev,m)>3600000)h+='<div class="cday"><b>'+esc(dayLabel(m.created_at))+"</b> "+clock(m.created_at)+"</div>";
-    const run=runs(prev,m)&&!(gap(prev,m)>3600000),more=runs(m,next)&&!(gap(m,next)>3600000);
+  let h="",day="",prev=null;
+  for(const m of l){
+    const d=dayLabel(m.created_at);if(d!==day){h+='<div class="cday">'+esc(d)+"</div>";day=d;prev=null}
+    const right=S.admin&&!S.viewAs?m.from_admin:!m.from_admin,run=prev&&prev.sender_id===m.sender_id&&new Date(m.created_at)-new Date(prev.created_at)<300000;
     const label=!run&&m.from_admin&&!(S.admin&&!S.viewAs&&m.sender_id===S.me.id)?m.sender_name:"";
-    h+='<div class="msg '+(mine(m)?"me":"them")+(run?" run":"")+(more?" more":" tail")+'">'+(label?'<span class="who">'+esc(label)+"</span>":"")+'<div class="bub">'+esc(m.body)+'</div><span class="at">'+clock(m.created_at)+"</span></div>";
-  });
-  const last=l[l.length-1];if(mine(last))h+='<div class="dlv">Delivered</div>';
+    h+='<div class="msg '+(right?"me":"them")+(run?" run":"")+'">'+(label?'<span class="who">'+esc(label)+"</span>":"")+'<div class="bub">'+esc(m.body)+'</div><span class="at">'+clock(m.created_at)+"</span></div>";
+    prev=m;
+  }
   return h;
 }
 function chatThread(cid){
   const ro=!!S.viewAs,admin=S.admin&&!S.viewAs,p=profOf(cid);
   let h=admin?'<div class="chead"><button class="iconb" data-act="chat-back" aria-label="All chats">'+ic("back",18)+'</button><span class="cav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+'</small></div><button class="btn sec sm" data-act="consigner" data-id="'+cid+'">Details</button></div>'
     :'<div class="chead"><span class="cav team"><img src="../icon-192.png" alt=""></span><div class="ct"><b>'+(ro?esc(p.display_name)+" and us":"Ozone and Ferex")+"</b><small>"+(ro?"Read-only":"Any of us can reply")+"</small></div></div>";
-  h+='<div class="chatwrap"><div id="chatlist" class="chatlist">'+bubbles(cid)+"</div></div>";
-  if(!ro)h+='<form id="chatf" class="composer" autocomplete="off"><div class="field"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message" enterkeyhint="send"></textarea><button class="send" type="submit" aria-label="Send" disabled>'+ic("up",18)+'</button></div></form>';
+  h+='<div id="chatlist" class="chatlist">'+bubbles(cid)+"</div>";
+  if(!ro)h+='<form id="chatf" class="composer" autocomplete="off"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message"></textarea><button class="send" type="submit" aria-label="Send">'+ic("send",20)+"</button></form>";
   setTimeout(()=>wireChat(cid),0);
   return h;
 }
 function wireChat(cid){
   const list=$("#chatlist");if(list)scrollTo(0,document.body.scrollHeight);
-  // swipe left on the messages to see each one's time (like iMessage); it springs back on release
-  const wrap=$(".chatwrap");
-  if(wrap&&!wrap.dataset.w){wrap.dataset.w=1;let x0=0,y0=0,dir="";
-    wrap.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dir=""},{passive:true});
-    wrap.addEventListener("touchmove",e=>{const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
-      if(!dir&&(Math.abs(dx)>8||Math.abs(dy)>8))dir=Math.abs(dx)>Math.abs(dy)?"x":"y";
-      if(dir==="x"&&list){list.classList.add("drag");list.style.transform="translateX("+Math.max(-62,Math.min(0,dx))+"px)"}
-      // pull down to put the keyboard away
-      if(dir==="y"&&dy>40&&document.activeElement===$("#chatin"))$("#chatin").blur()},{passive:true});
-    wrap.addEventListener("touchend",()=>{if(list){list.classList.remove("drag");list.style.transform=""}},{passive:true});
-    // a tap on the messages also puts the keyboard away
-    wrap.addEventListener("click",()=>{const t=$("#chatin");if(t&&document.activeElement===t)t.blur()});
+  // like iMessage: pull down on the messages, or tap them, to put the keyboard away
+  if(list&&!list.dataset.w){list.dataset.w=1;let y0=0;
+    list.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+    list.addEventListener("touchmove",e=>{const t=$("#chatin");if(t&&document.activeElement===t&&e.touches[0].clientY-y0>40)t.blur()},{passive:true});
+    list.addEventListener("click",()=>{const t=$("#chatin");if(t&&document.activeElement===t)t.blur()});
   }
   const f=$("#chatf");if(!f)return;const t=$("#chatin",f),send=$(".send",f);
-  const grow=()=>{t.style.height="38px";t.style.height=Math.min(Math.max(t.scrollHeight,38),140)+"px";send.disabled=!t.value.trim()};
+  const grow=()=>{t.style.height="42px";t.style.height=Math.min(Math.max(t.scrollHeight+2,42),140)+"px"};
   t.addEventListener("input",grow);
   // dragging down on the box itself closes the keyboard too
   let fy=0;f.addEventListener("touchstart",e=>{fy=e.touches[0].clientY},{passive:true});
@@ -933,7 +908,8 @@ function wireChat(cid){
   const place=()=>{if(!document.body.contains(f)){if(vv){vv.removeEventListener("resize",place);vv.removeEventListener("scroll",place)}return}
     const kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0,up=kb>80&&document.activeElement===t,k=up?kb:0;
     if(Math.abs(k-lastKb)<4)return;const opened=k>0&&lastKb<=0;lastKb=k;
-    f.style.bottom=up?kb+"px":"";document.body.classList.toggle("kbd",up);if(opened)toEnd()};
+    // room under the messages for the box and the keyboard, so the newest one sits just above the box
+    f.style.bottom=up?kb+"px":"";document.body.classList.toggle("kbd",up);const mn=$("main.chatmain");if(mn)mn.style.paddingBottom=up?(f.offsetHeight+kb+8)+"px":"";if(opened)toEnd()};
   if(vv){vv.addEventListener("resize",place);vv.addEventListener("scroll",place)}
   t.addEventListener("focus",()=>{setTimeout(place,60);setTimeout(place,350)});
   t.addEventListener("blur",()=>setTimeout(place,120));
@@ -941,7 +917,7 @@ function wireChat(cid){
   f.addEventListener("submit",async e=>{e.preventDefault();const body=t.value.trim();if(!body)return;send.disabled=true;
     const r=await sb.rpc("consign_send",S.admin?{p_body:body,p_consigner:cid}:{p_body:body});
     if(r.error){send.disabled=false;toast(errText(r.error));return}
-    t.value="";grow();t.focus();S.reads.set(cid,new Date().toISOString());
+    send.disabled=false;t.value="";grow();t.focus();S.reads.set(cid,new Date().toISOString());
     const got=await sb.from("consign_messages").select("*").eq("id",r.data).maybeSingle();if(got.data)gotMessage(got.data)});
 }
 // a new message arrived (live) or was just sent
