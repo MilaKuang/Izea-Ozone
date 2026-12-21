@@ -498,7 +498,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=156;
+const APP_VERSION=157;
 // the version line at the bottom of Settings (admins) and Profile (consigners), with a check for a newer one
 const verBox=()=>'<div class="sech"><h3>About</h3></div><div class="box kvl"><div class="kvrow"><span>App version</span><b class="num">v'+APP_VERSION+'</b></div><div class="kvrow"><span>Updates</span><button class="lk" data-act="check-update" id="verck">Check for updates</button></div></div>';
 async function checkUpdate(){
@@ -911,9 +911,12 @@ function wireChat(cid){
   t.addEventListener("input",grow);
   let fy=0;f.addEventListener("touchstart",e=>{fy=e.touches[0].clientY},{passive:true});
   f.addEventListener("touchmove",e=>{if(e.touches[0].clientY-fy>30&&document.activeElement===t)t.blur()},{passive:true});
-  // iPhone scrolls the page when the keyboard opens; put it back, the chat itself follows the keyboard
-  t.addEventListener("focus",()=>{[0,80,250,500].forEach(ms=>setTimeout(()=>{if(scrollY)scrollTo(0,0);syncVV()},ms))});
-  t.addEventListener("blur",()=>setTimeout(syncVV,150));
+  // iPhone slides the whole page up to show the box, then the app slides it back: that was the bounce.
+  // Focus the box ourselves without letting the browser scroll, and hide the tab bar straight away.
+  const touch=matchMedia("(pointer:coarse)").matches;
+  t.addEventListener("touchend",e=>{if(document.activeElement===t)return;e.preventDefault();t.focus({preventScroll:true})},{passive:false});
+  t.addEventListener("focus",()=>{if(touch)document.body.classList.add("kbd");if(scrollY)scrollTo(0,0);[60,250,500].forEach(ms=>setTimeout(()=>{if(scrollY)scrollTo(0,0);syncVV()},ms))});
+  t.addEventListener("blur",()=>{setTimeout(()=>{vvLast="";syncVV()},150)});
   t.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/iphone|ipad|android/i.test(navigator.userAgent)){e.preventDefault();f.requestSubmit()}});
   f.addEventListener("submit",async e=>{e.preventDefault();const body=t.value.trim();if(!body)return;send.disabled=true;
     const r=await sb.rpc("consign_send",S.admin?{p_body:body,p_consigner:cid}:{p_body:body});
@@ -928,7 +931,7 @@ let vvLast="";
 function syncVV(){
   const on=document.body.classList.contains("chatfix"),v=window.visualViewport,r=document.documentElement.style;
   if(!on){if(vvLast){r.removeProperty("--vvh");r.removeProperty("--vvt");vvLast=""}return}
-  const h=v?v.height:innerHeight,top=v?v.offsetTop:0,t=$("#chatin"),kb=innerHeight-h>80&&t&&document.activeElement===t;
+  const h=v?v.height:innerHeight,top=v?v.offsetTop:0,t=$("#chatin"),foc=!!t&&document.activeElement===t,kb=foc&&(innerHeight-h>80||matchMedia("(pointer:coarse)").matches);
   const key=Math.round(h)+"|"+Math.round(top)+"|"+kb;if(key===vvLast)return;
   const end=chatAtEnd();vvLast=key;r.setProperty("--vvh",h+"px");r.setProperty("--vvt",top+"px");document.body.classList.toggle("kbd",!!kb);
   if(end)requestAnimationFrame(chatAlign);
