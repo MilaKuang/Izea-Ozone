@@ -992,7 +992,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=152;
+const APP_VERSION=153;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -2350,6 +2350,8 @@ async function readBarcodeLegacy(file){
 }
 // a slab still in stock in another week (not sold, not carried on, not accepted by a repacker) can't be added again
 function stockElsewhere(cert,w){if(!cert||!state)return null;for(const wk of [state.week,...state.history]){if(w&&wk.id===w.id)continue;const c=wk.cards.find(c=>c.cert===cert&&!c.sold&&!c.carried&&c.repack!=="accepted");if(c)return{c,w:wk}}return null}
+// for Send to LastPack: our slab with this cert that hasn't sold or been taken by a repacker, in any week, newest week first
+function sendStock(cert){if(!cert||!state)return null;for(const wk of [state.week,...state.history]){const c=wk.cards.find(c=>c.cert===cert&&!c.sold&&c.repack!=="accepted");if(c)return{c,w:wk}}return null}
 const stockMsg=h=>"Cert "+h.c.cert+" is still in stock in "+(h.w===state.week?"this week":weekTag(h.w))+(h.c.desc?": "+h.c.desc:"")+". Sell or remove it there first.";
 function newCardRow(o,weekId){return Object.assign({week_id:weekId||state.week.id},cardRow(Object.assign({date:todayISO(),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,soldPrice:"",soldDate:"",notes:""},o)))}
 // mode "sell": scanning picks cards that are already in the week, then opens Edit many to mark them sold
@@ -2425,7 +2427,8 @@ function scanModal(mode,opt){
       if(cxBusy.has(cert))return;cxBusy.add(cert);
       let it=null;
       try{
-        const ours=stockElsewhere(cert,null);
+        // anything of ours still unsold: this week, or a slab from an earlier week that is still selling (carried); then the consigner portal
+        const ours=sendStock(cert);
         if(ours)it={cert,desc:ours.c.desc||"",mv:+ours.c.mv||0,src:"ours",wk:ours.w===state.week?"This week":weekTag(ours.w)};
         else{const cx=await consignByCert(cert);if(cx)it={cert,desc:cx.desc,mv:cx.mv,src:"consign",who:cx.who}}
       }finally{cxBusy.delete(cert)}
