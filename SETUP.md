@@ -495,3 +495,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v126
 - Shelved the last 5 sales on ledger card sheets (SHOW_RECENT=false). The saved sales stay in cards.cl_recent; flip the flag to bring them back.
+
+## v127
+- Consigner portal: slabs show PSA's photo first everywhere (list thumbnails, slab sheet, photo viewer, scan result). The photo taken while scanning is kept and shows after PSA's photos, or on its own when PSA has none.

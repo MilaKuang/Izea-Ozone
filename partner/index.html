@@ -478,7 +478,9 @@ async function signPhotos(){
   for(let i=0;i<need.length;i+=100){try{const r=await sb.storage.from("consign-photos").createSignedUrls(need.slice(i,i+100),3600);
     (r.data||[]).forEach(x=>{if(x.signedUrl)S.purl.set(x.path,{url:x.signedUrl,exp:Date.now()+3600000})})}catch(e){}}
 }
-const picOf=it=>(it.photo_path&&S.purl.get(it.photo_path)&&S.purl.get(it.photo_path).url)||it.image_url||"";
+const scanOf=it=>(it.photo_path&&S.purl.get(it.photo_path)&&S.purl.get(it.photo_path).url)||"";
+// slabs show PSA's photo first, the scan photo only when PSA has none
+const picOf=it=>it.cert?(it.image_url||scanOf(it)):(scanOf(it)||it.image_url||"");
 let reloadT=0;
 // typing a message: refresh the conversation but leave the text box alone
 const chatBusy=()=>{const t=$("#chatin");return!!t&&(t.value.trim()!==""||document.activeElement===t)};
@@ -879,7 +881,7 @@ function showVerdict(el,x){
   else v='<div class="verdict ok"><div class="vt">'+ic("check",18)+"Eligible</div></div>";
   const calc=res.eligible?'<div class="calc"><div><span>Market value<small>'+esc(res.source||"Waiting on Card Ladder")+'</small></span><b class="num">'+(res.value!=null?money(res.value):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(rule.name||"")+'</small></span><b class="num">'+(+res.pct||+rule.pay_pct||0)+'%</b></div><div class="tot"><span>Estimated buyout<span class="est">Estimate</span></span><b class="num">'+(res.payout!=null?money(res.payout):"Pending")+"</b></div></div>"+(rule.payout_note?'<p class="tiny" style="margin:8px 2px 0">'+esc(rule.payout_note)+". Final price is set at QC.</p>":'<p class="tiny" style="margin:8px 2px 0">Final price is set at QC.</p>'):"";
   if(x.photo&&!x.photoUrl)x.photoUrl=URL.createObjectURL(x.photo);
-  const shown=x.photoUrl||res.image;
+  const shown=res.image||x.photoUrl;
   el.innerHTML='<div class="grab"></div><div class="slabcard"><div class="ph">'+(shown?'<img src="'+esc(shown)+'" alt="">':ic("cards",26))+'</div><div><h2>'+esc(name)+"</h2><p>"+esc(sub)+"</p><p>"+esc(x.grader+(grade?" "+(res.grade_label||grade):"")+" | cert "+x.cert)+(res.language&&res.language!=="English"?" | "+esc(res.language):"")+"</p></div></div>"+v+calc+recentSales(res.recent)+
 
     (res.eligible&&!x.photo?'<button class="btn sec block" id="vpic" style="margin-top:10px">'+ic("scan",20)+'Add a photo of the slab</button><input type="file" id="vfile" accept="image/*" capture="environment" hidden>':"")+
@@ -1029,7 +1031,7 @@ const claimsWith=st=>{const by=new Map();S.items.filter(i=>st.includes(i.status)
   return[...by].map(([cid,items])=>({c:S.claims.find(x=>x.id===cid)||{},items:items.sort((a,b)=>a.seq-b.seq)})).sort((a,b)=>String(a.c.submitted_at).localeCompare(String(b.c.submitted_at)))};
 const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"",when(c.submitted_at),"week of "+weekLabel(c.week_start)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+"</div></div>"+(btn||"")+"</div>"};
 function flagsOf(it){const f=[];if(it.ineligible)f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");return f}
-// the slab's photo with its grade on it (tap to see it big): the photo taken while scanning first, PSA's photo second
+// the slab's photo with its grade on it (tap to see it big): PSA's photo first, the photo taken while scanning second
 function slabPic(it){
   const u=picOf(it),g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
   if(!u)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
@@ -1037,13 +1039,13 @@ function slabPic(it){
 }
 function photoSheet(it){
   const scan=it.photo_path&&S.purl.get(it.photo_path),pics=[];
+  if(it.image_url)pics.push([it.image_url,it.cert?"PSA front":"Card"]);
   if(scan)pics.push([scan.url,"Photo from the scan"]);
-  if(it.image_url)pics.push([it.image_url,"PSA front"]);
   const strip=l=>l.map(x=>'<figure><img src="'+esc(x[0])+'" alt=""><figcaption>'+esc(x[1])+"</figcaption></figure>").join("");
   const el=sheet('<div class="bigpic" id="bp">'+strip(pics)+'</div><p class="hint" style="text-align:center">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert||"")+'</p><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   // admins also get PSA's back photo
   if(S.admin&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
-    if(im.length&&document.body.contains(el))$("#bp",el).innerHTML=strip((scan?[[scan.url,"Photo from the scan"]]:[]).concat(im.map(x=>[x.url,x.front?"PSA front":"PSA back"])))});
+    if(im.length&&document.body.contains(el))$("#bp",el).innerHTML=strip(im.map(x=>[x.url,x.front?"PSA front":"PSA back"]).concat(scan?[[scan.url,"Photo from the scan"]]:[]))});
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(!b)return;e.stopPropagation();e.preventDefault();const it=S.items.find(i=>i.id===b.dataset.photo);if(it)photoSheet(it)},true);
 function aRow(it,ops){
