@@ -234,6 +234,13 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 /* admin */
 .queue{margin-bottom:14px}
 .qhead{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
+.ann{background:var(--card);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--acc) inset,var(--shadow);padding:12px 14px;margin:0 0 10px}
+.ann.news{box-shadow:0 0 0 1px var(--line) inset,var(--shadow)}
+.annk{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}.ann.news .annk{color:var(--mute)}
+.annk span{margin-left:auto;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mute)}
+.ann b{display:block;font-size:16px;margin-top:4px}.ann p{margin:4px 0 0;color:var(--ink2);font-size:14px;white-space:pre-wrap}
+.annbar{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 4px;padding:9px 12px;border:0;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.annbar.off{background:var(--chip);color:var(--mute)}
 .pill.warn{background:color-mix(in srgb,#d97706 16%,transparent);color:#b45309}
 .crow .main small{white-space:normal}
 .kvl{padding:6px 14px}.kvrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.kvrow:first-child{border-top:0}.kvrow span{color:var(--mute)}
@@ -399,6 +406,8 @@ const weekLabel=ws=>{if(!ws)return"Not submitted";const e=addDays(ws,6),a=dOf(ws
 const when=ts=>{if(!ts)return"";const d=new Date(ts),m=(Date.now()-d)/6e4;if(m<1)return"just now";if(m<60)return Math.round(m)+" min ago";if(m<1440)return Math.round(m/60)+" h ago";return shortD(isoOf(d))+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const todayISO=()=>isoOf(new Date());
 const ICON={
+  megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/>',
+  percent:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
   archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   rows:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
@@ -511,6 +520,8 @@ async function loadAll(){
   S.msgs=(r[5].data||[]).reverse();S.reads=new Map((r[6].data||[]).map(x=>[x.consigner_id,x.read_at]));
   if(S.admin){S.settings=r[7].data;S.pricer=r[8].data;S.preq=r[9].data||[];S.sales=new Map((r[10].data||[]).map(x=>[x.item_id,x]));S.ledger=new Set((r[11].data||[]).map(x=>String(x.cert)))}
   if(!S.admin)S.me.profile=S.profiles.find(p=>p.id===S.me.id)||S.me.profile;
+  // announcements: quietly empty until consign-10.sql has been run
+  try{const a=await sb.from("consign_announcements").select("*").order("created_at",{ascending:false});S.ann=a.error?[]:a.data||[]}catch(e){S.ann=[]}
   await signPhotos();
   S.loaded=true;
 }
@@ -614,6 +625,48 @@ function weekSummary(items,payouts){
   return{n:live.length,est:round2(sum(live,i=>valOf(i).p)),approved:round2(sum(approved,i=>i.est_payout)),approvedN:approved.length,
     locked:round2(sum(locked,i=>i.final_payout)),lockedN:locked.length,paid:round2(sum(payouts,p=>p.amount))};
 }
+// ---------- announcements and pay rates ----------
+const annLive=a=>!a.ends_at||new Date(a.ends_at)>new Date();
+const annEnds=a=>a.ends_at?"Until "+shortD(isoOf(new Date(a.ends_at))):"No end date";
+// a consigner's own rate for a category, or the category's rate
+const rateFor=(r,pid)=>{const o=(profOf(pid).pay_overrides||{})[r.id];return o!=null&&o!==""?+o:+r.pay_pct};
+const hasOwnRate=p=>Object.values(p.pay_overrides||{}).some(v=>v!=null&&v!=="");
+function annCards(list){
+  return list.map(a=>'<div class="ann '+(a.kind==="news"?"news":"")+'"><div class="annk">'+ic(a.kind==="news"?"megaphone":"scan",16)+(a.kind==="news"?"News":"We're looking for")+'<span>'+esc(annEnds(a))+'</span></div><b>'+esc(a.title)+"</b>"+(a.body?"<p>"+esc(a.body)+"</p>":"")+"</div>").join("");
+}
+function annSheet(a){
+  a=a||{kind:"wanted",title:"",body:"",ends_at:new Date(Date.now()+7*864e5).toISOString()};const isNew=!a.id;
+  const ed=a.ends_at?isoOf(new Date(a.ends_at)):"";
+  const el=sheet('<h2>'+(isNew?"New announcement":"Announcement")+'</h2><div class="seg" id="ak"><button type="button" data-v="wanted" class="'+(a.kind!=="news"?"on":"")+'">Looking for</button><button type="button" data-v="news" class="'+(a.kind==="news"?"on":"")+'">News</button></div>'+
+    '<label for="at">Title</label><input id="at" value="'+esc(a.title)+'" placeholder="e.g. Japanese Moonbreon PSA 10s" maxlength="120">'+
+    '<label for="ab">Details</label><textarea id="ab" rows="3" placeholder="What, grades, rough price, how many">'+esc(a.body)+'</textarea>'+
+    '<label for="ae">Runs until</label><input id="ae" type="date" value="'+esc(ed)+'"><label class="chk"><input type="checkbox" id="anoend"'+(a.id&&!a.ends_at?" checked":"")+'>No end date</label>'+
+    (isNew?'<label class="chk"><input type="checkbox" id="anot" checked>Send it to every consigner\'s phone</label>':"")+
+    '<div class="actions"><button class="btn" id="asv">'+ic("check",20)+(isNew?"Post":"Save")+"</button>"+(isNew?"":'<button class="btn sec" id="aend">End now</button><button class="btn sec bad" id="adel">Delete</button>')+'<button class="btn sec" data-close>Cancel</button></div>');
+  let kind=a.kind;$$("#ak button",el).forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.v;$$("#ak button",el).forEach(x=>x.classList.toggle("on",x===b))}));
+  const ends=()=>$("#anoend",el).checked||!$("#ae",el).value?null:new Date($("#ae",el).value+"T23:59:00").toISOString();
+  const done=async m=>{closeSheet(el);toast(m);await loadAll();render()};
+  $("#asv",el).addEventListener("click",async()=>{const t=$("#at",el).value.trim(),bd=$("#ab",el).value.trim();if(!t){toast("Add a title");return}
+    if(isNew){const r=await sb.rpc("consign_announce",{p_kind:kind,p_title:t,p_body:bd,p_ends:ends(),p_notify:$("#anot",el).checked});if(r.error){toast(/consign_announce/.test(r.error.message)?"Run consign-10.sql in Supabase first":errText(r.error));return}done("Posted")}
+    else if(await api(sb.from("consign_announcements").update({kind,title:t,body:bd,ends_at:ends(),updated_at:new Date().toISOString()}).eq("id",a.id)))done("Saved")});
+  if(!isNew){$("#aend",el).addEventListener("click",async()=>{if(await api(sb.from("consign_announcements").update({ends_at:new Date().toISOString()}).eq("id",a.id)))done("Ended")});
+    $("#adel",el).addEventListener("click",async()=>{if(await api(sb.from("consign_announcements").delete().eq("id",a.id)))done("Deleted")})}
+}
+function annAdmin(){
+  const l=S.ann||[],live=l.filter(annLive),old=l.filter(a=>!annLive(a)).slice(0,6);
+  const row=a=>'<button class="mi" data-ann="'+a.id+'">'+ic(a.kind==="news"?"megaphone":"scan")+'<span>'+esc(a.title)+"</span><em>"+esc(annLive(a)?annEnds(a):"Ended")+"</em></button>";
+  return'<div class="sech"><h3>Announcements</h3><button class="lk" data-act="ann-new">New</button></div>'+(live.length?'<div class="menu">'+live.map(row).join("")+"</div>":'<p class="tiny" style="margin:0 2px 8px">Nothing running. Post what you\'re looking for and consigners see it on their Home.</p>')+(old.length?'<div class="menu" style="opacity:.7">'+old.map(row).join("")+"</div>":"");
+}
+// a consigner's own pay % per category; blank keeps the category's rate
+function ratesSheet(p){
+  const rs=S.rules.filter(r=>r.kind==="slab"),o=p.pay_overrides||{};
+  const el=sheet('<h2>Pay rates for '+esc(p.display_name)+'</h2><p class="hint">Leave blank to use the normal rate. Applies to slabs they add from now on; slabs already sent keep their rate.</p>'+rs.map(r=>'<label for="pr-'+esc(r.id)+'">'+esc(r.name)+' <span class="tiny">normal '+(+r.pay_pct)+'%</span></label><input id="pr-'+esc(r.id)+'" data-r="'+esc(r.id)+'" inputmode="decimal" placeholder="'+(+r.pay_pct)+'" value="'+(o[r.id]!=null&&o[r.id]!==""?esc(o[r.id]):"")+'">').join("")+'<div class="actions"><button class="btn" id="prs">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#prs",el).addEventListener("click",async()=>{const n={};let bad="";
+    $$("[data-r]",el).forEach(i=>{const v=i.value.trim();if(v==="")return;const x=+v;if(!(x>0&&x<=100))bad=i.dataset.r;else n[i.dataset.r]=round2(x)});
+    if(bad){toast("Rates are between 1 and 100");return}
+    const r=await sb.from("profiles").update({pay_overrides:n}).eq("id",p.id);if(r.error){toast(/pay_overrides/.test(r.error.message)?"Run consign-10.sql in Supabase first":errText(r.error));return}
+    closeSheet(el);toast("Pay rates saved");await loadAll();render()});
+}
 // ---------- the books: everything counted per claim, never per week ----------
 // only slabs that passed QC count toward what a consigner gave us
 const PASSED=["qc_passed","locked","paid"];
@@ -667,6 +720,7 @@ function cHome(){
   const ro=!!S.viewAs,items=mine(),draft=draftItems(),sent=items.filter(i=>i.status!=="draft"),b=books(sent);
   let h='<section class="hero"><span class="lbl">Market value you gave us</span><span class="big num">'+money(b.market)+'</span><small>'+plural(b.n,"slab")+' passed QC</small>'+
     '<div class="hgrid"><div><span>Paid to you</span><b class="num">'+money(b.paid)+'</b></div><div><span>Owed to you</span><b class="num">'+money(b.owed)+'</b></div><div><span>Waiting on sale</span><b class="num">'+money(b.waiting)+'</b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+"</em></b></div></div></section>";
+  const live=(S.ann||[]).filter(annLive);if(live.length)h+=annCards(live);
   if(!ro)h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>";
   if(draft.length){
     const tot=round2(sum(draft,i=>i.est_payout)),pend=draft.filter(i=>i.estimate_value==null).length;
@@ -677,8 +731,8 @@ function cHome(){
   h+='<div class="sech"><h3>Your claims</h3>'+(sent.length?'<button class="lk" data-tab="items">All slabs</button>':"")+"</div>";
   h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(ro?"Nothing submitted yet.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
   setTimeout(()=>$$("[data-claim]").forEach(x=>x.addEventListener("click",()=>claimItemsSheet(x.dataset.claim))),0);
-  const act=S.rules.filter(r=>r.active&&r.kind==="slab");
-  h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+(+r.pay_pct)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
+  const act=S.rules.filter(r=>r.active&&r.kind==="slab"),pid=S.viewAs||S.me.id;
+  h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+rateFor(r,pid)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
   h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, lock the amount once we are paid for it, and pay you that locked amount.</p>';
   return h;
 }
@@ -1092,7 +1146,8 @@ async function setLogin(id,on){
 function aOverview(){
   const pc=S.pricer&&S.pricer.last_seen&&Date.now()-new Date(S.pricer.last_seen)<120000;
   const items=S.items.filter(i=>i.status!=="draft"&&inRange(claimOf(i).submitted_at)),b=books(items);
-  let h=rangeChips()+'<section class="hero"><span class="lbl">Market value consigners gave us</span><span class="big num">'+money(b.market)+"</span><small>"+plural(b.n,"slab")+" passed QC | "+esc(RANGES.find(r=>r[0]===(S.rng||"all"))[1].toLowerCase())+'</small><div class="hgrid"><div><span>Paid to consigners</span><b class="num">'+money(b.paid)+'</b></div><div><span>Our profit</span><b class="num">'+money(b.profit)+(b.margin!=null?"<em>"+b.margin+"%</em>":"")+'</b></div><div><span>Owed, not paid yet</span><b class="num">'+money(b.owed)+'</b></div><div><span>Expected on unsold</span><b class="num">'+money(b.expected)+"<em>"+b.unsoldN+'</em></b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+'</em></b></div><div><span>Card Ladder computer</span><b>'+(pc?"Online":"Offline")+(S.preq&&S.preq.length?"<em>"+S.preq.length+" waiting</em>":"")+"</b></div></div></section>";
+  const live=(S.ann||[]).filter(annLive);
+  let h=(live.length?'<button class="annbar" data-tab="settings">'+ic("megaphone",16)+plural(live.length,"announcement")+" running: "+esc(live.map(a=>a.title).join(", "))+"</button>":'<button class="annbar off" data-act="ann-new">'+ic("megaphone",16)+"Post what you're looking for</button>")+rangeChips()+'<section class="hero"><span class="lbl">Market value consigners gave us</span><span class="big num">'+money(b.market)+"</span><small>"+plural(b.n,"slab")+" passed QC | "+esc(RANGES.find(r=>r[0]===(S.rng||"all"))[1].toLowerCase())+'</small><div class="hgrid"><div><span>Paid to consigners</span><b class="num">'+money(b.paid)+'</b></div><div><span>Our profit</span><b class="num">'+money(b.profit)+(b.margin!=null?"<em>"+b.margin+"%</em>":"")+'</b></div><div><span>Owed, not paid yet</span><b class="num">'+money(b.owed)+'</b></div><div><span>Expected on unsold</span><b class="num">'+money(b.expected)+"<em>"+b.unsoldN+'</em></b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+'</em></b></div><div><span>Card Ladder computer</span><b>'+(pc?"Online":"Offline")+(S.preq&&S.preq.length?"<em>"+S.preq.length+" waiting</em>":"")+"</b></div></div></section>";
   const rows=consigners().map(p=>({p,b:books(items.filter(i=>i.consigner_id===p.id))})).filter(x=>x.b.n||x.b.pipeN).sort((a,c)=>c.b.profit-a.b.profit||c.b.market-a.b.market);
   h+='<div class="sech"><h3>By consigner</h3><button class="lk" data-tab="people">All consigners</button></div>';
   h+=rows.length?rows.map(({p,b})=>'<button class="person" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(["market "+money(b.market),"paid "+money(b.paid),b.owed?"owed "+money(b.owed):"",b.pipeN?b.pipeN+" in review/QC":""].filter(Boolean).join(" | "))+'</small></span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"profit")+"</small></span></button>").join(""):'<div class="empty"><b>Nothing in this range</b>Pick a longer range or wait for claims to pass QC.</div>';
@@ -1129,7 +1184,7 @@ function csList(){
     recent:(a,b)=>String(b.st.last||"").localeCompare(String(a.st.last||""))||nm(a,b)};
   rows.sort(by[f.sort]||by.recent);
   if(!rows.length)return'<div class="empty"><b>No consigners match</b>Try another name, email or phone.</div>';
-  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,st,b})=>'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc([st.last?"Last claim "+shortD(isoOf(new Date(st.last))):"No claims yet",plural(st.claims.length,"claim"),"market "+money(b.market),"paid "+money(b.paid)].join(" | "))+'</small><span class="pills">'+(st.open?'<span class="pill info">'+plural(st.open,"open slab")+"</span>":"")+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+'<span class="pill">Since '+esc(shortD(isoOf(new Date(p.created_at||st.first||Date.now()))))+'</span></span></span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"our profit")+"</small></span></button>").join("");
+  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,st,b})=>'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc([st.last?"Last claim "+shortD(isoOf(new Date(st.last))):"No claims yet",plural(st.claims.length,"claim"),"market "+money(b.market),"paid "+money(b.paid)].join(" | "))+'</small><span class="pills">'+(st.open?'<span class="pill info">'+plural(st.open,"open slab")+"</span>":"")+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+(hasOwnRate(p)?'<span class="pill info">Own rate</span>':"")+'<span class="pill">Since '+esc(shortD(isoOf(new Date(p.created_at||st.first||Date.now()))))+'</span></span></span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"our profit")+"</small></span></button>").join("");
 }
 function csWire(){
   const q=$("#csq"),so=$("#css"),paint=()=>{const b=$("#cslist");if(!b)return;b.innerHTML=csList();$$("[data-act]",b).forEach(x=>x.addEventListener("click",e=>{const fn=ACT[x.dataset.act];if(fn){e.stopPropagation();fn(x.dataset,x)}}))};
@@ -1144,13 +1199,14 @@ function consignerSheet(id){
   const paysH=pays.slice().sort((a,b)=>String(b.paid_date).localeCompare(String(a.paid_date))).map(x=>'<div class="kvrow"><span>'+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+" | by "+esc(x.paid_by)+'</span><b class="num">'+money(x.amount)+"</b></div>").join("");
   const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><div class="calc"><div><span>Market they gave us<small>'+plural(bk.n,"slab")+' passed QC</small></span><b class="num">'+money(bk.market)+'</b></div><div><span>Paid to them</span><b class="num">'+money(bk.paid)+'</b></div>'+(bk.owed?'<div><span>Owed, not paid yet</span><b class="num">'+money(bk.owed)+"</b></div>":"")+'<div class="tot"><span>Our profit<small>'+(bk.margin!=null?bk.margin+"% margin | ":"")+plural(bk.soldN,"slab")+' sold</small></span><b class="num '+(bk.profit<0?"neg":"pos")+'">'+money(bk.profit)+"</b></div></div>"+'<p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Consigner since</span><b>"+esc(shortD(isoOf(new Date(p.created_at||Date.now()))))+"</b><span>Claims</span><b>"+st.claims.length+(st.last?" | last "+esc(dt(st.last)):"")+"</b><span>Slabs submitted</span><b>"+items.length+(st.open?" | "+st.open+" open":"")+"</b><span>Paid to date</span><b>"+money(st.paid)+(st.lastPay?" | last "+esc(shortD(st.lastPay)):"")+"</b>"+(st.owed?"<span>Locked, not paid</span><b>"+money(st.owed)+"</b>":"")+"<span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
     (p.archived_at?'<div class="verdict wait"><div class="vt">'+ic("archive",18)+"Archived</div><p>"+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+". They don't show in the consigner list.</p></div>":"")+
-    '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>"+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+(claimsH?'<div class="sech"><h3>Claims</h3><span class="tiny">newest first</span></div><div class="list">'+claimsH+"</div>":"")+(paysH?'<div class="sech"><h3>Payouts</h3></div><div class="box kvl">'+paysH+"</div>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+    '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="rates">'+ic("percent")+'<span>Pay rates</span><em>'+(hasOwnRate(p)?esc(S.rules.filter(r=>r.kind==="slab").map(r=>rateFor(r,p.id)+"%").join(" / ")):"normal")+'</em></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>"+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+(claimsH?'<div class="sech"><h3>Claims</h3><span class="tiny">newest first</span></div><div class="list">'+claimsH+"</div>":"")+(paysH?'<div class="sech"><h3>Payouts</h3></div><div class="box kvl">'+paysH+"</div>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   $$("[data-claim]",el).forEach(b=>b.addEventListener("click",()=>claimItemsSheet(b.dataset.claim)));
   $$("[data-k]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.k;
     if(k==="chat"){closeSheet(el);openChat(id)}
     if(k==="view"){closeSheet(el);S.viewAs=id;S.tab="home";S.viewWeek=S.week;render();scrollTo(0,0)}
     if(k==="edit"){closeSheet(el);editConsigner(p)}
     if(k==="pw"){closeSheet(el);setPassword(p)}
+    if(k==="rates"){closeSheet(el);ratesSheet(p)}
     if(k==="csv")download("consigner-"+p.display_name.replace(/[^\w]+/g,"-").toLowerCase()+"-"+todayISO()+".csv",itemsCSV(items));
     if(k==="active"){b.disabled=true;try{await setLogin(id,!p.active)}catch(x){b.disabled=false;toast(errText(x));return}
       closeSheet(el);toast(p.active?"Login turned off":"Login turned on");await loadAll();render()}
@@ -1381,11 +1437,11 @@ function paySheet(ids){
 // ---------- admin: settings ----------
 function aSettings(){
   const st=S.settings||{},DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  let h='<div class="sech" style="margin-top:8px"><h3>What we buy</h3><span class="tiny">Same rates for every consigner</span></div><div class="menu">'+S.rules.map(r=>'<button class="mi'+(r.active?"":" off")+'" data-act="rule" data-id="'+r.id+'"><span class="ruleh"><span class="rt"><b>'+esc(r.name)+'</b><em>'+esc(r.kind==="single"?"Off for now | slabs only":r.active?ruleBlurb(r):"Not accepting")+'</em></span><span class="pct num">'+(+r.pay_pct)+"%</span></span></button>").join("")+"</div>";
+  let h=annAdmin()+'<div class="sech" style="margin-top:8px"><h3>What we buy</h3><span class="tiny">Normal rates | set someone\'s own rate from their sheet</span></div><div class="menu">'+S.rules.map(r=>'<button class="mi'+(r.active?"":" off")+'" data-act="rule" data-id="'+r.id+'"><span class="ruleh"><span class="rt"><b>'+esc(r.name)+'</b><em>'+esc(r.kind==="single"?"Off for now | slabs only":r.active?ruleBlurb(r):"Not accepting")+'</em></span><span class="pct num">'+(+r.pay_pct)+"%</span></span></button>").join("")+"</div>";
   h+='<div class="sech"><h3>Consigner area</h3></div><div class="box"><form id="csf"><label for="rd">Week starts on</label><select id="rd" name="rd">'+DAYS.map((d,i)=>'<option value="'+i+'"'+(+st.reset_day===i?" selected":"")+">"+d+"</option>").join("")+'</select><p class="tiny">Weeks are kept forever. Claims stay in the week they were submitted in.</p><div class="actions"><button class="btn sec block" type="submit">Save</button></div></form></div>';
   h+='<div class="sech"><h3>Export</h3></div><div class="box"><div class="row2"><div><label for="xc">Consigner</label><select id="xc"><option value="">Everyone</option>'+allConsigners().map(p=>'<option value="'+p.id+'">'+esc(p.display_name)+"</option>").join("")+'</select></div><div><label for="xw">Week</label><select id="xw"><option value="">All weeks</option>'+[...new Set(S.items.map(i=>i.week_start).filter(Boolean))].sort().reverse().map(w=>'<option value="'+w+'">'+esc(weekLabel(w))+"</option>").join("")+'</select></div><div><label for="xr">Category</label><select id="xr"><option value="">All</option>'+S.rules.map(r=>'<option value="'+r.id+'">'+esc(r.name)+"</option>").join("")+'</select></div><div><label for="xs">Status</label><select id="xs"><option value="">All</option>'+Object.entries(ADMIN_STATUS).filter(([k])=>k!=="draft").map(([k,v])=>'<option value="'+k+'">'+v+"</option>").join("")+'</select></div></div><div class="actions"><button class="btn block" data-act="export-all">'+ic("download",20)+"Download CSV</button></div></div>";
   h+='<div class="menu"><button class="mi" data-act="add-consigner">'+ic("plus")+'<span>Add consigner</span></button><button class="mi" data-act="push">'+ic("bell")+'<span>Notify me about new claims</span><em id="pushst">Checking</em></button><a class="mi" href="../index.html?ledger=1">'+ic("cards")+'<span>Repack Ledger</span></a><button class="mi" data-act="forget-area">'+ic("history")+'<span>Ask which area on open</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
-  setTimeout(()=>{const f=$("#csf");if(f)f.addEventListener("submit",async e=>{e.preventDefault();
+  setTimeout(()=>{$$("[data-ann]").forEach(b=>b.addEventListener("click",()=>annSheet((S.ann||[]).find(a=>a.id===b.dataset.ann))));const f=$("#csf");if(f)f.addEventListener("submit",async e=>{e.preventDefault();
     if(await api(sb.from("consign_settings").update({reset_day:+f.rd.value,updated_by:S.me.name}).eq("id",1))){toast("Saved");await loadAll();render()}});pushLabel()},0);
   return h;
 }
@@ -1528,6 +1584,7 @@ function importRepacker(text,fname){
 
 // ---------- actions ----------
 const ACT={
+  "ann-new":()=>annSheet(),
   "rng":d=>{S.rng=d.k;render()},
   "archive-list":()=>archiveSheet(),
   "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),

@@ -548,3 +548,7 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Consigners tab and each consigner's sheet show the same lifetime numbers. Their history is one row per claim: date, slabs, market, paid, owed and status (In review, At QC, Waiting on sale, Owed, Partly paid, Paid), plus our profit for admins. Tap a claim to see every slab: its market, what the consigner gets, and for admins what the repacker paid and the profit.
 - Payouts are made per claim: the Payouts tab groups by claim, and consign-9.sql links every payout to its claim (older ones too, where all their slabs came from one claim).
 - Consigners see their own version without our profit: market value they gave us, paid to them, owed, waiting on sale, in review, and their claims with the same detail. My cards groups by claim.
+
+## v141 (run consign-10.sql)
+- Announcements: admins post "Looking for" or "News" items with an end date (or none) from Settings > Announcements, or the bar at the top of Overview. Consigners see the running ones at the top of their Home; they disappear on their end date. Posting can also send a notification to every consigner's phone. Edit, end now or delete any time.
+- Pay rates per consigner: a consigner's sheet > Pay rates sets their own % per category (blank = the normal rate). It applies to slabs they add from then on, including the estimate they see while scanning, and their Home shows their own rates. Consigners with their own rate get an "Own rate" pill on the Consigners tab. Overall rates are still changed in Settings > What we buy.
