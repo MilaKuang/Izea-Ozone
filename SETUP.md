@@ -536,3 +536,8 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 ## v138
 - Tapping a notification takes you to it: a chat message opens that conversation (admins land in the consigner's thread), a new claim opens Review, approved / denied / QC / sold updates open My cards, a payout opens Home. If the app is already open it switches there; if the ledger is open it jumps to the consigner portal.
 - Chat: tapping the message box keeps the newest messages in view. With the keyboard up the box sits right on top of it and the page scrolls to the latest message.
+
+## v139
+- Consigner portal: Consigners is its own admin tab, not tied to a week. Each consigner shows their latest claim date, number of claims, open slabs, anything locked but not paid, when they joined and what they've been paid all time. Search, plus sort by latest claim (default), most open slabs, name, paid most, newest consigner or turned off last. Archived consigners stay at the bottom.
+- A consigner's sheet now has their full history with dates: consigner since, last claim, last payout, every claim (sent date and time, ship or drop-off, slab statuses, value; tap one to see and step through its slabs) and every payout (date, method, who paid).
+- Overview stays weekly and shows just the consigners with slabs that week, with a link to the full list.
