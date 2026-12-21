@@ -1180,7 +1180,7 @@ function claimsFiltered(){
    .sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at)));
 }
 function aClaims(){
-  setTimeout(()=>{const q=$("#clq");if(q&&!q._w){q._w=1;q.addEventListener("input",()=>{S.clq=q.value;S.cln=30;const b=$("#cll");if(b){b.innerHTML=claimsList();wireClaims(b)}})}},0);
+  setTimeout(()=>{wireClaims($("#cll"));const q=$("#clq");if(q&&!q._w){q._w=1;q.addEventListener("input",()=>{S.clq=q.value;S.cln=30;const b=$("#cll");if(b){b.innerHTML=claimsList();wireClaims(b)}})}},0);
   return'<div class="rvtools" style="margin:8px 0 10px"><input id="clq" type="search" placeholder="Claim #, consigner, cert or card" value="'+esc(S.clq||"")+'" autocomplete="off"></div><div class="chips">'+CLF.map(([k,l])=>'<button class="chip'+((S.clf||"open")===k?" on":"")+'" data-act="clf" data-k="'+k+'">'+l+"</button>").join("")+'</div><div id="cll">'+claimsList()+"</div>";
 }
 function claimsList(){

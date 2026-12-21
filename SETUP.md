@@ -557,3 +557,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 - Claims browser: Consigners tab > Claims lists every claim newest first. Search by claim #, consigner, cert or card name; filter Open, Owed, Paid, All or Archived; 30 at a time with Show more. Overview's Latest claims links to it.
 - A claim's sheet has Prev / Next (and the arrow keys) to step through the claims in the list you opened it from.
 - Admins can archive a claim once it has no open slabs (it leaves the Claims list; money records stay; Restore puts it back) or delete it (type DELETE to confirm). Deleting is only allowed when none of its slabs are sold, locked or paid.
+
+## v143
+- Fix: rows on the Claims list open their claim.
