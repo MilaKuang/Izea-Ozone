@@ -992,7 +992,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=155;
+const APP_VERSION=156;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3563,14 +3563,15 @@ async function consignByCert(cert){
     const game=it.consign_rules&&it.consign_rules.game;
     return{cert:it.cert,desc:[it.card_name,it.grade_label].filter(Boolean).join(" "),mv:+(it.final_value??it.qc_value??it.cl_green??it.estimate_value)||0,who,cat:game==="dbfw"?"dbz":game==="pokemon"?"pokemon":""}}catch(e){return null}}
 function sendView(){
-  const all=sendList(),ours=all.filter(c=>c.src!=="consign"),cx=all.filter(c=>c.src==="consign");
-  const sec=([k,n])=>{const l=all.filter(c=>catOf(c)===k);if(!l.length)return"";
-    return'<div class="sech"><h3>'+esc(n)+" | "+plural(l.length,"slab")+" | "+money(sum(l,c=>c.mv))+'</h3><span style="display:flex;gap:6px"><button class="btn sm" data-act="send-csv" data-id="'+k+'">'+ic("download",15)+'CSV</button><button class="btn sec sm" data-act="send-clear" data-id="'+k+'" aria-label="Clear the '+esc(n)+' list">'+ic("trash",15)+"</button></span></div>"+
-      '<div class="list">'+l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><span style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end"><button class="btn sec sm" data-act="send-move" data-id="'+esc(c.cert)+'" aria-label="Move to '+esc(catName(k==="dbz"?"pokemon":"dbz"))+'" style="padding:4px 8px;font-size:11px">'+(k==="dbz"?"To Pokémon":"To DB")+'</button><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="padding:4px 8px">'+ic("trash",15)+"</button></span></div></div>").join("")+"</div>"};
+  const all=sendList(),cat=sendCat(),ours=all.filter(c=>c.src!=="consign"),cx=all.filter(c=>c.src==="consign");
   const nP=all.filter(c=>catOf(c)==="pokemon").length,nD=all.length-nP;
-  return '<div class="hero"><span>Going to LastPack</span><b class="big">'+all.length+" "+(all.length===1?"slab":"slabs")+'</b><div class="brk"><span>Pokémon '+nP+" | Dragon Ball "+nD+"</span><span>Ours "+ours.length+" | "+money(sum(ours,c=>c.mv))+" | Consignment "+cx.length+" | "+money(sum(cx,c=>c.mv))+"</span></div></div>"+
-    '<div class="quick inline"><button class="qbtn" data-act="send-scan">'+ic("scan")+'Scan slabs</button><button class="qbtn" data-act="send-csv" data-id="all"'+(all.length?"":" disabled")+'>'+ic("download")+(nP&&nD?"Both CSVs":"CSV")+'</button><button class="qbtn" data-act="send-clear" data-id="all"'+(all.length?"":" disabled")+'>'+ic("trash")+"Clear all</button></div>"+
-    (all.length?SEND_CATS.map(sec).join(""):emptyBox("send","Scan Pokémon and Dragon Ball slabs together. Each one goes on its own list (ours from any week and consigners' slabs both count), and each list gets its own CSV for LastPack."));
+  // toggle at the top picks which list you see; scanning still sorts each slab onto its own list
+  const seg='<div class="seg" style="margin:4px 0 10px">'+SEND_CATS.map(([k,n])=>{const c=k==="dbz"?nD:nP;return'<button type="button" data-act="send-cat" data-id="'+k+'" class="'+(k===cat?"on":"")+'">'+n+(c?" ("+c+")":"")+"</button>"}).join("")+"</div>";
+  const k=cat,n=catName(k),l=all.filter(c=>catOf(c)===k);
+  const rows=l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><span style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end"><button class="btn sec sm" data-act="send-move" data-id="'+esc(c.cert)+'" aria-label="Move to '+esc(catName(k==="dbz"?"pokemon":"dbz"))+'" style="padding:4px 8px;font-size:11px">'+(k==="dbz"?"To Pokémon":"To DB")+'</button><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="padding:4px 8px">'+ic("trash",15)+"</button></span></div></div>").join("");
+  return seg+'<div class="hero"><span>'+esc(n)+' going to LastPack</span><b class="big">'+l.length+" "+(l.length===1?"slab":"slabs")+'</b><div class="brk"><span>'+money(sum(l,c=>c.mv))+" market</span><span>All lists: Pokémon "+nP+" | Dragon Ball "+nD+" | Ours "+ours.length+" | Consignment "+cx.length+"</span></div></div>"+
+    '<div class="quick inline"><button class="qbtn" data-act="send-scan">'+ic("scan")+'Scan slabs</button><button class="qbtn" data-act="send-csv" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("download")+esc(n)+' CSV</button>'+(nP&&nD?'<button class="qbtn" data-act="send-csv" data-id="all">'+ic("download")+"Both CSVs</button>":"")+'<button class="qbtn" data-act="send-clear" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("trash")+"Clear</button></div>"+
+    (l.length?'<div class="list">'+rows+"</div>":emptyBox("send",all.length?"No "+n+" slabs on the list yet. Scanned slabs go on their own list automatically.":"Scan Pokémon and Dragon Ball slabs together. Each one goes on its own list (ours from any week and consigners' slabs both count). Use the toggle to switch lists, and each list gets its own CSV for LastPack."));
 }
 function selBar(){
   const all=VW().cards.filter(c=>ui.sel.has(c.id)),cs=all.filter(c=>!c.sold);
@@ -4372,6 +4373,7 @@ const actions={
     ks.forEach(kk=>{const l=sendList().filter(c=>catOf(c)===kk);if(!l.length)return;const nm=kk==="dbz"?"dragonball":"pokemon";
       files.push({name:"lastpack-"+nm+"-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-"+nm+"-invoice-"+t+".txt",text:sendInvoice(l,catName(kk))});done.push(plural(l.length,catName(kk)+" cert"))});
     if(!files.length)return;exportFiles(files);toast("Exported "+done.join(" and ")+" + invoice"+(done.length>1?"s":""))},
+  "send-cat"(k){try{localStorage.setItem("repack-send-cat",k==="dbz"?"dbz":"pokemon")}catch(e){}render()},
   "send-move"(id){const l=sendList(),c=l.find(x=>x.cert===id);if(!c)return;c.cat=catOf(c)==="dbz"?"pokemon":"dbz";sendSave(l);render();toast("Moved to "+catName(c.cat))},
   "send-clear"(k){const all=k==="all"||!k,l=all?sendList():sendList().filter(c=>catOf(c)===k),n=all?"LastPack":catName(k);if(!l.length||!confirm("Clear "+plural(l.length,"slab")+" from the "+n+" list?"))return;sendSave(all?[]:sendList().filter(c=>catOf(c)!==k));render();toast(n+" list cleared")},
   "send-del"(id){sendSave(sendList().filter(c=>c.cert!==id));render()},
