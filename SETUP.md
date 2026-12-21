@@ -525,3 +525,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v135
 - Ledger card sheet: the Description box wraps long names onto as many lines as they need instead of one scrolling line. Enter still doesn't add a line break.
+
+## v136
+- Consigner portal Overview (admin): the Consigners list has a search box (name, email, phone, payout method) and a sort: Active this week (default, biggest buyouts first), Name A-Z, Paid most, or Turned off last.

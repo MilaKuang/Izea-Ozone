@@ -1024,10 +1024,26 @@ function aOverview(){
   h+='<div class="sech"><h3>Consigners</h3><button class="lk" data-act="add-consigner">Add consigner</button></div>';
   const cs=consigners();
   if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>";
-  h+=cs.map(p=>{const l=wk.filter(i=>i.consigner_id===p.id&&i.status!=="draft"),cnt={};l.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
-    const tot=round2(sum(l.filter(i=>LIVE.includes(i.status)),i=>valOf(i).p)),paid=round2(sum(pays.filter(x=>x.consigner_id===p.id),x=>x.amount));
+  const f=S.cf||(S.cf={q:"",sort:"week"});
+  if(cs.length>1){setTimeout(csWire,0);h+='<div class="rvtools" style="margin-bottom:10px"><input id="csq" type="search" placeholder="Find a consigner: name, email, phone" value="'+esc(f.q)+'" autocomplete="off"><select id="css" aria-label="Sort consigners">'+[["week","Active this week"],["name","Name A-Z"],["paid","Paid most"],["off","Turned off last"]].map(([k,l])=>'<option value="'+k+'"'+(f.sort===k?" selected":"")+">"+l+"</option>").join("")+"</select></div>"}
+  return h+'<div id="cslist">'+csList()+"</div>";
+}
+// the consigner list on Overview: search and sort, repainted on its own so typing keeps focus
+function csList(){
+  const wk=S.items.filter(i=>i.week_start===S.viewWeek),pays=S.payouts.filter(p=>p.week_start===S.viewWeek),f=S.cf||{q:"",sort:"week"},t=f.q.trim().toLowerCase();
+  const rows=consigners().map(p=>{const l=wk.filter(i=>i.consigner_id===p.id&&i.status!=="draft");return{p,l,tot:round2(sum(l.filter(i=>LIVE.includes(i.status)),i=>valOf(i).p)),all:sum(S.payouts.filter(x=>x.consigner_id===p.id),x=>x.amount)}})
+    .filter(({p})=>!t||[p.display_name,p.email,p.phone,payLabel(p)].some(v=>String(v||"").toLowerCase().includes(t)));
+  const nm=(a,b)=>String(a.p.display_name).localeCompare(String(b.p.display_name));
+  rows.sort(f.sort==="name"?nm:f.sort==="paid"?(a,b)=>b.all-a.all||nm(a,b):f.sort==="off"?(a,b)=>(+!a.p.active)-(+!b.p.active)||nm(a,b):(a,b)=>(!!b.l.length-!!a.l.length)||b.tot-a.tot||nm(a,b));
+  if(!rows.length)return'<div class="empty"><b>No consigners match</b>Try another name, email or phone.</div>';
+  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,l,tot})=>{const cnt={};l.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
+    const paid=round2(sum(pays.filter(x=>x.consigner_id===p.id),x=>x.amount));
     return'<button class="person'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b><small>"+esc(payLabel(p))+'</small><span class="pills">'+Object.keys(ADMIN_STATUS).filter(k=>cnt[k]).map(k=>'<span class="pill '+(STATUS[k].t||"")+'">'+ADMIN_STATUS[k]+" "+cnt[k]+"</span>").join("")+(l.length?"":'<span class="pill">Nothing this week</span>')+'</span></span><span class="amt"><b class="num">'+money(tot)+"</b><small>paid "+money(paid)+"</small></span></button>"}).join("");
-  return h;
+}
+function csWire(){
+  const q=$("#csq"),so=$("#css"),paint=()=>{const b=$("#cslist");if(!b)return;b.innerHTML=csList();$$("[data-act]",b).forEach(x=>x.addEventListener("click",e=>{const fn=ACT[x.dataset.act];if(fn){e.stopPropagation();fn(x.dataset,x)}}))};
+  if(q&&!q._w){q._w=1;q.addEventListener("input",()=>{S.cf.q=q.value;paint()})}
+  if(so&&!so._w){so._w=1;so.addEventListener("change",()=>{S.cf.sort=so.value;paint()})}
 }
 function consignerSheet(id){
   const p=profOf(id),items=S.items.filter(i=>i.consigner_id===id&&i.status!=="draft"),pays=S.payouts.filter(x=>x.consigner_id===id);
