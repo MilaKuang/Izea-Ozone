@@ -566,3 +566,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v145
 - Ledger: no "half of the loss" while a week still has slabs to sell. Unsold cost is not a loss yet, so each partner's "still owed" is just what they spent minus what they've been paid back. A loss only splits 50/50 once every slab in the week has sold. Profit still splits 50/50 as before.
+
+## v146
+- Consigner portal: approving, denying, receiving or passing many slabs at once now saves them in one update, so the consigner gets one notification for the batch ("12 cards approved") instead of a string of single ones.

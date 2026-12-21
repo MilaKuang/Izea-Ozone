@@ -1530,13 +1530,14 @@ const BACK={approved:"submitted",denied:"submitted",received:"approved",qc_passe
 const DONE={approved:"approved",denied:"denied",received:"marked received",qc_passed:"passed QC",qc_failed:"failed QC",locked:"locked",submitted:"back in review"};
 async function setStatus(ids,status,extra,quiet){
   const was=new Map(ids.map(id=>{const it=S.items.find(i=>i.id===id);return[id,it?it.status:null]}));
-  const done=[];for(const id of ids){if(!await api(sb.from("consign_items").update(Object.assign({status},extra||{})).eq("id",id)))break;done.push(id)}
+  // one update for the whole batch, so the consigner gets one notification for it instead of one per slab
+  const done=[];for(let k=0;k<ids.length;k+=200){const part=ids.slice(k,k+200);if(!await api(sb.from("consign_items").update(Object.assign({status},extra||{})).in("id",part)))break;done.push(...part)}
   await loadAll();render();
   if(!done.length||quiet)return;
   // undo puts each slab back where it was (only one step back, the same as the Back buttons)
   const canUndo=done.every(id=>BACK[status]===was.get(id));
   toast(plural(done.length,"slab")+" "+(DONE[status]||"updated"),canUndo?async()=>{
-    let n=0;for(const id of done){if(await api(sb.from("consign_items").update({status:was.get(id)}).eq("id",id)))n++}
+    let n=0;for(let k=0;k<done.length;k+=200){const part=done.slice(k,k+200);if(await api(sb.from("consign_items").update({status:BACK[status]}).in("id",part)))n+=part.length}
     await loadAll();render();toast(n?plural(n,"slab")+" put back":"Couldn't undo")}:null);
 }
 function qcPass(it){if(it.qc_value==null){priceSheet(it,"qc_value");S.onClose=null;toast("Set the QC price first");return}setStatus([it.id],"qc_passed")}
