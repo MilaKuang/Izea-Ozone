@@ -509,3 +509,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v130
 - Consigner portal: the photo viewer opened from a slab sheet also has Prev and Next. Stepping moves the slab sheet underneath along with it, so closing the photos lands on the slab you stopped on.
+
+## v131
+- Removed the Scan to sell button from the ledger's quick actions. Selling a slab is still done from its card sheet.
