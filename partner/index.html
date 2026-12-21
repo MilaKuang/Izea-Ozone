@@ -353,8 +353,6 @@ body.kbd nav{visibility:hidden}
 .composer textarea{flex:1;resize:none;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:20px;padding:8px 44px 8px 14px;font-size:16px;line-height:1.3;height:38px;min-height:38px;max-height:140px;overflow-y:auto;outline:none}
 .composer .send{position:absolute;right:4px;bottom:4px;width:30px;height:30px;border-radius:99px;border:0;background:var(--imsg);color:#fff;display:grid;place-items:center;cursor:pointer;transition:opacity .15s,transform .15s}
 .composer .send:disabled{opacity:0;transform:scale(.6);pointer-events:none}
-.composer .hint2{text-align:center;font-size:11px;color:var(--mute);margin-top:5px;display:none}
-body.kbd .composer .hint2{display:block}
 .chatrow .amt{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
 .chatrow .amt small{color:var(--mute);font-size:12px}
 .chatrow.unread b{font-weight:800}.chatrow.unread .main small{color:var(--ink);font-weight:600}
@@ -891,7 +889,7 @@ function chatThread(cid){
   let h=admin?'<div class="chead"><button class="iconb" data-act="chat-back" aria-label="All chats">'+ic("back",18)+'</button><span class="cav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+'</small></div><button class="btn sec sm" data-act="consigner" data-id="'+cid+'">Details</button></div>'
     :'<div class="chead"><span class="cav team"><img src="../icon-192.png" alt=""></span><div class="ct"><b>'+(ro?esc(p.display_name)+" and us":"Ozone and Ferex")+"</b><small>"+(ro?"Read-only":"Any of us can reply")+"</small></div></div>";
   h+='<div class="chatwrap"><div id="chatlist" class="chatlist">'+bubbles(cid)+"</div></div>";
-  if(!ro)h+='<form id="chatf" class="composer" autocomplete="off"><div class="field"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message" enterkeyhint="send"></textarea><button class="send" type="submit" aria-label="Send" disabled>'+ic("up",18)+'</button></div><div class="hint2">Swipe down to close the keyboard</div></form>';
+  if(!ro)h+='<form id="chatf" class="composer" autocomplete="off"><div class="field"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message" enterkeyhint="send"></textarea><button class="send" type="submit" aria-label="Send" disabled>'+ic("up",18)+'</button></div></form>';
   setTimeout(()=>wireChat(cid),0);
   return h;
 }
@@ -918,14 +916,15 @@ function wireChat(cid){
   f.addEventListener("touchmove",e=>{if(e.touches[0].clientY-fy>30&&document.activeElement===t)t.blur()},{passive:true});
   // with the keyboard up, sit the box right on top of it and keep the newest messages in view
   const vv=window.visualViewport,toEnd=()=>scrollTo(0,document.body.scrollHeight);
+  // only move things when the keyboard actually opens, closes or changes size; scrolling on every viewport event made the page bounce on iPhone
+  let lastKb=-1;
   const place=()=>{if(!document.body.contains(f)){if(vv){vv.removeEventListener("resize",place);vv.removeEventListener("scroll",place)}return}
-    const kb=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,up=kb>80&&document.activeElement===t;
-    f.style.bottom=up?kb+"px":"";document.body.classList.toggle("kbd",up);if(document.activeElement===t)toEnd()};
+    const kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0,up=kb>80&&document.activeElement===t,k=up?kb:0;
+    if(Math.abs(k-lastKb)<4)return;const opened=k>0&&lastKb<=0;lastKb=k;
+    f.style.bottom=up?kb+"px":"";document.body.classList.toggle("kbd",up);if(opened)toEnd()};
   if(vv){vv.addEventListener("resize",place);vv.addEventListener("scroll",place)}
-  t.addEventListener("focus",()=>{toEnd();setTimeout(place,60);setTimeout(place,350)});
+  t.addEventListener("focus",()=>{setTimeout(place,60);setTimeout(place,350)});
   t.addEventListener("blur",()=>setTimeout(place,120));
-  // scrolling up through older messages with the keyboard open closes it, like iMessage
-  let ly=scrollY;const onScroll=()=>{if(!document.body.contains(f)){removeEventListener("scroll",onScroll);return}if(document.activeElement===t){if(scrollY<ly-60)t.blur();else ly=Math.max(ly,scrollY)}else ly=scrollY};addEventListener("scroll",onScroll,{passive:true});
   t.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/iphone|ipad|android/i.test(navigator.userAgent)){e.preventDefault();f.requestSubmit()}});
   f.addEventListener("submit",async e=>{e.preventDefault();const body=t.value.trim();if(!body)return;send.disabled=true;
     const r=await sb.rpc("consign_send",S.admin?{p_body:body,p_consigner:cid}:{p_body:body});
@@ -1314,6 +1313,29 @@ function csWire(){
   const q=$("#csq"),so=$("#css"),paint=()=>{const b=$("#cslist");if(!b)return;b.innerHTML=csList();$$("[data-act]",b).forEach(x=>x.addEventListener("click",e=>{const fn=ACT[x.dataset.act];if(fn){e.stopPropagation();fn(x.dataset,x)}}))};
   if(q&&!q._w){q._w=1;q.addEventListener("input",()=>{S.cf.q=q.value;paint()})}
   if(so&&!so._w){so._w=1;so.addEventListener("change",()=>{S.cf.sort=so.value;paint()})}
+}
+function archiveSheet(){
+  const el=sheet('<h2>Archived consigners</h2><p class="hint">Their logins are off. Claims, payouts and chats are kept.</p><input id="arq" type="search" placeholder="Search name, email, phone" autocomplete="off" style="margin:10px 0"><div id="arl"></div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  const paint=()=>{const t=$("#arq",el).value.trim().toLowerCase(),l=archived().filter(p=>!t||[p.display_name,p.email,p.phone].some(v=>String(v||"").toLowerCase().includes(t)));
+    $("#arl",el).innerHTML=l.length?l.map(p=>'<button class="person off" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email)+'</small><span class="pills"><span class="pill">Archived '+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+'</span></span></span><span class="amt"><b class="num">'+money(sum(S.payouts.filter(x=>x.consigner_id===p.id),x=>x.amount))+"</b><small>paid all time</small></span></button>").join(""):'<div class="empty"><b>No matches</b></div>';
+    $$("[data-id]",$("#arl",el)).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);consignerSheet(b.dataset.id)}))};
+  $("#arq",el).addEventListener("input",paint);paint();
+}
+function archiveConsigner(p){
+  const open=openItemsOf(p.id);
+  if(open.length){toast(p.display_name+" still has "+plural(open.length,"open slab")+". Pay, deny or return them first.");return}
+  const el=sheet('<h2>Archive '+esc(p.display_name)+'?</h2><p class="hint">They leave the consigner list and their login turns off. Their claims, payouts and chats are kept, and you can restore them any time from Archived consigners.</p><div class="actions"><button class="btn bad" id="arok">'+ic("archive",20)+'Archive</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#arok",el).addEventListener("click",async e=>{e.target.disabled=true;
+    try{if(p.active)await setLogin(p.id,false);const u=await sb.from("profiles").update({archived_at:new Date().toISOString(),archived_by:S.me.name||"Admin"}).eq("id",p.id);
+      if(u.error)throw /archived_at/.test(u.error.message)?new Error("Run consign-8.sql in Supabase first"):u.error;
+      closeSheet(el);toast(p.display_name+" archived");await loadAll();render()}catch(x){e.target.disabled=false;toast(errText(x))}});
+}
+function restoreConsigner(p){
+  const el=sheet('<h2>Restore '+esc(p.display_name)+'?</h2><p class="hint">They go back to the consigner list.</p><label class="chk"><input type="checkbox" id="rson" checked>Turn their login back on</label><div class="actions"><button class="btn" id="rsok">'+ic("check",20)+'Restore</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#rsok",el).addEventListener("click",async e=>{e.target.disabled=true;
+    try{const u=await sb.from("profiles").update({archived_at:null,archived_by:null}).eq("id",p.id);if(u.error)throw u.error;
+      if($("#rson",el).checked)await setLogin(p.id,true);
+      closeSheet(el);toast(p.display_name+" restored");await loadAll();render()}catch(x){e.target.disabled=false;toast(errText(x))}});
 }
 function consignerSheet(id){
   const p=profOf(id),st=statsOf(id),items=st.items,pays=st.pays;
