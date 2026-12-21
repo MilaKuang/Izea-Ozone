@@ -317,6 +317,16 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .hchat .cnt{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
 main.chatmain{padding-bottom:84px}
 body.kbd nav{visibility:hidden}
+/* an open chat is pinned to the visible screen (it follows the keyboard), and only the messages scroll, like iMessage */
+body.chatfix{overflow:hidden;overscroll-behavior:none}
+body.chatfix #app{position:fixed;left:0;right:0;top:0;height:var(--vvh,100%);transform:translateY(var(--vvt,0px));display:flex;flex-direction:column;padding-bottom:0}
+body.chatfix #app>header{position:relative;flex:none}
+body.chatfix main.chatmain{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:0;overflow:hidden;width:100%}
+body.chatfix .chead{flex:none}
+body.chatfix #chatlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:10px}
+body.chatfix .composer{position:static;flex:none;margin:0 -16px;max-width:none;padding-bottom:10px}
+body.chatfix nav{position:static;flex:none}
+body.chatfix.kbd nav{display:none}
 .chead{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
 .chead .ct{flex:1;min-width:0}.chead b{display:block;font-size:15.5px}.chead small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cav{width:40px;height:40px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:800;flex:0 0 auto}
@@ -488,7 +498,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=151;
+const APP_VERSION=152;
 // the version line at the bottom of Settings (admins) and Profile (consigners), with a check for a newer one
 const verBox=()=>'<div class="sech"><h3>About</h3></div><div class="box kvl"><div class="kvrow"><span>App version</span><b class="num">v'+APP_VERSION+'</b></div><div class="kvrow"><span>Updates</span><button class="lk" data-act="check-update" id="verck">Check for updates</button></div></div>';
 async function checkUpdate(){
@@ -610,6 +620,7 @@ function render(){
   else if(S.tab==="chat")body=S.chatWith?chatThread(S.chatWith):aChat();
   else body=S.tab==="review"?aReview():S.tab==="qc"?aQC():S.tab==="payouts"?aPayouts():S.tab==="settings"?aSettings():S.tab==="people"?aPeople():aOverview();
   $("#app").innerHTML=head+"<main"+(S.tab==="chat"&&(consignerView||S.chatWith)?' class="chatmain"':"")+">"+body+"</main><nav>"+tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+(t[0]==="scan"?" scanb":"")+'"><span class="nb">'+ic(t[2],22)+"</span>"+t[1]+(t[3]?'<span class="cnt">'+t[3]+"</span>":"")+"</button>").join("")+"</nav>";
+  document.body.classList.toggle("chatfix",!!$("main.chatmain"));if(!$("main.chatmain"))document.body.classList.remove("kbd");syncVV();
   bind();
   if(S.tab==="chat")chatOpened(consignerView?(S.viewAs||S.me.id):S.chatWith);
 }
@@ -888,31 +899,21 @@ function chatThread(cid){
   return h;
 }
 function wireChat(cid){
-  const list=$("#chatlist");if(list)scrollTo(0,document.body.scrollHeight);
+  const list=$("#chatlist");chatAlign();
   // like iMessage: pull down on the messages, or tap them, to put the keyboard away
-  if(list&&!list.dataset.w){list.dataset.w=1;let y0=0;
-    list.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+  if(list&&!list.dataset.w){list.dataset.w=1;let y0=0,top0=0;
+    list.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;top0=list.scrollTop},{passive:true});
     list.addEventListener("touchmove",e=>{const t=$("#chatin");if(t&&document.activeElement===t&&e.touches[0].clientY-y0>40)t.blur()},{passive:true});
     list.addEventListener("click",()=>{const t=$("#chatin");if(t&&document.activeElement===t)t.blur()});
   }
   const f=$("#chatf");if(!f)return;const t=$("#chatin",f),send=$(".send",f);
-  const grow=()=>{t.style.height="42px";t.style.height=Math.min(Math.max(t.scrollHeight+2,42),140)+"px"};
+  const grow=()=>{const end=chatAtEnd();t.style.height="42px";t.style.height=Math.min(Math.max(t.scrollHeight+2,42),140)+"px";if(end)chatAlign()};
   t.addEventListener("input",grow);
-  // dragging down on the box itself closes the keyboard too
   let fy=0;f.addEventListener("touchstart",e=>{fy=e.touches[0].clientY},{passive:true});
   f.addEventListener("touchmove",e=>{if(e.touches[0].clientY-fy>30&&document.activeElement===t)t.blur()},{passive:true});
-  // with the keyboard up, sit the box right on top of it and keep the newest messages in view
-  const vv=window.visualViewport,toEnd=()=>chatAlign();
-  // only move things when the keyboard actually opens, closes or changes size; scrolling on every viewport event made the page bounce on iPhone
-  let lastKb=-1;
-  const place=()=>{if(!document.body.contains(f)){if(vv){vv.removeEventListener("resize",place);vv.removeEventListener("scroll",place)}return}
-    const kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0,up=kb>80&&document.activeElement===t,k=up?kb:0;
-    if(Math.abs(k-lastKb)<4)return;const opened=k>0&&lastKb<=0;lastKb=k;
-    // room under the messages for the box and the keyboard, so the newest one sits just above the box
-    f.style.bottom=up?kb+"px":"";document.body.classList.toggle("kbd",up);const mn=$("main.chatmain");if(mn)mn.style.paddingBottom=up?(f.offsetHeight+kb+8)+"px":"";if(opened)toEnd()};
-  if(vv){vv.addEventListener("resize",place);vv.addEventListener("scroll",place)}
-  t.addEventListener("focus",()=>{setTimeout(place,60);setTimeout(place,350)});
-  t.addEventListener("blur",()=>setTimeout(place,120));
+  // iPhone scrolls the page when the keyboard opens; put it back, the chat itself follows the keyboard
+  t.addEventListener("focus",()=>{[0,80,250,500].forEach(ms=>setTimeout(()=>{if(scrollY)scrollTo(0,0);syncVV()},ms))});
+  t.addEventListener("blur",()=>setTimeout(syncVV,150));
   t.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/iphone|ipad|android/i.test(navigator.userAgent)){e.preventDefault();f.requestSubmit()}});
   f.addEventListener("submit",async e=>{e.preventDefault();const body=t.value.trim();if(!body)return;send.disabled=true;
     const r=await sb.rpc("consign_send",S.admin?{p_body:body,p_consigner:cid}:{p_body:body});
@@ -920,9 +921,20 @@ function wireChat(cid){
     send.disabled=false;t.value="";grow();t.focus();S.reads.set(cid,new Date().toISOString());
     const got=await sb.from("consign_messages").select("*").eq("id",r.data).maybeSingle();if(got.data)gotMessage(got.data)});
 }
-// keep the newest message just above the message box (with or without the keyboard up)
-function chatAlign(){const f=$("#chatf"),m=[...$$("#chatlist .msg")].pop();if(!f||!m){scrollTo(0,document.body.scrollHeight);return}
-  const d=m.getBoundingClientRect().bottom-(f.getBoundingClientRect().top-10);if(Math.abs(d)>2)scrollBy(0,d)}
+// the open chat fills exactly the part of the screen you can see, so the keyboard pushes the box and messages up together
+const chatAtEnd=()=>{const l=$("#chatlist");return!l||l.scrollHeight-l.scrollTop-l.clientHeight<40};
+function chatAlign(){const l=$("#chatlist");if(!l)return;if(document.body.classList.contains("chatfix"))l.scrollTop=l.scrollHeight;else scrollTo(0,document.body.scrollHeight)}
+let vvLast="";
+function syncVV(){
+  const on=document.body.classList.contains("chatfix"),v=window.visualViewport,r=document.documentElement.style;
+  if(!on){if(vvLast){r.removeProperty("--vvh");r.removeProperty("--vvt");vvLast=""}return}
+  const h=v?v.height:innerHeight,top=v?v.offsetTop:0,t=$("#chatin"),kb=innerHeight-h>80&&t&&document.activeElement===t;
+  const key=Math.round(h)+"|"+Math.round(top)+"|"+kb;if(key===vvLast)return;
+  const end=chatAtEnd();vvLast=key;r.setProperty("--vvh",h+"px");r.setProperty("--vvt",top+"px");document.body.classList.toggle("kbd",!!kb);
+  if(end)requestAnimationFrame(chatAlign);
+}
+if(window.visualViewport){visualViewport.addEventListener("resize",syncVV);visualViewport.addEventListener("scroll",syncVV)}
+addEventListener("resize",syncVV);
 // a new message arrived (live) or was just sent
 function gotMessage(m){
   if(!m||S.msgs.some(x=>x.id===m.id))return;S.msgs.push(m);S.msgs.sort((a,b)=>a.id-b.id);
