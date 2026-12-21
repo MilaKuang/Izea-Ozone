@@ -498,3 +498,8 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v127
 - Consigner portal: slabs show PSA's photo first everywhere (list thumbnails, slab sheet, photo viewer, scan result). The photo taken while scanning is kept and shows after PSA's photos, or on its own when PSA has none.
+
+## v128
+- Consigner portal slab sheet: Prev and Next buttons (and the arrow keys) step through the slabs in the list you opened it from, with "3 of 12".
+- Duplicate check for admins: a slab shows a Duplicate flag (row flag, list pill and a box on the slab sheet) when the same cert is in another open claim or still in the ledger's unsold stock. Earlier paid claims with the same cert show as "Consigned before".
+- Tap the cert number on a slab sheet or an admin row to copy it.

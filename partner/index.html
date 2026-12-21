@@ -142,6 +142,10 @@ textarea{min-height:70px;resize:vertical}
 
 /* verdict after a scan */
 .slabcard{display:flex;gap:14px;align-items:center;margin:4px 0 14px}
+.cpy{display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;background:var(--chip);border:0;border-radius:6px;padding:1px 6px;cursor:pointer;vertical-align:baseline}
+.cpy .ic{opacity:.7}
+.inav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.inav .btn{display:inline-flex;align-items:center;gap:4px}
 .slabcard .ph{width:72px;height:100px;border-radius:10px;background:var(--chip);overflow:hidden;flex:0 0 auto;display:grid;place-items:center;color:var(--mute)}
 .slabcard .ph img{width:100%;height:100%;object-fit:cover}
 .slabcard h2{margin:0;font-size:19px;line-height:1.25}
@@ -368,6 +372,9 @@ const weekLabel=ws=>{if(!ws)return"Not submitted";const e=addDays(ws,6),a=dOf(ws
 const when=ts=>{if(!ts)return"";const d=new Date(ts),m=(Date.now()-d)/6e4;if(m<1)return"just now";if(m<60)return Math.round(m)+" min ago";if(m<1440)return Math.round(m/60)+" h ago";return shortD(isoOf(d))+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const todayISO=()=>isoOf(new Date());
 const ICON={
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  prev:'<path d="M15 18l-6-6 6-6"/>',
+  next:'<path d="M9 18l6-6-6-6"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
   scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/>',
   cards:'<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>',
@@ -462,12 +469,15 @@ async function loadAll(){
     sb.from("consign_messages").select("*").order("id",{ascending:false}).limit(2000),sb.from("consign_chat_reads").select("consigner_id,read_at")];
   if(S.admin)q.push(sb.from("consign_settings").select("*").eq("id",1).maybeSingle(),sb.from("pricer").select("last_seen,worker").eq("id",1).maybeSingle(),
     sb.from("consign_price_requests").select("id,cert,status,purpose,item_id,requested_at").in("status",["pending","working"]),
-    sb.from("consign_sales").select("*"));
+    sb.from("consign_sales").select("*"),
+    sb.from("cards").select("cert").eq("sold",false).eq("carried",false).not("cert","is",null));
   const r=await Promise.all(q);
+  // the ledger list is only for the duplicate check, so it may fail quietly
+  const led=S.admin?r[11]:null;if(led&&led.error)r[11]={data:[]};
   const bad=r.find(x=>x&&x.error);if(bad)throw bad.error;
   S.rules=r[0].data||[];S.claims=r[1].data||[];S.items=r[2].data||[];S.payouts=r[3].data||[];S.profiles=r[4].data||[];
   S.msgs=(r[5].data||[]).reverse();S.reads=new Map((r[6].data||[]).map(x=>[x.consigner_id,x.read_at]));
-  if(S.admin){S.settings=r[7].data;S.pricer=r[8].data;S.preq=r[9].data||[];S.sales=new Map((r[10].data||[]).map(x=>[x.item_id,x]))}
+  if(S.admin){S.settings=r[7].data;S.pricer=r[8].data;S.preq=r[9].data||[];S.sales=new Map((r[10].data||[]).map(x=>[x.item_id,x]));S.ledger=new Set((r[11].data||[]).map(x=>String(x.cert)))}
   if(!S.admin)S.me.profile=S.profiles.find(p=>p.id===S.me.id)||S.me.profile;
   await signPhotos();
   S.loaded=true;
@@ -543,7 +553,7 @@ function render(){
 function bind(){
   $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab;if(t==="scan"){if(S.viewAs){toast("Read-only view");return}openScanner();return}if(t==="chat"&&S.admin&&!S.viewAs)S.chatWith=null;S.tab=t;render();if(t!=="chat")scrollTo(0,0)}));
   $$("[data-act]").forEach(b=>b.addEventListener("click",e=>{const f=ACT[b.dataset.act];if(f){e.stopPropagation();f(b.dataset,b)}}));
-  $$("[data-item]").forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item)}));
+  $$("[data-item]").forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item,listFrom(b))}));
 }
 
 // ---------- consigner: shared bits ----------
@@ -553,7 +563,7 @@ const draftItems=()=>mine().filter(i=>i.status==="draft");
 const statusPill=(it,admin)=>{const s=STATUS[it.status]||{l:it.status,t:""};return'<span class="pill '+s.t+'">'+esc(admin?ADMIN_STATUS[it.status]:s.l)+"</span>"};
 function slabRow(it,opt){
   const v=valOf(it),g=gradeOf(it);
-  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||("Cert "+it.cert))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+'</span></span>'+
+  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||("Cert "+it.cert))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+(opt&&opt.admin&&dupsOf(it).some(x=>/^Duplicate/.test(x))?'<span class="pill bad">Duplicate</span>':"")+'</span></span>'+
     (g?'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(g)+"</b></span>":"")+
     '<span class="amt"><b>'+(v.p!=null?money(v.p):'<span class="tiny">Pending</span>')+"</b><small>"+esc(v.k==="Price pending"?"price pending":v.k.toLowerCase())+"</small></span>"+
     (opt&&opt.rm?'<span class="rm" data-act="rm-item" data-id="'+it.id+'" role="button" aria-label="Remove">'+ic("x",18)+"</span>":"")+"</button>";
@@ -739,8 +749,12 @@ function recentSales(list,green){
 }
 
 // ---------- item sheet ----------
-function itemSheet(id){
+// the slab rows on screen, in order, so a slab sheet can step to the next one
+function listFrom(b){const root=b.closest(".sheet")||document;return[...new Set($$("[data-item]",root).filter(x=>!x.closest(".overlay")||x.closest(".sheet")===b.closest(".sheet")).map(x=>x.dataset.item))]}
+const certCopy=c=>c?'<button type="button" class="cpy" data-copy="'+esc(c)+'" aria-label="Copy cert '+esc(c)+'">cert '+esc(c)+ic("copy",13)+"</button>":"";
+function itemSheet(id,list){
   const it=S.items.find(i=>i.id===id);if(!it)return;
+  list=(list||[]).filter(x=>S.items.some(i=>i.id===x));const at=list.indexOf(id);
   const r=ruleOf(it.rule_id),cl=S.claims.find(c=>c.id===it.claim_id)||{},admin=S.admin&&!S.viewAs;
   const step=(on,t,v,sub)=>'<li class="'+(on?"on":"")+'"><i></i><span><b>'+t+"</b><small>"+sub+'</small></span><span class="v num">'+v+"</span></li>";
   const tl='<ul class="tl">'+
@@ -748,7 +762,8 @@ function itemSheet(id){
     step(it.qc_value!=null,"QC price",it.qc_value!=null?money(it.qc_value):"",it.qc_value!=null?esc(it.qc_source||"Repriced at QC")+" | "+when(it.qc_at):"Set when we check the slab")+
     step(it.final_value!=null,"Locked buyout value",it.final_value!=null?money(it.final_value):"",it.final_value!=null?"Locked "+when(it.final_at):"Locked once we are paid for it")+"</ul>";
   const v=valOf(it);
-  const el=sheet('<div class="slabcard"><div class="ph">'+(picOf(it)?'<button type="button" class="athumb big" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(picOf(it))+'" alt=""></button>':ic("cards",26))+'</div><div><h2>'+esc(nameOf(it))+"</h2><p>"+esc(setLine(it))+"</p><p>"+esc((it.grader||"PSA")+" "+(it.grade_label||gradeOf(it))+" | cert "+(it.cert||""))+'</p><div class="pills" style="display:flex;gap:5px;margin-top:8px">'+statusPill(it,admin)+"</div></div></div>"+
+  const el=sheet('<div class="slabcard"><div class="ph">'+(picOf(it)?'<button type="button" class="athumb big" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(picOf(it))+'" alt=""></button>':ic("cards",26))+'</div><div><h2>'+esc(nameOf(it))+"</h2><p>"+esc(setLine(it))+"</p><p>"+esc((it.grader||"PSA")+" "+(it.grade_label||gradeOf(it))+" | ")+certCopy(it.cert)+'</p><div class="pills" style="display:flex;gap:5px;margin-top:8px">'+statusPill(it,admin)+"</div></div></div>"+
+    (admin&&dupsOf(it).length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Duplicate check</div><p>"+dupsOf(it).map(esc).join("<br>")+"</p></div>":"")+
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"Failed QC | we're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
     (admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Fails a rule</div><p>"+esc(it.ineligible)+"</p></div>":"")+
     '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(v.src)+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
@@ -757,6 +772,15 @@ function itemSheet(id){
     (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
     (admin?adminItemOps(it):"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  if(at>=0&&list.length>1){
+    const nav=document.createElement("div");nav.className="inav";
+    nav.innerHTML='<button type="button" class="btn sec sm" id="iprev" '+(at>0?"":"disabled")+' aria-label="Previous slab">'+ic("prev",18)+'Prev</button><span class="tiny">'+(at+1)+" of "+list.length+'</span><button type="button" class="btn sec sm" id="inext" '+(at<list.length-1?"":"disabled")+' aria-label="Next slab">Next'+ic("next",18)+"</button>";
+    el.insertBefore(nav,el.children[1]);
+    const go=d=>{const n=list[at+d];if(!n)return;document.removeEventListener("keydown",key);el.closest(".overlay").remove();itemSheet(n,list)};
+    const key=e=>{if(!document.body.contains(el)){document.removeEventListener("keydown",key);return}if(e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1)};
+    document.addEventListener("keydown",key);
+    $("#iprev",el).addEventListener("click",()=>go(-1));$("#inext",el).addEventListener("click",()=>go(1));
+  }
   const tb=$("#trk",el);if(tb)tb.addEventListener("click",()=>{closeSheet(el);trackingSheet(cl)});
   bindAdminOps(el,it);
 }
@@ -1030,7 +1054,14 @@ function setPassword(p){
 const claimsWith=st=>{const by=new Map();S.items.filter(i=>st.includes(i.status)).forEach(i=>{if(!by.has(i.claim_id))by.set(i.claim_id,[]);by.get(i.claim_id).push(i)});
   return[...by].map(([cid,items])=>({c:S.claims.find(x=>x.id===cid)||{},items:items.sort((a,b)=>a.seq-b.seq)})).sort((a,b)=>String(a.c.submitted_at).localeCompare(String(b.c.submitted_at)))};
 const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"",when(c.submitted_at),"week of "+weekLabel(c.week_start)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+"</div></div>"+(btn||"")+"</div>"};
-function flagsOf(it){const f=[];if(it.ineligible)f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");return f}
+// the same cert in another consigner claim, sold through us before, or still in our ledger stock
+function dupsOf(it){
+  if(!it.cert)return[];const f=[],other=S.items.filter(x=>x.cert===it.cert&&x.id!==it.id&&!["denied","qc_failed"].includes(x.status));
+  other.filter(x=>x.status!=="paid").forEach(x=>f.push("Duplicate: also in "+(x.consigner_id===it.consigner_id?"this consigner's":profOf(x.consigner_id).display_name+"'s")+" claim #"+((S.claims.find(c=>c.id===x.claim_id)||{}).seq||"?")+" ("+(STATUS[x.status]||{l:x.status}).l+")"));
+  other.filter(x=>x.status==="paid").forEach(x=>f.push("Consigned before: claim #"+((S.claims.find(c=>c.id===x.claim_id)||{}).seq||"?")+", paid "+when(x.status_at)));
+  if(S.ledger&&S.ledger.has(String(it.cert))&&!["denied","qc_failed","paid"].includes(it.status))f.push("Duplicate: this cert is still in our ledger stock");
+  return f}
+function flagsOf(it){const f=dupsOf(it);if(it.ineligible&&!f.includes(it.ineligible))f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");return f}
 // the slab's photo with its grade on it (tap to see it big): PSA's photo first, the photo taken while scanning second
 function slabPic(it){
   const u=picOf(it),g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
@@ -1047,10 +1078,12 @@ function photoSheet(it){
   if(S.admin&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
     if(im.length&&document.body.contains(el))$("#bp",el).innerHTML=strip(im.map(x=>[x.url,x.front?"PSA front":"PSA back"]).concat(scan?[[scan.url,"Photo from the scan"]]:[]))});
 }
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;e.stopPropagation();e.preventDefault();
+  try{await navigator.clipboard.writeText(b.dataset.copy);toast("Copied cert "+b.dataset.copy)}catch(x){toast("Copy failed")}},true);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");if(!b)return;e.stopPropagation();e.preventDefault();const it=S.items.find(i=>i.id===b.dataset.photo);if(it)photoSheet(it)},true);
 function aRow(it,ops){
   const v=valOf(it),f=flagsOf(it);
-  return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert,ruleOf(it.rule_id).name].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
+  return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(setLine(it))+(setLine(it)?" | ":"")+certCopy(it.cert)+esc([ruleOf(it.rule_id).name].filter(Boolean).map(x=>" | "+x).join(""))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
 }
 // review queue: search, filter and fold each claim
 const RV=()=>S.rv||(S.rv={q:"",who:"",show:"",min:new Set((()=>{try{return JSON.parse(localStorage.getItem("cp-rv-min")||"[]")}catch(e){return[]}})())});
@@ -1087,7 +1120,7 @@ function rvList(){
 function rvPaint(){const b=$("#rvlist");if(!b)return render();b.innerHTML=rvList();rvBind(b);const all=$("#rvall");if(all){const q=claimsWith(["submitted"]);all.textContent=q.every(({c})=>RV().min.has(c.id))?"Expand all":"Minimize all"}}
 function rvBind(root){
   $$("[data-act]",root).forEach(b=>b.addEventListener("click",e=>{const fn=ACT[b.dataset.act];if(fn){e.stopPropagation();fn(b.dataset,b)}}));
-  $$("[data-item]",root).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item)}));
+  $$("[data-item]",root).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item,listFrom(b))}));
 }
 function rvWire(){
   const q=$("#rvq");if(!q||q.dataset.w)return;q.dataset.w=1;const f=RV();
