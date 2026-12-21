@@ -29,7 +29,7 @@ begin
   it.kind := r.kind;
   -- a consigner can have their own rate for a category; otherwise the category's rate
   if it.status = 'draft' then
-    it.pay_pct := coalesce((select nullif(p.pay_overrides ->> r.id, '')::numeric from public.profiles p where p.id = it.consigner_id), r.pay_pct);
+    it.pay_pct := coalesce((select nullif(pf.pay_overrides ->> r.id, '')::numeric from public.profiles pf where pf.id = it.consigner_id), r.pay_pct);
   end if;
   if r.kind = 'slab' then
     it.grader := upper(coalesce(nullif(trim(it.grader), ''), 'PSA'));
