@@ -312,6 +312,15 @@ nav .scanb .nb{background:var(--acc);color:var(--acc-ink);width:60px;height:34px
 .me.sheetme{margin:0 0 4px}.me.sheetme h2{margin:0}
 .bigav{width:72px;height:72px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-size:28px;font-weight:800;flex:0 0 auto;box-shadow:0 0 0 1px var(--line) inset}
 .avb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+/* app version card with a check for updates */
+.upd{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;margin-bottom:10px}
+.upd .ui{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--chip);color:var(--ink2);flex:none}
+.upd .ut{flex:1;min-width:0}.upd .ut b{display:block;font-size:15px}.upd .ut small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.upd.ok .ui{background:color-mix(in srgb,var(--pos) 18%,transparent);color:var(--pos)}.upd.ok .ut small{color:var(--pos)}
+.upd.new .ui{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.upd.spin .ui svg{animation:updspin .9s linear infinite}
+@keyframes updspin{to{transform:rotate(360deg)}}
 /* chat */
 .hchat{position:relative;margin-left:auto}.hchat.on{background:var(--ink);color:var(--bg)}
 .hchat .cnt{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
@@ -437,6 +446,7 @@ const ICON={
   download:'<path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   alert:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17.5v.5"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/>',
   ladder:'<path d="M7 3v18M17 3v18M7 8h10M7 13h10M7 18h10"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/>',
@@ -498,15 +508,18 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=157;
-// the version line at the bottom of Settings (admins) and Profile (consigners), with a check for a newer one
-const verBox=()=>'<div class="sech"><h3>About</h3></div><div class="box kvl"><div class="kvrow"><span>App version</span><b class="num">v'+APP_VERSION+'</b></div><div class="kvrow"><span>Updates</span><button class="lk" data-act="check-update" id="verck">Check for updates</button></div></div>';
+const APP_VERSION=158;
+// app version card: shows the version you're on, checks the site for a newer one and updates in place
+const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
+const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
 async function checkUpdate(){
-  const b=$("#verck");if(b)b.textContent="Checking";
-  try{const t=await (await fetch("../sw.js?t="+Date.now(),{cache:"no-store"})).text(),m=t.match(/repack-ledger-v(\d+)/),live=m?+m[1]:0;
-    if(live>APP_VERSION){toast("Updating to v"+live);try{const r=await navigator.serviceWorker.getRegistration("../");if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.filter(k=>/^repack-ledger-v/.test(k)).map(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.reload(),600);return}
-    toast("You're on the latest version (v"+APP_VERSION+")")}catch(e){toast("Couldn't check. Are you online?")}
-  if(b)b.textContent="Check for updates";
+  const box=$("#upd"),st=$("#updst"),b=$("#verck"),set=(cls,msg,btn)=>{if(box)box.className="upd"+(cls?" "+cls:"");if(st)st.textContent=msg;if(b){b.textContent=btn||"Check";b.disabled=cls==="spin"}};
+  set("spin","Checking...");
+  try{const base=location.pathname.includes("/partner/")?"../":"";const t=await (await fetch(base+"sw.js?t="+Date.now(),{cache:"no-store"})).text(),m=t.match(/repack-ledger-v(\d+)/),live=m?+m[1]:0;
+    if(live>APP_VERSION){set("new","Version "+live+" is out. Updating...","Updating");
+      try{const r=await navigator.serviceWorker.getRegistration(base||"./");if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.filter(k=>/^repack-ledger-v/.test(k)).map(k=>caches.delete(k)))}catch(e){}
+      setTimeout(()=>location.reload(),700);return}
+    set("ok","Up to date | checked "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}catch(e){set("","Couldn't check. Are you online?","Try again")}
 }
 const S={purl:new Map(),sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null,msgs:[],reads:new Map(),chatWith:null};
 
@@ -900,10 +913,8 @@ function chatThread(cid){
 }
 function wireChat(cid){
   const list=$("#chatlist");chatAlign();
-  // like iMessage: pull down on the messages, or tap them, to put the keyboard away
-  if(list&&!list.dataset.w){list.dataset.w=1;let y0=0,top0=0;
-    list.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;top0=list.scrollTop},{passive:true});
-    list.addEventListener("touchmove",e=>{const t=$("#chatin");if(t&&document.activeElement===t&&e.touches[0].clientY-y0>40)t.blur()},{passive:true});
+  // scrolling through older messages keeps the keyboard up; a tap on the messages puts it away
+  if(list&&!list.dataset.w){list.dataset.w=1;
     list.addEventListener("click",()=>{const t=$("#chatin");if(t&&document.activeElement===t)t.blur()});
   }
   const f=$("#chatf");if(!f)return;const t=$("#chatin",f),send=$(".send",f);
