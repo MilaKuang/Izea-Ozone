@@ -992,7 +992,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=153;
+const APP_VERSION=154;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1142,13 +1142,13 @@ async function exportFiles(list){
 }
 // the slip that goes with a LastPack CSV: every slab, then market and the sale at 92%
 const LP_RATE=92;
-function sendInvoice(l){
+function sendInvoice(l,catLabel){
   const m=n=>money(+n||0),pad=(t,n)=>(t+" ".repeat(n)).slice(0,n);
   const ours=l.filter(c=>c.src!=="consign"),cx=l.filter(c=>c.src==="consign"),tot=sum(l,c=>c.mv);
   const at=n=>round2((+n||0)*LP_RATE/100);
   const line=(c,i)=>(i+1)+". "+(c.desc||"(no name)")+"\n   Cert "+c.cert+" | "+(c.src==="consign"?"Consignment"+(c.who?" ("+c.who+")":""):"Ours"+(c.wk?" ("+c.wk+")":""))+"\n   Market "+m(c.mv)+" | At "+LP_RATE+"% "+m(at(c.mv));
   const byWho={};cx.forEach(c=>{const k=c.who||"Consigner";byWho[k]=(byWho[k]||[]).concat(c)});
-  return ["LASTPACK SLABS","Date: "+fmtDate(todayISO()),"Slabs: "+l.length,"",
+  return ["LASTPACK SLABS"+(catLabel?" | "+catLabel.toUpperCase():""),"Date: "+fmtDate(todayISO()),"Slabs: "+l.length,"",
     ...l.slice().reverse().map(line),"",
     "----------------------------------------",
     pad("Total market",24)+m(tot),
@@ -2383,9 +2383,9 @@ function scanModal(mode,opt){
   const paint=()=>{
     if(find){$("#sccount",el).textContent="";$("#scsub",el).textContent="";const b=$("#scsell",el);if(b)b.hidden=true;$("#sclist",el).innerHTML='<p class="fs-empty">Point at a slab\'s barcode. It opens Cards with that slab found.</p>';return}
     if(send){
-      const mv=round2(sum(picked,c=>c.mv)),cx=picked.filter(c=>c.src==="consign").length;
-      $("#sccount",el).textContent=String(picked.length);$("#scsub",el).textContent="on the list"+(cx?" | "+cx+" consignment":"")+" | "+money(mv);
-      $("#sclist",el).innerHTML=picked.length?picked.map(c=>'<div class="fs-row"><span class="fs-dot ok"></span><div class="main"><div class="desc">'+esc(c.desc||"Cert "+c.cert)+'</div><div class="sub">'+esc(String(c.cert).replace(/(\d{4})(?=\d)/g,"$1 "))+" | "+esc(sendSrc(c))+" | "+money(+c.mv||0)+'</div></div><button class="fs-del" type="button" data-del="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="fs-empty">Scan every slab going to LastPack: ours from any week, and consigners\' slabs. Each one is saved to the list on the LastPack tab as you scan.</p>';
+      const shown=picked.filter(c=>catOf(c)===sendCat()),mv=round2(sum(shown,c=>c.mv)),cx=shown.filter(c=>c.src==="consign").length;
+      $("#sccount",el).textContent=String(shown.length);$("#scsub",el).textContent=catName(sendCat())+" list"+(cx?" | "+cx+" consignment":"")+" | "+money(mv);
+      $("#sclist",el).innerHTML=shown.length?shown.map(c=>'<div class="fs-row"><span class="fs-dot ok"></span><div class="main"><div class="desc">'+esc(c.desc||"Cert "+c.cert)+'</div><div class="sub">'+esc(String(c.cert).replace(/(\d{4})(?=\d)/g,"$1 "))+" | "+esc(sendSrc(c))+" | "+money(+c.mv||0)+'</div></div><button class="fs-del" type="button" data-del="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="fs-empty">Scanning '+esc(catName(sendCat()))+' slabs for LastPack: ours from any week, and consigners\' slabs. Each one is saved to the '+esc(catName(sendCat()))+' list on the LastPack tab as you scan.</p>';
       return;
     }
     if(sell){
@@ -2434,7 +2434,7 @@ function scanModal(mode,opt){
       }finally{cxBusy.delete(cert)}
       if(picked.some(c=>c.cert===cert))return;
       if(!it){const any=[state.week,...state.history].flatMap(w=>w.cards).find(c=>c.cert===cert);beep(false);flash(any?(any.sold?"Already sold: ":any.repack==="accepted"?"Already accepted by "+(any.repacker||"a repacker")+": ":"Not in stock: ")+(any.desc||cert):"Not in our inventory or consignments: "+cert,"warn");return}
-      it.at=Date.now();picked.unshift(it);sendSave(picked);ui.dirty=true;beep(true);hit();flash((it.src==="consign"?"Consignment: ":"Added: ")+(it.desc||cert),"ok");paint();return;
+      it.cat=catGuess(it.desc)||sendCat();it.at=Date.now();picked.unshift(it);sendSave(picked);ui.dirty=true;beep(true);hit();flash((it.cat!==sendCat()?catName(it.cat)+" list: ":"")+(it.src==="consign"?"Consignment: ":"Added: ")+(it.desc||cert),"ok");paint();return;
     }
     if(sell){
       if(picked.some(c=>c.cert===cert)){flash("Already picked "+cert);return}
@@ -3546,6 +3546,13 @@ function exportSelected(){
 }
 // LastPack tab: a list of slabs to send, ours from any week plus consigners' slabs, kept on this phone until cleared
 const SEND_KEY="repack-send-list";
+// Pokemon and Dragon Ball go to LastPack as separate uploads: each slab on the list has a category
+const SEND_CATS=[["pokemon","Pokémon"],["dbz","Dragon Ball"]];
+const sendCat=()=>{try{return localStorage.getItem("repack-send-cat")==="dbz"?"dbz":"pokemon"}catch(e){return "pokemon"}};
+const catOf=c=>c.cat||(/dragon ?ball/i.test(c.desc||"")?"dbz":"pokemon");
+const catGuess=desc=>/dragon ?ball/i.test(desc||"")?"dbz":/pok[eé]mon/i.test(desc||"")?"pokemon":"";
+const catName=k=>(SEND_CATS.find(x=>x[0]===k)||SEND_CATS[0])[1];
+const sendCatList=()=>sendList().filter(c=>catOf(c)===sendCat());
 function sendList(){try{const l=JSON.parse(localStorage.getItem(SEND_KEY)||"[]");return Array.isArray(l)?l:[]}catch(e){return []}}
 function sendSave(l){try{localStorage.setItem(SEND_KEY,JSON.stringify(l))}catch(e){}}
 const sendSrc=c=>c.src==="consign"?"Consignment"+(c.who?" | "+c.who:""):"Ours | "+(c.wk||"");
@@ -3555,10 +3562,11 @@ async function consignByCert(cert){
     let who="";try{const p=await withTO(sb.from("profiles").select("display_name,email").eq("id",it.consigner_id).maybeSingle());who=p&&p.data?(p.data.display_name||p.data.email||""):""}catch(e){}
     return{cert:it.cert,desc:[it.card_name,it.grade_label].filter(Boolean).join(" "),mv:+(it.final_value??it.qc_value??it.cl_green??it.estimate_value)||0,who}}catch(e){return null}}
 function sendView(){
-  const l=sendList(),ours=l.filter(c=>c.src!=="consign"),cx=l.filter(c=>c.src==="consign");
-  return '<div class="hero"><span>Going to LastPack</span><b class="big">'+l.length+" "+(l.length===1?"slab":"slabs")+'</b><div class="brk"><span>Ours '+ours.length+" | "+money(sum(ours,c=>c.mv))+"</span><span>Consignment "+cx.length+" | "+money(sum(cx,c=>c.mv))+"</span></div></div>"+
+  const all=sendList(),cat=sendCat(),l=all.filter(c=>catOf(c)===cat),ours=l.filter(c=>c.src!=="consign"),cx=l.filter(c=>c.src==="consign");
+  return '<div class="seg" style="margin:4px 0 10px">'+SEND_CATS.map(([k,n])=>{const c=all.filter(x=>catOf(x)===k).length;return'<button type="button" data-act="send-cat" data-id="'+k+'" class="'+(k===cat?"on":"")+'">'+n+(c?" ("+c+")":"")+"</button>"}).join("")+"</div>"+
+    '<div class="hero"><span>'+esc(catName(cat))+' going to LastPack</span><b class="big">'+l.length+" "+(l.length===1?"slab":"slabs")+'</b><div class="brk"><span>Ours '+ours.length+" | "+money(sum(ours,c=>c.mv))+"</span><span>Consignment "+cx.length+" | "+money(sum(cx,c=>c.mv))+"</span></div></div>"+
     '<div class="quick inline"><button class="qbtn" data-act="send-scan">'+ic("scan")+'Scan slabs</button><button class="qbtn" data-act="send-csv"'+(l.length?"":" disabled")+'>'+ic("download")+'CSV</button><button class="qbtn" data-act="send-clear"'+(l.length?"":" disabled")+'>'+ic("trash")+"Clear</button></div>"+
-    (l.length?'<div class="list">'+l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="margin-top:4px;padding:4px 8px">'+ic("trash",15)+"</button></div></div>").join("")+"</div>":emptyBox("send","Scan the slabs you are sending to LastPack. Ours from any week and consigners' slabs both go on the list, then tap CSV for the upload."));
+    (l.length?'<div class="list">'+l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="margin-top:4px;padding:4px 8px">'+ic("trash",15)+"</button></div></div>").join("")+"</div>":emptyBox("send","Pick Pokémon or Dragon Ball above, then scan the slabs you are sending to LastPack. Ours from any week and consigners' slabs both go on that list. Tap CSV for that category's upload."));
 }
 function selBar(){
   const all=VW().cards.filter(c=>ui.sel.has(c.id)),cs=all.filter(c=>!c.sold);
@@ -4356,8 +4364,9 @@ const actions={
   "send-scan"(){scanModal("send")},
   "go-menu"(){location.href="index.html?menu=1"},
   "lp-exit"(){try{sessionStorage.removeItem(AREA_S);if(localStorage.getItem(AREA_L)==="lastpack")localStorage.removeItem(AREA_L)}catch(e){}location.reload()},
-  "send-csv"(){const l=sendList();if(!l.length)return;const t=fileTag();exportFiles([{name:"lastpack-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-invoice-"+t+".txt",text:sendInvoice(l)}]);toast("Exported "+plural(l.length,"cert")+" + invoice")},
-  "send-clear"(){const l=sendList();if(!l.length||!confirm("Clear all "+plural(l.length,"slab")+" from the LastPack list?"))return;sendSave([]);render();toast("List cleared")},
+  "send-csv"(){const l=sendCatList();if(!l.length)return;const t=fileTag(),k=sendCat()==="dbz"?"dragonball":"pokemon";exportFiles([{name:"lastpack-"+k+"-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-"+k+"-invoice-"+t+".txt",text:sendInvoice(l,catName(sendCat()))}]);toast("Exported "+plural(l.length,catName(sendCat())+" cert")+" + invoice")},
+  "send-cat"(k){try{localStorage.setItem("repack-send-cat",k==="dbz"?"dbz":"pokemon")}catch(e){}render()},
+  "send-clear"(){const l=sendCatList(),n=catName(sendCat());if(!l.length||!confirm("Clear all "+plural(l.length,"slab")+" from the "+n+" LastPack list?"))return;sendSave(sendList().filter(c=>catOf(c)!==sendCat()));render();toast(n+" list cleared")},
   "send-del"(id){sendSave(sendList().filter(c=>c.cert!==id));render()},
   "singles"(){if(!state.hasSingles){toast("Run upgrade-10.sql in Supabase first");return}singlesModal()},
   "buy-open"(id){entryModal("spend",id)},
