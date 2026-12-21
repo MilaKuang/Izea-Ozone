@@ -500,6 +500,17 @@ const ADMIN_STATUS={draft:"Draft",submitted:"Submitted",approved:"Approved",deni
 const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
+// bump with the ledger's APP_VERSION and sw.js CACHE on every release
+const APP_VERSION=149;
+// the version line at the bottom of Settings (admins) and Profile (consigners), with a check for a newer one
+const verBox=()=>'<div class="sech"><h3>About</h3></div><div class="box kvl"><div class="kvrow"><span>App version</span><b class="num">v'+APP_VERSION+'</b></div><div class="kvrow"><span>Updates</span><button class="lk" data-act="check-update" id="verck">Check for updates</button></div></div>';
+async function checkUpdate(){
+  const b=$("#verck");if(b)b.textContent="Checking";
+  try{const t=await (await fetch("../sw.js?t="+Date.now(),{cache:"no-store"})).text(),m=t.match(/repack-ledger-v(\d+)/),live=m?+m[1]:0;
+    if(live>APP_VERSION){toast("Updating to v"+live);try{const r=await navigator.serviceWorker.getRegistration("../");if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.filter(k=>/^repack-ledger-v/.test(k)).map(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.reload(),600);return}
+    toast("You're on the latest version (v"+APP_VERSION+")")}catch(e){toast("Couldn't check. Are you online?")}
+  if(b)b.textContent="Check for updates";
+}
 const S={purl:new Map(),sales:new Map(),me:null,admin:false,tab:"home",rules:[],items:[],claims:[],payouts:[],profiles:[],settings:null,week:null,viewWeek:null,viewAs:null,filter:"all",pricer:null,loaded:false,onClose:null,msgs:[],reads:new Map(),chatWith:null};
 
 // best number we have for an item, and what it is
@@ -833,6 +844,7 @@ function cProfile(){
   setTimeout(()=>{const f=$("#payf");if(f){$("#pt",f).addEventListener("change",e=>{$("#ph",f).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
     f.addEventListener("submit",async e=>{e.preventDefault();if(await api(sb.rpc("consign_save_profile",{p_type:f.type.value,p_handle:f.handle.value,p_phone:f.phone.value}))){toast("Payout method saved");await loadAll();render()}})}
     pushLabel()},0);
+  h+=verBox();
   return h;
 }
 
@@ -1606,6 +1618,7 @@ function aSettings(){
   h+='<div class="menu"><button class="mi" data-act="add-consigner">'+ic("plus")+'<span>Add consigner</span></button><button class="mi" data-act="push">'+ic("bell")+'<span>Notify me about new claims</span><em id="pushst">Checking</em></button><a class="mi" href="../index.html?ledger=1">'+ic("cards")+'<span>Repack Ledger</span></a><button class="mi" data-act="forget-area">'+ic("history")+'<span>Ask which area on open</span></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
   setTimeout(()=>{$$("[data-ann]").forEach(b=>b.addEventListener("click",()=>annSheet((S.ann||[]).find(a=>a.id===b.dataset.ann))));const f=$("#csf");if(f)f.addEventListener("submit",async e=>{e.preventDefault();
     if(await api(sb.from("consign_settings").update({reset_day:+f.rd.value,updated_by:S.me.name}).eq("id",1))){toast("Saved");await loadAll();render()}});pushLabel()},0);
+  h+=verBox();
   return h;
 }
 function ruleSheet(r){
@@ -1777,6 +1790,7 @@ const ACT={
   "review-claim-admin":d=>claimReview(d.id),
   "rv-min":d=>{const f=RV();f.min.has(d.id)?f.min.delete(d.id):f.min.add(d.id);rvSave();if(S.tab==="qc"){const y=scrollY;render();scrollTo(0,y)}else rvPaint()},
   "pay-open":d=>paySheet(d.id),"pay-more":()=>{S.payN=(S.payN||5)+10;const y=scrollY;render();scrollTo(0,y)},
+  "check-update":()=>checkUpdate(),
   "q-min-all":d=>{const f=RV(),ids=d.ids.split(",").map(x=>d.k+x),all=ids.every(id=>f.min.has(id));ids.forEach(id=>all?f.min.delete(id):f.min.add(id));rvSave();const y=scrollY;render();scrollTo(0,y)},
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
