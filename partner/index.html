@@ -488,7 +488,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=150;
+const APP_VERSION=151;
 // the version line at the bottom of Settings (admins) and Profile (consigners), with a check for a newer one
 const verBox=()=>'<div class="sech"><h3>About</h3></div><div class="box kvl"><div class="kvrow"><span>App version</span><b class="num">v'+APP_VERSION+'</b></div><div class="kvrow"><span>Updates</span><button class="lk" data-act="check-update" id="verck">Check for updates</button></div></div>';
 async function checkUpdate(){
@@ -902,7 +902,7 @@ function wireChat(cid){
   let fy=0;f.addEventListener("touchstart",e=>{fy=e.touches[0].clientY},{passive:true});
   f.addEventListener("touchmove",e=>{if(e.touches[0].clientY-fy>30&&document.activeElement===t)t.blur()},{passive:true});
   // with the keyboard up, sit the box right on top of it and keep the newest messages in view
-  const vv=window.visualViewport,toEnd=()=>scrollTo(0,document.body.scrollHeight);
+  const vv=window.visualViewport,toEnd=()=>chatAlign();
   // only move things when the keyboard actually opens, closes or changes size; scrolling on every viewport event made the page bounce on iPhone
   let lastKb=-1;
   const place=()=>{if(!document.body.contains(f)){if(vv){vv.removeEventListener("resize",place);vv.removeEventListener("scroll",place)}return}
@@ -920,11 +920,14 @@ function wireChat(cid){
     send.disabled=false;t.value="";grow();t.focus();S.reads.set(cid,new Date().toISOString());
     const got=await sb.from("consign_messages").select("*").eq("id",r.data).maybeSingle();if(got.data)gotMessage(got.data)});
 }
+// keep the newest message just above the message box (with or without the keyboard up)
+function chatAlign(){const f=$("#chatf"),m=[...$$("#chatlist .msg")].pop();if(!f||!m){scrollTo(0,document.body.scrollHeight);return}
+  const d=m.getBoundingClientRect().bottom-(f.getBoundingClientRect().top-10);if(Math.abs(d)>2)scrollBy(0,d)}
 // a new message arrived (live) or was just sent
 function gotMessage(m){
   if(!m||S.msgs.some(x=>x.id===m.id))return;S.msgs.push(m);S.msgs.sort((a,b)=>a.id-b.id);
   const open=S.tab==="chat"&&(S.admin&&!S.viewAs?S.chatWith:(S.viewAs||S.me.id))===m.consigner_id;
-  if(open){const l=$("#chatlist");if(l){l.innerHTML=bubbles(m.consigner_id);scrollTo(0,document.body.scrollHeight)}chatOpened(m.consigner_id);return}
+  if(open){const l=$("#chatlist");if(l){l.innerHTML=bubbles(m.consigner_id);chatAlign()}chatOpened(m.consigner_id);return}
   if(S.tab==="chat"&&S.admin&&!S.chatWith&&!$(".overlay")){render();return}
   paintBadges();
 }
