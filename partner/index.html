@@ -874,12 +874,12 @@ function maybeWelcome(){
   // already set up on another phone (payout method and photo saved): don't ask again here
   if(!seen&&p.payout_type&&p.avatar_path){try{localStorage.setItem(welKey(),"1")}catch(e){}return}
   if(seen&&p.payout_type)return;
-  if(seen&&!p.payout_type){try{if(sessionStorage.getItem(welKey()))return;sessionStorage.setItem(welKey(),"1")}catch(e){}welcomeFlow(["pay"]);return}
+  if(seen&&!p.payout_type){welcomeFlow(["pay"]);return}
   welcomeFlow(["pay","photo","pw"]);
 }
 function welcomeFlow(steps){
   let i=0;const p=()=>profOf(S.me.id),done=()=>{try{localStorage.setItem(welKey(),"1")}catch(e){}};
-  const el=sheet('<div id="welb"></div>');
+  const el=sheet('<div id="welb"></div>',{sticky:true});
   const dots=()=>steps.length>1?'<div class="weldots">'+steps.map((_,k)=>'<i class="'+(k===i?"on":k<i?"was":"")+'"></i>').join("")+"</div>":"";
   const next=()=>{i++;if(i>=steps.length){done();closeSheet(el);toast("You're all set");render();return}paint()};
   const paint=()=>{
@@ -887,18 +887,18 @@ function welcomeFlow(steps){
     if(st==="pay"){
       b.innerHTML=dots()+'<h2>'+(steps.length>1?"Welcome, "+esc((pr.display_name||"").split(" ")[0])+"!":"How should we pay you?")+'</h2><p class="hint">'+(steps.length>1?"First, how should we pay you? We send your money here once your slabs are paid for.":"We send your money here once your slabs are paid for.")+'</p>'+
         '<label for="wpt">Method</label><select id="wpt"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(pr.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="wph">Send to</label><input id="wph" value="'+esc(pr.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===pr.payout_type)||["","","@username"])[2])+'" autocomplete="off"><label for="wpp">Phone (optional)</label><input id="wpp" type="tel" value="'+esc(pr.phone||"")+'">'+
-        '<div class="actions"><button class="btn" id="wgo">Save and continue</button><button class="btn sec" id="wskip">Later</button></div>';
+        '<div class="actions"><button class="btn block" id="wgo">'+(steps.length>1?"Save and continue":"Save")+'</button></div>'+(pr.payout_type?'<button class="btn sec block" id="wskip" style="margin-top:8px">Keep this method</button>':'<p class="tiny" style="margin:8px 2px 0">Needed so we can pay you. It only takes a second.</p>');
       $("#wpt",b).addEventListener("change",e=>{$("#wph",b).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
       $("#wgo",b).addEventListener("click",async e=>{const t=$("#wpt",b).value,h=$("#wph",b).value.trim();if(!t||!h){toast("Pick a method and where to send it");return}e.target.disabled=true;
         if(await api(sb.rpc("consign_save_profile",{p_type:t,p_handle:h,p_phone:$("#wpp",b).value.trim()}))){await loadAll();next()}else e.target.disabled=false});
-      $("#wskip",b).addEventListener("click",next);
+      const ks=$("#wskip",b);if(ks)ks.addEventListener("click",next);
     }else if(st==="photo"){
-      b.innerHTML=dots()+'<h2>Add a profile photo</h2><p class="hint">So we know who we\'re chatting with. You can change it any time in Profile.</p><div class="welav"><span class="bigav">'+avatarIn(pr)+'</span></div>'+
+      b.innerHTML=dots()+'<h2>Add a profile photo</h2><p class="hint">Optional. It helps us know who we\'re chatting with. You can change it any time in Profile.</p><div class="welav"><span class="bigav">'+avatarIn(pr)+'</span></div>'+
         '<div class="actions"><button class="btn" id="wph2">'+ic("camera",18)+(pr.avatar_path?"Change photo":"Choose a photo")+'</button><button class="btn sec" id="wnext">'+(pr.avatar_path?"Continue":"Skip")+"</button></div>";
       $("#wph2",b).addEventListener("click",()=>{pickAvatar(()=>paint())});
       $("#wnext",b).addEventListener("click",next);
     }else if(st==="pw"){
-      b.innerHTML=dots()+'<h2>Set your own password</h2><p class="hint">We gave you a starting password. Pick one only you know. You can also do this later in Profile.</p>'+
+      b.innerHTML=dots()+'<h2>Set your own password</h2><p class="hint">Recommended: we gave you a starting password, so pick one only you know. You can also do this later in Profile.</p>'+
         '<input id="wp1" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)"><input id="wp2" type="password" autocomplete="new-password" placeholder="Type it again" style="margin-top:8px">'+
         '<div class="actions"><button class="btn" id="wpgo">Save password</button><button class="btn sec" id="wpskip">Skip for now</button></div>';
       $("#wpgo",b).addEventListener("click",async e=>{const a=$("#wp1",b).value,c=$("#wp2",b).value;if(a.length<8){toast("Use at least 8 characters");return}if(a!==c){toast("The two passwords don't match");return}e.target.disabled=true;
