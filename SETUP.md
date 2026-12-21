@@ -522,3 +522,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v134
 - Ledger photo tiles: the photo count badge is a small pill in the top corner again (it was stretching down the whole photo).
+
+## v135
+- Ledger card sheet: the Description box wraps long names onto as many lines as they need instead of one scrolling line. Enter still doesn't add a line break.

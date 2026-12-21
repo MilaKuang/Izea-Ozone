@@ -292,6 +292,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 .counts b{display:block;font-size:20px}
 .counts span{font-size:12px;color:var(--mute)}
 label{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-weight:500}
+textarea.desc-ta{resize:none;line-height:1.35;min-height:0;overflow:hidden}
 input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
 input[type=checkbox]{width:auto;transform:scale(1.3);margin-right:10px;accent-color:var(--acc);box-shadow:none}
@@ -991,7 +992,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=134;
+const APP_VERSION=135;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3264,7 +3265,7 @@ function cardModal(id,carry){
     '<div class="sech"><h3>Card</h3></div><div class="formbox">'+
     (state.hasSingles?'<div class="two"><div>'+field("Type",'<div class="seg" data-for="ckind"><button type="button" data-v="slab" data-h="">Slab</button><button type="button" data-v="single" data-h="">Single</button></div><select name="ckind" class="hidesel"><option value="slab"'+(d.kind!=="single"?" selected":"")+'>slab</option><option value="single"'+(d.kind==="single"?" selected":"")+">single</option></select>")+'</div><div id="condf"'+(d.kind==="single"?"":" hidden")+">"+field("Condition",'<select name="cond">'+CONDS.map(x=>"<option"+(x===(d.cond||"NM")?" selected":"")+">"+x+"</option>").join("")+"</select>")+"</div></div>":"")+
     '<div id="certf"'+(d.kind==="single"?" hidden":"")+'>'+field("PSA cert #",'<div class="certrow"><input name="cert" inputmode="numeric" autocomplete="off" placeholder="Type, scan, or tap Scan" value="'+esc(d.cert)+'"><button type="button" class="btn sec" id="certcam">Scan</button></div>'+camHTML("cv")+'<div id="camopts" class="hint" hidden><button class="linkbtn" id="certphb" type="button">Use the phone camera instead</button></div><input type="file" id="certph" accept="image/*" capture="environment" hidden><div class="psast" id="psast"></div>')+'</div>'+
-    field("Description",'<input name="desc" placeholder="2023 Charizard ex PSA 10" value="'+esc(d.desc)+'">')+
+    field("Description",'<textarea name="desc" class="desc-ta" rows="2" placeholder="2023 Charizard ex PSA 10">'+esc(d.desc)+"</textarea>")+
     (false?field("Bought in",'<select name="buy"><option value="">Not linked to a buy</option>'+w.spend.filter(x=>x.kind!=="loan"&&x.kind!=="carry").map(x=>'<option value="'+x.id+'"'+(x.id===d.buyId?" selected":"")+">"+esc(fmtDate(x.date)+" | "+x.partner+" | "+money(x.amount)+(x.note?" | "+x.note:""))+"</option>").join("")+"</select>"):"")+
     '<div class="two"><div>'+field("Date purchased",'<input type="date" name="date" value="'+esc(d.date)+'">')+"</div><div>"+field("Owner",'<select name="owner">'+owners.map(o=>"<option"+(o===d.owner?" selected":"")+">"+esc(o)+"</option>").join("")+"</select>")+"</div></div></div>"+
     '<div class="sech"><h3>Value</h3></div><div class="formbox"><div class="two"><div>'+field("Market value ($)",'<input name="mv" type="number" step="0.01" inputmode="decimal" value="'+esc(d.mv)+'">')+"</div><div>"+field("Consignor %",'<input name="pct" type="number" step="0.1" inputmode="decimal" value="'+esc(d.pct)+'">')+'</div></div><div class="preview" id="pv"></div>'+(state.hasCost?'<div class="two"><div>'+field("Bought in",'<select name="spendId"><option value="">Not linked</option>'+w.spend.filter(x=>x.kind!=="loan").slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>'<option value="'+x.id+'"'+(x.id===d.spendId?" selected":"")+">"+esc(fmtDate(x.date)+" | "+x.partner+" | "+money(x.amount)+(x.note?" | "+x.note:""))+"</option>").join("")+"</select>")+"</div><div>"+field("Cost ($)",'<input name="cost" type="number" step="0.01" inputmode="decimal" value="'+esc(d.cost==null?"":d.cost)+'" placeholder="From the buy">')+'</div></div><p class="hint" id="costhint" style="margin:-4px 0 0"></p>':"")+'</div>'+
@@ -3283,6 +3284,11 @@ function cardModal(id,carry){
     '<div class="actions stick"><button class="btn" type="submit">Save</button>'+(c?"":'<button class="btn sec" type="button" id="savenext">Save + next</button>')+'<button class="btn sec" type="button" data-act="close-modal">Cancel</button>'+(c?'<button class="btn danger ico" type="button" id="delc" aria-label="Delete this card">'+ic("trash")+"</button>":"")+"</div></form>");
   hydrateThumbs(el.querySelector(".ehead"));
   const f=$("#cf",el);
+  // long PSA names wrap and the box grows to fit; Enter does not add a line
+  const dta=f.desc,fit=()=>{dta.style.height="auto";dta.style.height=dta.scrollHeight+2+"px"};
+  dta.addEventListener("input",()=>{if(/\n/.test(dta.value))dta.value=dta.value.replace(/\s*\n\s*/g," ");fit()});
+  dta.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();dta.blur()}});
+  requestAnimationFrame(fit);setTimeout(fit,300);
   const ph=photoWidget(el,"cards",id);
   // a photo of the slab fills in a blank cert and name; the photo stays on the card
   ph.onAdd=async files=>{
@@ -3299,7 +3305,7 @@ function cardModal(id,carry){
     if(!el.isConnected)return;
     const got=[];
     if(cert&&!f.cert.value.trim()){f.cert.value=normalizeCert(cert);got.push("cert "+f.cert.value)}
-    if(name&&!f.desc.value.trim()){f.desc.value=name;got.push("name")}
+    if(name&&!f.desc.value.trim()){f.desc.value=name;f.desc.dispatchEvent(new Event("input"));got.push("name")}
     if(tip)tip.textContent=got.length?"Filled in the "+got.join(" and ")+" from the photo. Check it before saving.":"Could not read a cert from that photo. The photo is still kept.";
   };
   wireSeg(el);
@@ -3314,7 +3320,7 @@ function cardModal(id,carry){
     const r=await psaLookup(cert,true);$("#psab",el).disabled=false;
     if(r.error){st.className="psast err";st.innerHTML=esc(r.error)+' <a href="https://www.psacard.com/cert/'+encodeURIComponent(cert)+'" target="_blank" rel="noopener">Open on psacard.com</a>';return}
     const cur=f2.desc.value.trim();
-    if(r.title&&(!cur||cur===r.title||confirm("Replace the description with PSA's?\n\n"+r.title)))f2.desc.value=r.title;
+    if(r.title&&(!cur||cur===r.title||confirm("Replace the description with PSA's?\n\n"+r.title))){f2.desc.value=r.title;f2.desc.dispatchEvent(new Event("input"))}
     let n=0;if(r.blobs.length&&!(c&&attachN(c.id))){await ph.add(r.blobs,true);n=r.blobs.length}
     st.className="psast ok";st.textContent="Found: "+r.title+(r.pop?" | Pop "+r.pop:"")+(n?" | "+n+" PSA photo"+(n>1?"s":"")+" added, saved when you tap Save":"");
   });
@@ -3328,7 +3334,7 @@ function cardModal(id,carry){
     if(!ok)camOff();
   });
   let cvBusy=false;
-  const fillName=o=>{if(o&&o.desc&&!f.desc.value.trim()){f.desc.value=o.desc;return true}return false};
+  const fillName=o=>{if(o&&o.desc&&!f.desc.value.trim()){f.desc.value=o.desc;f.desc.dispatchEvent(new Event("input"));return true}return false};
   const cvSnap=async()=>{if(cvBusy)return;cvBusy=true;shutterFx($("#cvw",el));const st=$("#psast",el);st.className="psast";st.textContent="Reading...";
     const cvO=ocrOn()?guideCanvas($("#cv",el),$("#cvw .guide",el)):null;
     let c=await snapAndRead($("#cv",el),$("#cvw",el)),o=null;
