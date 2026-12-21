@@ -90,7 +90,7 @@ button{font:inherit;color:inherit}
 .tiles .thumbsm{width:100%;height:auto;aspect-ratio:5/8;border-radius:9px;align-self:stretch;position:relative}
 .tiles .thumbsm .ic{width:30px;height:30px}
 .tiles .thumbsm .gtag{display:block;position:absolute;left:0;right:0;bottom:0;background:rgba(23,32,51,.86);color:#fff;font-size:11px;font-weight:800;text-align:center;padding:2px 0}
-.tiles .thumbsm i{top:5px;bottom:auto}
+.tiles .thumbsm.tphoto i{top:5px;right:5px;bottom:auto;height:auto;line-height:16px;font-size:10.5px;padding:0 6px}
 .tiles .row .desc{font-size:12.5px;line-height:1.25}
 .tiles .row .sub{display:none}
 .tiles .row .pills{margin-top:3px}
@@ -991,7 +991,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=133;
+const APP_VERSION=134;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;

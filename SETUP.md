@@ -519,3 +519,6 @@ Run **upgrade-13.sql** once in Supabase (adds cards.paid_to).
 
 ## v133
 - The photo grid is now the only view: the ledger Cards tab and the consigner portal always show slabs as photo tiles. The grid/list buttons are gone.
+
+## v134
+- Ledger photo tiles: the photo count badge is a small pill in the top corner again (it was stretching down the whole photo).
