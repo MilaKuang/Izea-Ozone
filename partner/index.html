@@ -512,7 +512,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=161;
+const APP_VERSION=162;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -560,6 +560,8 @@ async function loadAll(){
   if(S.admin){S.settings=r[7].data;S.pricer=r[8].data;S.preq=r[9].data||[];S.sales=new Map((r[10].data||[]).map(x=>[x.item_id,x]));S.ledger=new Set((r[11].data||[]).map(x=>String(x.cert)))}
   if(!S.admin)S.me.profile=S.profiles.find(p=>p.id===S.me.id)||S.me.profile;
   // announcements: quietly empty until consign-10.sql has been run
+  // Ferex profit payments: quietly empty until consign-13.sql has been run
+  if(S.admin){try{const f=await sb.from("consign_partner_payouts").select("*").order("paid_date",{ascending:false}).order("seq",{ascending:false});S.ppay=f.error?null:f.data||[]}catch(e){S.ppay=null}}
   try{const a=await sb.from("consign_announcements").select("*").order("created_at",{ascending:false});S.ann=a.error?[]:a.data||[]}catch(e){S.ann=[]}
   await signPhotos();
   S.loaded=true;
@@ -1668,6 +1670,7 @@ function aPayouts(){
   const cTag=l=>{const c=claimOf(l[0]);return"Claim #"+(c.seq||"?")+(c.submitted_at?" | sent "+shortD(isoOf(new Date(c.submitted_at))):"")};
   const ob=books(S.items.filter(i=>i.status!=="draft"));
   let h='<section class="hero"><span class="lbl">Owed to consigners</span><span class="big num">'+money(ob.owed)+'</span><small>locked, ready to pay</small><div class="hgrid"><div><span>Waiting on sale</span><b class="num">'+money(ob.waiting)+'</b></div><div><span>Our profit, all time</span><b class="num">'+money(ob.profit)+'</b></div></div></section>'+
+    ferexBox(ob)+
     '<button class="btn block" data-act="import-repacker">'+ic("download",20)+'Import LastPack or Triumph CSV</button><p class="tiny" style="margin:6px 2px 0">Slabs the repacker accepted get locked at their value. Consigners get their category % of it and a notification.</p>'+
     '<div class="sech"><h3>QC passed | waiting for us to get paid</h3></div><p class="tiny" style="margin:-4px 2px 10px">Import the repacker CSV, or lock by hand once we are paid for a slab some other way.</p>';
   h+=passed.length?by(passed).map(([k,l])=>{const p=profOf(l[0].consigner_id);return'<section class="box queue"><div class="qhead"><div><div class="who">'+esc(p.display_name)+'</div><div class="meta">'+esc(cTag(l))+" | "+money(sum(l,i=>i.qc_payout))+'</div></div><button class="btn sm" data-act="lock-many" data-ids="'+l.map(i=>i.id).join(",")+'">'+ic("lock",16)+"Lock all</button></div>"+l.map(i=>aRow(i,'<button class="btn sm sec" data-act="qc-price" data-id="'+i.id+'">Reprice</button><button class="btn sm" data-act="lock" data-id="'+i.id+'">'+ic("lock",16)+"We got paid | lock</button>")).join("")+"</section>"}).join(""):'<div class="empty"><b>Nothing waiting</b>Slabs that pass QC show up here.</div>';
@@ -1676,6 +1679,34 @@ function aPayouts(){
   const recent=S.payouts.slice(0,12);
   if(recent.length)h+='<div class="sech"><h3>Recent payouts</h3></div><div class="box">'+recent.map(x=>'<div class="arow pay"><span class="grade" style="background:var(--acc)"><small>PAID</small><b style="font-size:15px">'+ic("check",18)+'</b></span><div><div class="nm">'+esc(profOf(x.consigner_id).display_name)+" | "+money(x.amount)+'</div><div class="st">'+esc([shortD(x.paid_date),"paid by "+x.paid_by,x.method,"week of "+weekLabel(x.week_start)].filter(Boolean).join(" | "))+'</div></div><span class="qbtns"><button class="btn sm sec" data-act="pay-open" data-id="'+x.id+'">Statement</button><button class="btn sm sec" data-act="unpay" data-id="'+x.id+'">Undo</button></span></div>').join("")+"</div>";
   return h;
+}
+// ---------- admin: Ferex's profit share ----------
+// Ozone is the bank: repackers pay Ozone, so Ferex's share of the profit is paid out by Ozone.
+// Consigner payouts Ferex sent out of his own money are owed back to him too.
+const ferexPct=()=>S.settings&&S.settings.ferex_pct!=null?+S.settings.ferex_pct:50;
+function ferexBooks(ob){
+  const share=round2(ob.profit*ferexPct()/100),fronted=round2(sum(S.payouts.filter(x=>x.paid_by==="Ferex"),x=>+x.amount));
+  const paid=round2(sum(S.ppay||[],x=>+x.amount));
+  return{share,fronted,paid,owed:round2(share+fronted-paid)};
+}
+function ferexBox(ob){
+  if(S.ppay==null)return'<div class="sech"><h3>Ferex profit</h3></div><p class="tiny" style="margin:-4px 2px 12px">Run consign-13.sql in Supabase to track what Ozone pays Ferex.</p>';
+  const f=ferexBooks(ob),l=S.ppay.slice(0,S.ppN||5);
+  return'<div class="sech"><h3>Ferex profit</h3><span class="tiny">only admins see this</span></div><div class="box"><div class="calc">'+
+    '<div><span>Our profit, all time<small>slabs a repacker paid us for</small></span><b class="num">'+money(ob.profit)+'</b></div>'+
+    '<div><span>Ferex share ('+ferexPct()+'%)</span><b class="num">'+money(f.share)+'</b></div>'+
+    (f.fronted?'<div><span>Consigner payouts Ferex sent<small>paid back to him</small></span><b class="num">'+money(f.fronted)+'</b></div>':"")+
+    '<div><span>Ozone paid Ferex<small>'+plural(S.ppay.length,"payment")+'</small></span><b class="num">'+money(f.paid)+'</b></div>'+
+    '<div class="tot"><span>'+(f.owed<0?"Ferex was paid ahead":"Ozone still owes Ferex")+'</span><b class="num '+(f.owed<0?"neg":"pos")+'">'+money(Math.abs(f.owed))+'</b></div></div>'+
+    '<div class="actions"><button class="btn" data-act="fx-pay">'+ic("money",18)+'Record payment to Ferex</button><button class="btn sec" data-act="fx-pct">Share %</button>'+(S.ppay.length?'<button class="btn sec" data-act="fx-csv">'+ic("download",18)+'CSV</button>':"")+'</div>'+
+    (l.length?l.map(x=>'<div class="arow pay"><span class="grade" style="background:var(--acc)"><small>FEREX</small><b style="font-size:15px">'+ic("check",18)+'</b></span><div><div class="nm">'+money(x.amount)+'</div><div class="st">'+esc([shortD(x.paid_date),x.method,x.note,x.created_by?"by "+x.created_by:""].filter(Boolean).join(" | "))+'</div></div><span class="qbtns"><button class="btn sm sec" data-act="fx-del" data-id="'+x.id+'">Undo</button></span></div>').join("")+(S.ppay.length>l.length?'<button class="btn sm sec block" data-act="fx-more">Show more</button>':""):"")+
+    "</div>";
+}
+function fxPaySheet(){
+  const ob=books(S.items.filter(i=>i.status!=="draft")),f=ferexBooks(ob);
+  const el=sheet('<h2>Pay Ferex</h2><p class="hint">Profit Ozone sent to Ferex. Ozone owes him '+money(Math.max(0,f.owed))+' right now.</p><label for="fa">Amount sent</label><input id="fa" inputmode="decimal" value="'+(f.owed>0?f.owed:"")+'"><div class="row2"><div><label for="fd">Date sent</label><input id="fd" type="date" value="'+todayISO()+'"></div><div><label for="fm">Sent with</label><input id="fm" autocomplete="off" placeholder="Zelle, cash"></div></div><label for="fn">Note (optional)</label><input id="fn" autocomplete="off"><div class="actions"><button class="btn" id="fgo">'+ic("check",20)+'Save payment</button><button class="btn sec" data-close>Cancel</button></div>');
+  $("#fgo",el).addEventListener("click",async()=>{const a=round2($("#fa",el).value);if(!(a>0)){toast("Enter the amount sent");return}
+    if(await api(sb.from("consign_partner_payouts").insert({amount:a,paid_date:$("#fd",el).value||todayISO(),method:$("#fm",el).value.trim(),note:$("#fn",el).value.trim(),created_by:S.me.name}))){closeSheet(el);toast("Payment to Ferex saved");await loadAll();render()}});
 }
 function paySheet(ids){
   const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout));
@@ -1881,6 +1912,14 @@ const ACT={
   unreceive:d=>setStatus([d.id],"approved",null,true).then(()=>toast("Back to waiting to arrive")),
   lock:d=>setStatus([d.id],"locked"),"lock-many":d=>setStatus(d.ids.split(","),"locked"),unlock:d=>setStatus([d.id],"qc_passed"),
   pay:d=>paySheet(d.ids.split(",")),
+  "fx-pay":()=>fxPaySheet(),
+  "fx-more":()=>{S.ppN=(S.ppN||5)+20;const y=scrollY;render();scrollTo(0,y)},
+  "fx-pct":()=>{const el=sheet('<h2>Ferex share</h2><p class="hint">Percent of our consignment profit that goes to Ferex.</p><label for="fp">Ferex %</label><input id="fp" inputmode="decimal" value="'+ferexPct()+'"><div class="actions"><button class="btn" id="fpg">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+    $("#fpg",el).addEventListener("click",async()=>{const v=+$("#fp",el).value;if(!(v>=0&&v<=100)||$("#fp",el).value===""){toast("Enter 0 to 100");return}
+      if(await api(sb.from("consign_settings").update({ferex_pct:v,updated_by:S.me.name}).eq("id",1))){closeSheet(el);toast("Saved");await loadAll();render()}})},
+  "fx-del":d=>{const x=(S.ppay||[]).find(p=>p.id===d.id);if(!x)return;const el=sheet('<h2>Undo this payment?</h2><p class="hint">'+money(x.amount)+' on '+esc(shortD(x.paid_date))+'. Use this only if it was entered by mistake.</p><div class="actions"><button class="btn bad" id="fdg">Undo payment</button><button class="btn sec" data-close>Keep it</button></div>');
+    $("#fdg",el).addEventListener("click",async()=>{if(await api(sb.from("consign_partner_payouts").delete().eq("id",x.id))){closeSheet(el);toast("Payment removed");await loadAll();render()}})},
+  "fx-csv":()=>{const H=["Date","Amount","Sent with","Note","Entered by"];download("ferex-profit-payments-"+todayISO()+".csv",[H].concat((S.ppay||[]).map(x=>[x.paid_date,(+x.amount).toFixed(2),x.method,x.note,x.created_by])).map(r=>r.map(csvCell).join(",")).join("\n"))},
   unpay:async d=>{const el=sheet('<h2>Undo this payout?</h2><p class="hint">The slabs go back to Locked | ready to pay. Use this only if the money was not actually sent.</p><div class="actions"><button class="btn bad" id="ugo">Undo payout</button><button class="btn sec" data-close>Keep it</button></div>');
     $("#ugo",el).addEventListener("click",async()=>{if(await api(sb.rpc("consign_unpay",{p_payout:d.id}))){closeSheet(el);toast("Payout undone");await loadAll();render()}})},
   rule:d=>ruleSheet(S.rules.find(r=>r.id===d.id))
