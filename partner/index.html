@@ -512,7 +512,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=159;
+const APP_VERSION=160;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';

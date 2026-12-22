@@ -285,6 +285,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 .upd.new .ui{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
 .upd.spin .ui svg{animation:updspin .9s linear infinite}
 @keyframes updspin{to{transform:rotate(360deg)}}
+.dropz{border-radius:12px;transition:box-shadow .15s}.dropz.on{box-shadow:0 0 0 2px var(--acc)}.dropz textarea{width:100%}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes pop{from{transform:translate(-50%,10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 .menu{display:flex;flex-direction:column;background:var(--bg);border-radius:14px;overflow:hidden;margin:12px 0 4px}
@@ -1001,7 +1002,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=159;
+const APP_VERSION=160;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1878,7 +1879,7 @@ function cardsView(){
   const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(cur===v?" selected":"")+">"+esc(l)+"</option>";
   return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>")+kindBar+(ui.filter==="sold"?soldHero(cs):'<div class="hero compact">'+(ui.filter==="all"||!ui.filter?mvPair((split?(isS?"Singles ":"Slabs "):"")+(isPast()?"total that week":"total this week").replace(/^t/,split?"t":"T"),round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),"Sold counted at what they sold for | unsold: market "+money(t.mv)+", after % "+money(t.due)):filterHeroTop(cs,t))+'<div class="hstats c4"><div><span>In stock</span><b>'+t.stockN+'</b></div><div><span>Pending</span><b>'+t.pendN+'</b></div><div><span>Accepted</span><b>'+t.accN+'</b></div><div><span>Sold</span><b>'+t.soldN+"</b></div></div></div>")+
   (ui.sel?'<div class="selhint" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Tap cards to select.</span><span style="display:flex;gap:6px;flex:0 0 auto"><button class="btn sec sm" data-act="sel-all" type="button">Select all</button>'+(state.hasRepack?'<button class="btn sm" data-act="sel-repack" type="button">Repacker</button>':"")+"</span></div>":
-  (isPast()?'<div class="quick inline"><button class="qbtn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="qbtn" data-act="add-card">'+ic("plus")+'Add card</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+"Import CSV</button></div>":'<div class="prow"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button></div><div class="quick"><button class="qbtn" data-act="bulk">'+ic("layers")+'Bulk certs</button>'+'<button class="qbtn" data-act="pick-scan">'+ic("scan")+'Scan to select</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+'Import CSV</button></div>').replace('<div class="quick">','<div class="quick inline">'))+
+  (isPast()?'<div class="quick inline"><button class="qbtn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="qbtn" data-act="add-card">'+ic("plus")+'Add card</button><button class="qbtn" data-act="bulk">'+ic("layers")+'Batch certs</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+"Import CSV</button></div>":'<div class="prow"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button></div><div class="quick"><button class="qbtn" data-act="bulk">'+ic("layers")+'Batch certs</button>'+'<button class="qbtn" data-act="pick-scan">'+ic("scan")+'Scan to select</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+'Import CSV</button></div>').replace('<div class="quick">','<div class="quick inline">'))+
   '<div class="searchw">'+ic("search",18)+'<input class="search" id="q" type="search" placeholder="Search name, cert, owner" value="'+esc(ui.q)+'"><button class="qscan" type="button" data-act="scan-find" aria-label="Scan a slab to find it">'+ic("camera",16)+'Scan</button></div>'+
   '<div class="chips">'+chips.filter(c=>c[0]!=="flag"||ui.filter==="flag"||cs.some(x=>statusOk(x,"flag"))).map(c=>'<button class="chip '+(ui.filter===c[0]?"on":"")+'" data-act="filter" data-id="'+c[0]+'">'+c[1]+"<i>"+cs.filter(x=>statusOk(x,c[0])).length+"</i></button>").join("")+"</div>"+
   '<div class="minis"><select class="mini" id="sortsel" aria-label="Sort">'+opt("new","Newest first",ui.sort)+opt("value","Highest value",ui.sort)+opt("low","Lowest value",ui.sort)+opt("name","Name A-Z",ui.sort)+opt("age","Longest in stock",ui.sort)+'</select><select class="mini" id="ownersel" aria-label="Owner">'+opt("","All owners",ui.owner)+opt(P[0],P[0],ui.owner)+opt(P[1],P[1],ui.owner)+opt("Shared","Shared",ui.owner)+"</select></div>"+
@@ -3449,20 +3450,32 @@ function viewCardModal(id){
   hydrateThumbs(box);
   box.addEventListener("click",e=>{const t=e.target.closest(".thumb");if(!t)return;const a=list.find(x=>x.id===t.dataset.aid);if(a)openLightbox(a,false)});
 }
+// paste or drop a list of PSA certs (or a CSV/text file) and add them all to the week you're looking at
 function bulkModal(){
-  const el=modal('<h2>Bulk add certs</h2><p class="hint">Paste PSA cert numbers, one per line or separated by commas or spaces. Fill in details later (they show as Needs details).</p><form id="bf"><textarea name="certs" rows="6" placeholder="124484639&#10;76806809"></textarea><div class="two"><div>'+field("Date",'<input type="date" name="date" value="'+todayISO()+'">')+"</div><div>"+field("Consignor %",'<input name="pct" type="number" step="0.1" value="'+state.settings.defaultPct+'">')+"</div></div>"+field("Owner",'<select name="owner">'+["Shared",...state.settings.partners].map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+'<div class="actions"><button class="btn" type="submit">Add</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
-  $("#bf",el).addEventListener("submit",async e=>{
-    e.preventDefault();const f=e.target;
-    const all=[...new Set(f.certs.value.split(/[\s,;]+/).map(normalizeCert).filter(Boolean))];
-    if(!all.length){toast("Paste at least one cert number");return}
-    const held=all.filter(x=>stockElsewhere(x,state.week)),certs=all.filter(x=>!held.includes(x));
-    if(!certs.length){toast(held.length===1?stockMsg(stockElsewhere(held[0],state.week)):"All "+held.length+" are still in stock in another week");return}
+  const tw=VW(),past=tw!==state.week,wkName=past?weekTag(tw):"this week",dDate=past?(tw.end||tw.start):todayISO();
+  const el=modal('<h2>Batch add certs</h2><p class="hint">Paste PSA cert numbers, or drop a CSV or text file with them. Any separator works. They go into '+esc(wkName)+' as "Needs details" so you can run PSA and Card Ladder to fill names and values.</p><form id="bf"><div class="dropz" id="bdrop"><textarea name="certs" rows="7" placeholder="124484639&#10;76806809, 147561892&#10;or drop a file here"></textarea></div><p class="tiny" id="bcount" style="margin:6px 2px 0">No certs yet</p><label class="btn sec sm" style="margin-top:8px;display:inline-flex;gap:6px;cursor:pointer">'+ic("upload",15)+'Choose a file<input type="file" id="bfile" accept=".csv,.txt,text/csv,text/plain" hidden></label><div class="two" style="margin-top:10px"><div>'+field("Date",'<input type="date" name="date" value="'+dDate+'">')+"</div><div>"+field("Consignor %",'<input name="pct" type="number" step="0.1" value="'+state.settings.defaultPct+'">')+"</div></div>"+field("Owner",'<select name="owner">'+["Shared",...state.settings.partners].map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+'<div class="actions"><button class="btn" type="submit" id="bgo">Add</button><button class="btn sec" type="button" data-act="close-modal">Cancel</button></div></form>');
+  const f=$("#bf",el),ta=f.certs,cnt=$("#bcount",el),go=$("#bgo",el),drop=$("#bdrop",el);
+  // certs are 7 to 10 digits; pull them out of anything pasted or dropped (CSV columns, PSA links, sentences)
+  const parse=()=>[...new Set((ta.value.match(/(?<!\d)\d{7,10}(?!\d)/g)||[]).map(normalizeCert).filter(Boolean))];
+  const sort=l=>{const inWeek=[],held=[],add=[];l.forEach(x=>{if(tw.cards.some(c=>c.cert===x))inWeek.push(x);else{const h=sendStock(x);if(h)held.push(x);else add.push(x)}});return{inWeek,held,add}};
+  const upd=()=>{const l=parse();if(!l.length){cnt.textContent="No certs yet";go.textContent="Add";go.disabled=true;return}const r=sort(l);
+    cnt.textContent=plural(l.length,"cert")+" found | "+r.add.length+" to add"+(r.inWeek.length?" | "+r.inWeek.length+" already in "+wkName:"")+(r.held.length?" | "+r.held.length+" still in stock in another week":"");go.textContent=r.add.length?"Add "+plural(r.add.length,"slab"):"Nothing new to add";go.disabled=!r.add.length};
+  ta.addEventListener("input",upd);
+  const readFile=async file=>{if(!file)return;if(file.size>2e6){toast("That file is too big");return}const t=await file.text();ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+t;upd()};
+  $("#bfile",el).addEventListener("change",e=>readFile(e.target.files[0]));
+  ["dragenter","dragover"].forEach(k=>drop.addEventListener(k,e=>{e.preventDefault();drop.classList.add("on")}));
+  ["dragleave","drop"].forEach(k=>drop.addEventListener(k,()=>drop.classList.remove("on")));
+  drop.addEventListener("drop",e=>{e.preventDefault();const fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)readFile(fl);else{const t=e.dataTransfer.getData("text");if(t){ta.value+=(ta.value?"\n":"")+t;upd()}}});
+  upd();setTimeout(()=>ta.focus(),50);
+  f.addEventListener("submit",async e=>{
+    e.preventDefault();const l=parse();if(!l.length){toast("Paste at least one cert number");return}
+    const r=sort(l);if(!r.add.length){toast("Nothing new to add");return}
     busy(f,true);
-    const rows=certs.map(cert=>newCardRow({cert,date:f.date.value||todayISO(),owner:f.owner.value,pct:+f.pct.value||state.settings.defaultPct}));
-    const r=await api(sb.from("cards").upsert(rows,{onConflict:"week_id,cert",ignoreDuplicates:true}).select("id"));
-    if(!r){busy(f,false);return}
-    const n=(r.data||[]).length;
-    closeModal();await refreshRender();toast(n+" added"+(certs.length-n?", "+(certs.length-n)+" duplicates skipped":"")+(held.length?", "+held.length+" still in stock in another week skipped":""));
+    const rows=r.add.map(cert=>newCardRow({cert,date:f.date.value||dDate,owner:f.owner.value,pct:+f.pct.value||state.settings.defaultPct},tw.id));
+    const res=await api(sb.from("cards").upsert(rows,{onConflict:"week_id,cert",ignoreDuplicates:true}).select("id"));
+    if(!res){busy(f,false);return}
+    const n=(res.data||[]).length;
+    closeModal();await refreshRender();toast(plural(n,"slab")+" added to "+wkName+(r.inWeek.length?" | "+r.inWeek.length+" already there":"")+(r.held.length?" | "+r.held.length+" still in stock in another week, skipped":""));
   });
 }
 // a partner paid more than a week owes them: put the extra toward a week that still owes them, or record it coming back
