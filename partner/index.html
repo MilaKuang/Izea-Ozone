@@ -512,7 +512,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=160;
+const APP_VERSION=161;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1052,16 +1052,17 @@ function itemSheet(id,list){
   const r=ruleOf(it.rule_id),cl=S.claims.find(c=>c.id===it.claim_id)||{},admin=S.admin&&!S.viewAs;
   const step=(on,t,v,sub)=>'<li class="'+(on?"on":"")+'"><i></i><span><b>'+t+"</b><small>"+sub+'</small></span><span class="v num">'+v+"</span></li>";
   const tl='<ul class="tl">'+
-    step(it.estimate_value!=null,"Estimate",it.estimate_value!=null?money(it.estimate_value):"Pending",esc(it.estimate_source||"Waiting on a price")+(it.estimate_at?" | "+when(it.estimate_at):""))+
-    step(it.qc_value!=null,"QC price",it.qc_value!=null?money(it.qc_value):"",it.qc_value!=null?esc(it.qc_source||"Repriced at QC")+" | "+when(it.qc_at):"Set when we check the slab")+
+    step(it.estimate_value!=null,"Estimate",it.estimate_value!=null?money(it.estimate_value):"Pending",esc(srcFor(it.estimate_source)||"Waiting on a price")+(it.estimate_at?" | "+when(it.estimate_at):""))+
+    step(it.qc_value!=null,"QC price",it.qc_value!=null?money(it.qc_value):"",it.qc_value!=null?esc(srcFor(it.qc_source)||"Repriced at QC")+" | "+when(it.qc_at):"Set when we check the slab")+
     step(it.final_value!=null,"Locked buyout value",it.final_value!=null?money(it.final_value):"",it.final_value!=null?"Locked "+when(it.final_at):"Locked once we are paid for it")+"</ul>";
   const v=valOf(it);
   const el=sheet('<div class="slabcard"><div class="ph">'+(picOf(it)?'<button type="button" class="athumb big" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(picOf(it))+'" alt=""></button>':ic("cards",26))+'</div><div><h2>'+esc(nameOf(it))+"</h2><p>"+esc(setLine(it))+"</p><p>"+esc((it.grader||"PSA")+" "+(it.grade_label||gradeOf(it))+" | ")+certCopy(it.cert)+'</p><div class="pills" style="display:flex;gap:5px;margin-top:8px">'+statusPill(it,admin)+"</div></div></div>"+
     (admin&&dupsOf(it).length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Duplicate check</div><p>"+dupsOf(it).map(esc).join("<br>")+"</p></div>":"")+
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"Failed QC | we're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
     (admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Fails a rule</div><p>"+esc(it.ineligible)+"</p></div>":"")+
-    '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(v.src)+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
-    '<div class="sech"><h3>Price history</h3></div>'+tl+recentSales(it.cl_recent,it.cl_green)+
+    '<div class="calc"><div><span>'+esc(v.k==="Price pending"?"Market value":v.k)+(v.src?"<small>"+esc(srcFor(v.src))+"</small>":"")+"</span><b class=\"num\">"+(v.v!=null?money(v.v):"Pending")+'</b></div><div><span>Pay rate<small>'+esc(r.name)+'</small></span><b class="num">'+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(it.final_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
+    '<div class="sech"><h3>Price history</h3></div>'+tl+(admin||!(it.cl_green>0&&valOf(it).v!=null&&valOf(it).v<+it.cl_green-0.004)?recentSales(it.cl_recent,it.cl_green):"")+
+    (admin&&markOf(it)?'<div class="sech"><h3>Markdown</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(markOf(it).refK)+'</span><b class="num">'+money(markOf(it).ref)+'</b></div><div><span>Consigner value</span><b class="num">'+money(markOf(it).v)+'</b></div><div class="tot"><span>Marked down</span><b class="num">'+money(markOf(it).diff)+" ("+markOf(it).pct+'%)</b></div></div>':"")+
     '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
     (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
@@ -1268,7 +1269,7 @@ function itemsCSV(items){
   const H=["Claim #","Submitted","Week of","Consigner","Category","Status","Reason","Grader","Cert","Grade","Card","Set","Number","Language","Estimate","Estimate source","Estimate at","QC price","QC source","QC at","Locked value","Locked at","Pay %","Payout","Paid on","Paid by","Paid via","Delivery","Tracking"];
   const rows=items.map(i=>{const c=S.claims.find(x=>x.id===i.claim_id)||{},p=S.payouts.find(x=>x.id===i.payout_id)||{},v=valOf(i);
     return[c.seq,c.submitted_at?isoOf(new Date(c.submitted_at)):"",i.week_start,profOf(i.consigner_id).display_name,ruleOf(i.rule_id).name,ADMIN_STATUS[i.status],i.status_reason,i.grader,i.cert,i.grade,i.card_name,i.set_name,i.card_number,i.language,
-      i.estimate_value,i.estimate_source,i.estimate_at,i.qc_value,i.qc_source,i.qc_at,i.final_value,i.final_at,i.pay_pct,v.p,p.paid_date,p.paid_by,p.method,c.delivery,c.tracking]});
+      i.estimate_value,srcFor(i.estimate_source),i.estimate_at,i.qc_value,srcFor(i.qc_source),i.qc_at,i.final_value,i.final_at,i.pay_pct,v.p,p.paid_date,p.paid_by,p.method,c.delivery,c.tracking]});
   return[H,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
 }
 async function download(name,text){return saveBlob(name,new Blob(["﻿"+text],{type:"text/csv"}))}
@@ -1280,6 +1281,13 @@ async function saveBlob(name,blob){
 // what we made on a slab a repacker took: what they paid us minus what the consigner gets
 const saleOf=it=>S.admin&&!S.viewAs?S.sales.get(it.id):null;
 const profitOf=it=>{const x=saleOf(it);return x&&it.final_payout!=null?round2(+x.amount-+it.final_payout):null};
+// markdowns (admins only): the consigner's value set below what the slab is worth to us
+// (the repacker's value once sold, otherwise Card Ladder). Consigners never see the reference value.
+const markOf=it=>{if(!S.admin||S.viewAs)return null;const x=saleOf(it),ref=x?+x.value:(it.cl_green!=null?+it.cl_green:null),v=valOf(it).v;
+  if(!(ref>0)||v==null||!(ref-v>0.004))return null;return{ref,refK:x?x.repacker+" value":"Card Ladder",v,diff:round2(ref-v),pct:Math.round((ref-v)/ref*1000)/10}};
+const markLine=it=>{const m=markOf(it);return m?'<div class="st" style="color:var(--warn,#d8a03a)">Marked down '+money(m.diff)+" ("+m.pct+"%) from "+esc(m.refK)+" "+money(m.ref)+"</div>":""};
+// what consigners see as the source of a price: drop the admin's note on where it came from
+const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
 const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+" paid "+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"};
 
 // ---------- admin: overview ----------
@@ -1524,7 +1532,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-photo]");i
   const list=inSheet?[]:[...new Set($$("[data-photo]").filter(x=>!x.closest(".overlay")).map(x=>x.dataset.photo))];photoSheet(it,list)},true);
 function aRow(it,ops){
   const v=valOf(it),f=flagsOf(it);
-  return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(setLine(it))+(setLine(it)?" | ":"")+certCopy(it.cert)+esc([ruleOf(it.rule_id).name].filter(Boolean).map(x=>" | "+x).join(""))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
+  return'<div class="arow" data-item="'+it.id+'">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(setLine(it))+(setLine(it)?" | ":"")+certCopy(it.cert)+esc([ruleOf(it.rule_id).name].filter(Boolean).map(x=>" | "+x).join(""))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+markLine(it)+profitLine(it)+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b><small>"+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+"</small></div>"+(ops?'<div class="ops">'+ops+"</div>":"")+"</div>";
 }
 // review queue: search, filter and fold each claim
 const RV=()=>S.rv||(S.rv={q:"",who:"",show:"",min:new Set((()=>{try{return JSON.parse(localStorage.getItem("cp-rv-min")||"[]")}catch(e){return[]}})())});
@@ -1613,10 +1621,24 @@ function priceSheet(it,field){
   const isQC=field==="qc_value",cur=isQC?(it.qc_value??it.qc_suggest??it.estimate_value):it.estimate_value;
   const el=sheet('<h2>'+(isQC?"QC price":"Set the estimate")+'</h2><p class="hint">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert)+'</p>'+(it.cl_green!=null?'<div class="kv"><span>Card Ladder green</span><b>'+money(it.cl_green)+"</b><span>Last sales</span><b>"+esc((it.cl_sales||[]).slice(0,3).map(x=>money(x)).join(", ")||"None")+"</b>"+(it.qc_suggest!=null?"<span>By the category rule</span><b>"+money(it.qc_suggest)+"</b>":"")+"</div>":"")+
     '<label for="pv">Market value</label><input id="pv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><label for="ps">Source</label><select id="ps">'+["Card Ladder","Collectr","TCGplayer","eBay sold","Manual"].map(s=>"<option>"+s+"</option>").join("")+'</select><p class="tiny" id="pp"></p><div class="actions"><button class="btn" id="pgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
-  const upd=()=>{const v=+$("#pv",el).value;$("#pp",el).textContent=v>0?"Payout at "+(+it.pay_pct)+"%: "+money(v*it.pay_pct/100):""};$("#pv",el).addEventListener("input",upd);upd();
+  const upd=()=>{const v=+$("#pv",el).value,g=it.cl_green!=null?+it.cl_green:null;$("#pp",el).textContent=v>0?"Payout at "+(+it.pay_pct)+"%: "+money(v*it.pay_pct/100)+(g>0&&g-v>0.004?" | marked down "+money(round2(g-v))+" ("+(Math.round((g-v)/g*1000)/10)+"%) from Card Ladder, consigners won't see Card Ladder":""):""};$("#pv",el).addEventListener("input",upd);upd();
   $("#pgo",el).addEventListener("click",async()=>{const v=round2($("#pv",el).value);if(!(v>0)){toast("Enter a value");return}
     const patch=isQC?{qc_value:v,qc_source:$("#ps",el).value}:{estimate_value:v,estimate_source:"Set by "+S.me.name+" | "+$("#ps",el).value};
     if(await api(sb.from("consign_items").update(patch).eq("id",it.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
+}
+
+// change the consigner's value (markdown) on a slab that passed QC or is locked, until it's paid
+function valueSheet(it){
+  const x=saleOf(it),cur=valOf(it).v,pct=+it.pay_pct,rp=x?+x.pct:repPct();
+  const refs=[x?[x.repacker+" value",+x.value]:null,it.cl_green!=null?["Card Ladder green",+it.cl_green]:null,it.estimate_value!=null?["Estimate",+it.estimate_value]:null].filter(Boolean);
+  const el=sheet('<h2>Consigner value</h2><p class="hint">'+esc(nameOf(it))+" | cert "+esc(it.cert)+'. This is what the consigner is paid on. They only ever see this number, never the values below.</p>'+
+    (refs.length?'<div class="kv">'+refs.map(r=>"<span>"+esc(r[0])+'</span><b class="num">'+money(r[1])+"</b>").join("")+"</div>":"")+
+    '<label for="cvv">Consigner value</label><input id="cvv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><div class="calc" id="cvc" style="margin-top:10px"></div><div class="actions"><button class="btn" id="cvgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+  const upd=()=>{const v=+$("#cvv",el).value,ref=x?+x.value:(it.cl_green!=null?+it.cl_green:null),pay=round2(v*pct/100),inn=x?+x.amount:(ref?round2(ref*rp/100):null);
+    $("#cvc",el).innerHTML=v>0?'<div><span>Consigner gets ('+pct+'%)</span><b class="num">'+money(pay)+"</b></div>"+(ref?'<div><span>Marked down</span><b class="num">'+money(round2(ref-v))+" ("+(Math.round((ref-v)/ref*1000)/10)+"%)</b></div>":"")+(inn!=null?'<div class="tot"><span>Our profit'+(x?"":" (if "+rp+"% of Card Ladder)")+'</span><b class="num">'+money(round2(inn-pay))+"</b></div>":""):""};
+  $("#cvv",el).addEventListener("input",upd);upd();
+  $("#cvgo",el).addEventListener("click",async()=>{const v=round2($("#cvv",el).value);if(!(v>0)){toast("Enter a value");return}
+    if(await api(sb.rpc("consign_set_value",{p_item:it.id,p_value:v}))){closeSheet(el);toast("Consigner value saved");await loadAll();render()}});
 }
 
 // ---------- admin: intake and QC ----------
@@ -1699,7 +1721,8 @@ function adminItemOps(it){
   if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Undo approval</button><button class="btn" data-op="receive">Scan to receive</button>');
   if(it.status==="denied")b.push('<button class="btn sec" data-op="back:submitted">Reopen</button>');
   if(it.status==="received")b.push('<button class="btn sec" data-op="back:approved">Not received yet</button><button class="btn sec" data-op="qc-price">QC price</button><button class="btn bad" data-op="qc-fail">Fail</button><button class="btn" data-op="qc-pass">Pass</button>');
-  if(it.status==="qc_passed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button><button class="btn" data-op="lock">We got paid | lock</button>');
+  if(it.status==="qc_passed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button><button class="btn sec" data-op="cval">Consigner value</button><button class="btn" data-op="lock">We got paid | lock</button>');
+  if(it.status==="locked")b.push('<button class="btn sec" data-op="cval">Change consigner value</button>');
   if(it.status==="qc_failed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button>');
   if(["submitted","approved"].includes(it.status))b.push('<button class="btn sec" data-op="set-est">Set estimate</button>');
   return b.length?'<div class="sech"><h3>Admin</h3></div><div class="actions" style="margin-top:0">'+b.join("")+"</div>":"";
@@ -1708,7 +1731,7 @@ function bindAdminOps(el,it){
   $$("[data-op]",el).forEach(b=>b.addEventListener("click",async()=>{const op=b.dataset.op;closeSheet(el);
     if(op.startsWith("back:"))return setStatus([it.id],op.slice(5));
     ({approve:()=>setStatus([it.id],"approved"),deny:()=>denySheet([it.id]),receive:()=>pickupScan(it.consigner_id,[it.id]),"qc-price":()=>priceSheet(it,"qc_value"),
-      "qc-fail":()=>qcFail(it),"qc-pass":()=>qcPass(it),lock:()=>setStatus([it.id],"locked"),"set-est":()=>priceSheet(it,"estimate_value")})[op]()}));
+      "qc-fail":()=>qcFail(it),"qc-pass":()=>qcPass(it),lock:()=>setStatus([it.id],"locked"),"set-est":()=>priceSheet(it,"estimate_value"),cval:()=>valueSheet(it)})[op]()}));
 }
 const BACK={approved:"submitted",denied:"submitted",received:"approved",qc_passed:"received",qc_failed:"received",locked:"qc_passed"};
 const DONE={approved:"approved",denied:"denied",received:"marked received",qc_passed:"passed QC",qc_failed:"failed QC",locked:"locked",submitted:"back in review"};
