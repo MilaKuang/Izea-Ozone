@@ -516,7 +516,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=168;
+const APP_VERSION=169;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1101,11 +1101,23 @@ async function openScanner(opt){
   const handle=(cert,v)=>{const r=opt.onCert(cert,v),good=r.ok&&!r.dup;flash(good,r.msg);if(navigator.vibrate)navigator.vibrate(good?40:[60,40,60]);if(window.scanSound)window.scanSound(good);paintPanel()};
   st.repaint=paintPanel;st.flash=flash;paintPanel();
   $("#scx",o).addEventListener("click",()=>{stopScanner();const f=opt.onClose||opt.onDone;if(f)f()});
-  try{
-    st.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
-  }catch(e){$("#scm",o).textContent="Camera is blocked. Allow camera access for this site, or type the cert number.";return}
-  if(st.stop){st.stream.getTracks().forEach(t=>t.stop());return}
-  const v=$("video",o);v.srcObject=st.stream;await v.play().catch(()=>{});
+  // the camera can hang without asking (iPhone, often right after the app updates or comes back from the background):
+  // give it 6 s, then offer Try again; a stream that stops sending frames is restarted the same way
+  const v=$("video",o);
+  const camRetry=msg=>{const m=$("#scm",o);m.innerHTML=esc(msg)+' <button type="button" class="btn sm" id="scre">Try again</button>';m.className="msg bad";clearTimeout(st.ft);
+    $("#scre",o).addEventListener("click",e=>{e.stopPropagation();m.textContent="";m.className="msg";startCam()})};
+  const startCam=async()=>{
+    if(st.stream){st.stream.getTracks().forEach(t=>t.stop());st.stream=null}
+    let to;const gum=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+    try{st.stream=await Promise.race([gum,new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error("timeout")),6000)})])}
+    catch(e){clearTimeout(to);gum.then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{});
+      if(!st.stop)camRetry(e&&e.message==="timeout"?"The camera didn't start.":"Camera is blocked. Allow camera access for this site, or type the cert number.");return false}
+    clearTimeout(to);
+    if(st.stop){st.stream.getTracks().forEach(t=>t.stop());return false}
+    v.srcObject=st.stream;await v.play().catch(()=>{});st.lastFt=-1;st.ftAt=Date.now();
+    return true};
+  st.restart=startCam;
+  if(!await startCam())return;
   setupZoom(st,$("#scz",o));
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
   // same rule as the ledger's scanner: a new cert only counts once a second, different camera frame reads the same number,
@@ -1126,6 +1138,8 @@ async function openScanner(opt){
   const tick=async()=>{
     if(st.stop)return;
     if(st.busy&&st.worker&&st.busyAt&&Date.now()-st.busyAt>4000)newWorker();
+    // frozen camera: no new frame for 3 s while the page is in front, start it again once
+    if(st.stream&&!document.hidden){const t=v.currentTime;if(t!==st.lastFt){st.lastFt=t;st.ftAt=Date.now()}else if(Date.now()-st.ftAt>3000&&!st.restarting){st.restarting=true;st.ftAt=Date.now();startCam().finally(()=>{st.restarting=false})}}
     if(!st.busy&&v.videoWidth){
       // read only what is inside the guide box, like the ledger's scanner (room around it picks up the next slab in a stack);
       // every other frame, when the camera gives more pixels than we read: the middle 60% of the box at full detail
