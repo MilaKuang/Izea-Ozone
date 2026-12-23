@@ -5,7 +5,7 @@
 :root{
   --font:"Manrope",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   /* vault ink, sleeve grey, ledger green: money in green, everything else quiet */
-  --bg:#eef1f6;--card:#fff;--card2:#f7f9fc;--ink:#172033;--ink2:#36415a;--mute:#69748a;--line:#e1e6ee;--line2:#d3dae5;
+  --bg:#f1f3f6;--card:#fff;--card2:#f6f7f9;--ink:#171d2b;--ink2:#3a4356;--mute:#5c6678;--line:#e6e9ee;--line2:#d3d8e1;
   --acc:#0f7a5c;--acc-ink:#fff;--acc-soft:#dcf3ea;--acc-soft-ink:#0b5a44;
   --neg:#c2333a;--pos:#0f7a5c;--chip:#e7ebf2;--warn:#fdf0d5;--warn-ink:#8a4b08;
   --o0:#e5e9ff;--o0-ink:#3b4bc8;--o1:#ffecdc;--o1-ink:#b4460e;--os:#e7ebf2;--os-ink:#4a556c;
@@ -16,19 +16,19 @@
   --r-sm:10px;--r-md:14px;--r-lg:20px;
   --shadow:0 1px 0 rgba(23,32,51,.04),0 1px 2px rgba(23,32,51,.06);
   --shadow2:0 12px 32px -14px rgba(23,32,51,.28),0 2px 6px -2px rgba(23,32,51,.08);
-  --glass:rgba(238,241,246,.82);--navglass:rgba(255,255,255,.86);
+  --glass:rgba(241,243,246,.84);--navglass:rgba(255,255,255,.86);
   --focus:0 0 0 3px rgba(15,122,92,.22);
 }
 @media(prefers-color-scheme:dark){:root{
-  --bg:#0b1019;--card:#131a27;--card2:#18202f;--ink:#e7ebf3;--ink2:#c3cad8;--mute:#8d97aa;--line:#1f2838;--line2:#2a3446;
+  --bg:#0c0f14;--card:#161b23;--card2:#1d232d;--ink:#eceef2;--ink2:#c6cbd5;--mute:#98a0af;--line:#252c37;--line2:#343c49;
   --acc:#3fcf9e;--acc-ink:#04241a;--acc-soft:#0f2d24;--acc-soft-ink:#7fe3be;
-  --neg:#f07a80;--pos:#3fcf9e;--chip:#1b2433;--warn:#33260c;--warn-ink:#f4c56a;
-  --o0:#1d2350;--o0-ink:#a7b3ff;--o1:#3a210f;--o1-ink:#ffb27a;--os:#1b2433;--os-ink:#b9c2d3;
+  --neg:#f07a80;--pos:#3fcf9e;--chip:#222934;--warn:#33260c;--warn-ink:#f4c56a;
+  --o0:#1d2350;--o0-ink:#a7b3ff;--o1:#3a210f;--o1-ink:#ffb27a;--os:#222934;--os-ink:#b9c2d3;
   --sold:#0f2d24;--sold-ink:#7fe3be;--trade:#26173f;--trade-ink:#cdb2ff;
   --acc2:#14244a;--acc2-ink:#9dbbff;--rej:#3a1518;--rej-ink:#ffa5a9;
-  --hero1:#141c2c;--hero2:#1b2740;
+  --hero1:#18212f;--hero2:#1d2b42;
   --shadow:none;--shadow2:0 16px 40px -18px rgba(0,0,0,.7);
-  --glass:rgba(11,16,25,.82);--navglass:rgba(19,26,39,.9);
+  --glass:rgba(12,15,20,.84);--navglass:rgba(22,27,35,.92);
   --focus:0 0 0 3px rgba(63,207,158,.25);
 }}
 
@@ -54,13 +54,14 @@ nav{border-top:1px solid var(--line)}
 nav button{font-weight:600;font-size:11.5px}
 nav .nb{width:56px;height:30px}
 nav button.on{color:var(--ink)}
-nav button.on .nb{background:var(--ink);color:var(--bg)}
+nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 
 /* ---------- the one bold thing: a foil edge on the money card ---------- */
 .hero{background:linear-gradient(160deg,var(--hero1),var(--hero2));border-radius:var(--r-lg);position:relative;overflow:hidden;
   box-shadow:var(--shadow2);padding-top:19px}
 .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--foil)}
-.hero .big{font-weight:800;letter-spacing:-.03em}
+.hero .sep{display:inline-block!important;opacity:1}
+.hero .big{font-weight:800;letter-spacing:-.03em;opacity:1}
 .hstats,.mvpair>div+div,.hstats>div+div{border-color:rgba(255,255,255,.12)!important}
 
 /* ---------- surfaces ---------- */
