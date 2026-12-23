@@ -516,7 +516,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=164;
+const APP_VERSION=165;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1090,14 +1090,15 @@ async function openScanner(opt){
   o.innerHTML='<video playsinline muted autoplay></video><div class="guide"></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm"></div>'+
     '<div class="bot pnl"><div class="zoomb" id="scz" hidden></div><div class="pk"><div id="scp" class="pkw"></div><div class="pktype"><input id="pkc" inputmode="numeric" enterkeyhint="done" placeholder="Or type a cert" autocomplete="off"><button class="btn sm sec" id="pkgo">'+esc(opt.typeLabel||"Check")+"</button></div></div></div>";
   document.body.appendChild(o);document.body.classList.add("noscroll");
-  const st=scanState={o,stop:false,stream:null,worker:null,busy:false,last:"",lastAt:0,batch:!!opt.batch};
+  const st=scanState={o,stop:false,stream:null,worker:null,busy:false,last:"",lastAt:0,batch:!!opt.batch,cand:"",candT:0,candF:-1,fts:{}};
   // only the list repaints, so a cert being typed is never wiped
   const paintPanel=()=>{const w=$("#scp",o),l=$(".pkl",w),y=l?l.scrollTop:0;w.innerHTML=opt.panel();const l2=$(".pkl",w);if(l2)l2.scrollTop=y;
     $("#pkdone",w).addEventListener("click",()=>{stopScanner();opt.onDone&&opt.onDone()});if(opt.wire)opt.wire(w)};
   const typed=()=>{const i=$("#pkc",o),c=i.value.replace(/\D/g,"");if(c.length>=6){i.value="";handle(c)}};
   $("#pkgo",o).addEventListener("click",typed);$("#pkc",o).addEventListener("keydown",e=>{if(e.key==="Enter")typed()});
   const flash=(ok,msg)=>{const m=$("#scm",o);m.textContent=msg;m.className="msg "+(ok?"good":"bad");clearTimeout(st.ft);st.ft=setTimeout(()=>{m.textContent="";m.className="msg"},2200)};
-  const handle=(cert,v)=>{const r=opt.onCert(cert,v);flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(r.ok?40:[60,60,60]);if(window.scanSound)window.scanSound(!!r.ok);paintPanel()};
+  // r.dup: already scanned or already in the claim, so it gets the ledger's soft "already in" tap instead of the success chime
+  const handle=(cert,v)=>{const r=opt.onCert(cert,v),good=r.ok&&!r.dup;flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(good?40:[60,40,60]);if(window.scanSound)window.scanSound(good);paintPanel()};
   st.repaint=paintPanel;st.flash=flash;paintPanel();
   $("#scx",o).addEventListener("click",()=>{stopScanner();const f=opt.onClose||opt.onDone;if(f)f()});
   try{
@@ -1107,25 +1108,30 @@ async function openScanner(opt){
   const v=$("video",o);v.srcObject=st.stream;await v.play().catch(()=>{});
   setupZoom(st,$("#scz",o));
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
-  const hit=cert=>{if(st.stop)return;
+  // same rule as the ledger's scanner: a new cert only counts once a second, different camera frame reads the same number,
+  // so one blurry frame (scanning fast) can't add a cert that doesn't exist
+  const hit=(cert,ft)=>{if(st.stop)return;const now=Date.now();
     // a slab still in view stays quiet until another one is read or it has been gone a moment
-    if(cert===st.last&&Date.now()-st.lastAt<2500){if(opt.batch)st.lastAt=Date.now();return}
-    st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert,v)};
+    if(cert===st.last&&now-st.lastAt<3000){st.lastAt=now;return}
+    if(!(st.cand===cert&&ft!==st.candF&&now-st.candT<2500)){if(st.cand!==cert){st.cand=cert;st.candT=now;st.candF=ft}return}
+    st.cand="";st.last=cert;st.lastAt=now;const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert,v)};
   let det=null;
-  try{st.worker=new Worker("../scan-worker.js");st.worker.onmessage=e=>{st.busy=false;const r=e.data&&e.data.r;if(r&&r.cert)hit(r.cert)};st.worker.onerror=()=>{st.worker=null}}catch(e){st.worker=null}
+  try{st.worker=new Worker("../scan-worker.js");st.worker.onmessage=e=>{st.busy=false;const r=e.data&&e.data.r;if(r&&r.cert)hit(r.cert,st.fts[e.data.id]);delete st.fts[e.data.id]};st.worker.onerror=()=>{st.worker=null}}catch(e){st.worker=null}
   if(!st.worker&&"BarcodeDetector" in window){try{det=new BarcodeDetector({formats:["code_128","qr_code"]})}catch(e){}}
   let id=0;
   const tick=async()=>{
     if(st.stop)return;
     if(!st.busy&&v.videoWidth){
-      // read the part of the frame behind the guide box, plus some room above and below it
+      // read only what is inside the guide box, like the ledger's scanner (room around it picks up the next slab in a stack);
+      // every other frame, when the camera gives more pixels than we read: the middle 60% of the box at full detail
       const W=v.videoWidth,H=v.videoHeight,vr=v.getBoundingClientRect(),gr=$(".guide",o).getBoundingClientRect(),z=Math.max(vr.width/W,vr.height/H)||1,
-        ox=(W*z-vr.width)/2,oy=(H*z-vr.height)/2,pad=gr.height*.4,
-        sx=Math.max(0,Math.round((gr.left-vr.left+ox)/z)),sy=Math.max(0,Math.round((gr.top-vr.top-pad+oy)/z)),
-        cw=Math.max(1,Math.min(W-sx,Math.round(gr.width/z))),ch=Math.max(1,Math.min(H-sy,Math.round((gr.height+pad*2)/z))),k=Math.min(1,1280/cw);
-      cv.width=Math.round(cw*k);cv.height=Math.round(ch*k);cx.drawImage(v,sx,sy,cw,ch,0,0,cv.width,cv.height);
-      if(st.worker){const img=cx.getImageData(0,0,cv.width,cv.height);st.busy=true;st.worker.postMessage({id:++id,w:img.width,h:img.height,buf:img.data.buffer,level:"fast"},[img.data.buffer])}
-      else if(det){st.busy=true;try{const r=await det.detect(cv);const t=r.map(x=>x.rawValue).map(certFrom).find(Boolean);if(t)hit(t)}catch(e){}st.busy=false}
+        ox=(W*z-vr.width)/2,oy=(H*z-vr.height)/2;
+      let sx=Math.max(0,(gr.left-vr.left+ox)/z),sy=Math.max(0,(gr.top-vr.top+oy)/z),cw=Math.max(1,Math.min(W-sx,gr.width/z)),ch=Math.max(1,Math.min(H-sy,gr.height/z));
+      if(cw>1400*1.25&&(st.gn=(st.gn|0)+1)&1){sx+=cw*0.2;sy+=ch*0.2;cw*=0.6;ch*=0.6}
+      const k=Math.min(1,1400/cw),ft=v.currentTime;
+      cv.width=Math.max(1,Math.round(cw*k));cv.height=Math.max(1,Math.round(ch*k));cx.drawImage(v,sx,sy,cw,ch,0,0,cv.width,cv.height);
+      if(st.worker){const img=cx.getImageData(0,0,cv.width,cv.height);st.busy=true;st.fts[++id]=ft;st.worker.postMessage({id,w:img.width,h:img.height,buf:img.data.buffer,level:"fast"},[img.data.buffer])}
+      else if(det){st.busy=true;try{const r=await det.detect(cv);const t=r.map(x=>x.rawValue).map(certFrom).find(Boolean);if(t)hit(t,ft)}catch(e){}st.busy=false}
     }
     setTimeout(tick,90);
   };
@@ -1245,8 +1251,8 @@ function claimScan(){
   openScanner({title:"Scan slabs",sub:"Keep going, each one saves by itself",batch:true,typeLabel:"Add",panel,wire,
     onCert:(cert,v)=>{
       const had=batch.rows.find(x=>x.cert===cert);
-      if(had){if(had.st==="fail"){had.st="wait";batchRun();return{ok:true,msg:"Trying "+cert+" again"}}return had.st==="no"?{ok:false,msg:had.why}:{ok:true,msg:"Already scanned"}}
-      if(draftItems().some(i=>i.cert===cert))return{ok:true,msg:"Already in your claim"};
+      if(had){if(had.st==="fail"){had.st="wait";batchRun();return{ok:true,msg:"Trying "+cert+" again"}}return had.st==="no"?{ok:false,msg:had.why}:{ok:true,dup:true,msg:"Already scanned "+cert}}
+      if(draftItems().some(i=>i.cert===cert))return{ok:true,dup:true,msg:"Already in your claim: "+cert};
       batch.rows.push({cert,rule:(catRule()||{}).id,photo:v?grabPhoto(v):null,st:"wait"});batchKeep();batchRun();
       return{ok:true,msg:"Scanned "+cert}},
     onClose:async()=>{if(batchLeft())toast("Saving "+plural(batchLeft(),"slab"));await batchRun();await loadAll().catch(()=>{});if(!scanState&&!$(".overlay"))render()},

@@ -148,18 +148,11 @@ async function readFrame0(id,level,state){
   }
   return{cert:null,glare,ms:Date.now()-t0};
 }
-// ITF and Code 39 have no checksum, so a blurry frame (scanning fast) can come back as a cert that doesn't exist.
-// On live video those only count once two frames in a row agree; Code 128 and QR are checked by their own checksum.
-// PSA certs never start with 0, so a read that does is a misread.
-const SAFE={Code128:1,QRCode:1};
+// PSA certs never start with 0, so a read that does is a misread
 async function readFrame(id,level,state){
   const r=await readFrame0(id,level,state);
-  if(!r||!r.cert)return r;
-  if(r.cert[0]==="0")return Object.assign(r,{cert:null,why:"leading0"});
-  if(!state||level==="full"||SAFE[r.format])return r;
-  const now=Date.now(),p=state.pend;
-  if(p&&p.cert===r.cert&&now-p.at<1500){state.pend=null;return r}
-  state.pend={cert:r.cert,at:now};return Object.assign(r,{cert:null,why:"confirm"});
+  if(r&&r.cert&&r.cert[0]==="0")return Object.assign(r,{cert:null,why:"leading0"});
+  return r;
 }
 G.ScanCore={OPT,readFrame,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
 })(typeof self!=="undefined"?self:window);
