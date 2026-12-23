@@ -551,7 +551,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=175;
+const APP_VERSION=176;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -757,6 +757,8 @@ function weekSummary(items,payouts){
 }
 // ---------- announcements and pay rates ----------
 const annLive=a=>!a.ends_at||new Date(a.ends_at)>new Date();
+// sent as a single notification, never shown on Home (it ended before it was posted)
+const annOnce=a=>!!(a.ends_at&&a.created_at&&new Date(a.ends_at)<new Date(a.created_at));
 const annEnds=a=>a.ends_at?"Until "+shortD(isoOf(new Date(a.ends_at))):"No end date";
 // a consigner's own rate for a category, or the category's rate
 const rateFor=(r,pid)=>{const o=(profOf(pid).pay_overrides||{})[r.id];return o!=null&&o!==""?+o:+r.pay_pct};
@@ -768,23 +770,29 @@ function annSheet(a){
   a=a||{kind:"wanted",title:"",body:"",ends_at:new Date(Date.now()+7*864e5).toISOString()};const isNew=!a.id;
   const ed=a.ends_at?isoOf(new Date(a.ends_at)):"";
   const el=sheet('<h2>'+(isNew?"New announcement":"Announcement")+'</h2><div class="seg" id="ak"><button type="button" data-v="wanted" class="'+(a.kind!=="news"?"on":"")+'">Looking for</button><button type="button" data-v="news" class="'+(a.kind==="news"?"on":"")+'">News</button></div>'+
+    (isNew?'<div class="seg" id="ao" style="margin-top:8px"><button type="button" data-v="" class="on">Keep on Home</button><button type="button" data-v="1">Send once</button></div><p class="tiny" id="aoh" style="margin:8px 2px 0"></p>':"")+
     '<label for="at">Title</label><input id="at" value="'+esc(a.title)+'" placeholder="e.g. Japanese Moonbreon PSA 10s" maxlength="120">'+
-    '<label for="ab">Details</label><textarea id="ab" rows="3" placeholder="What, grades, rough price, how many">'+esc(a.body)+'</textarea>'+
-    '<label for="ae">Runs until</label><input id="ae" type="date" value="'+esc(ed)+'"><label class="chk"><input type="checkbox" id="anoend"'+(a.id&&!a.ends_at?" checked":"")+'>No end date</label>'+
+    '<label for="ab">Details</label><textarea id="ab" rows="3" placeholder="What, grades, rough price, how many">'+esc(a.body)+'</textarea><p class="tiny" id="abn" style="margin:6px 2px 0;text-align:right" hidden></p>'+
+    '<div id="akeep"><label for="ae">Stays on Home until</label><input id="ae" type="date" value="'+esc(ed)+'"><label class="chk"><input type="checkbox" id="anoend"'+(a.id&&!a.ends_at?" checked":"")+'>No end date</label>'+
     (isNew?'<label class="chk"><input type="checkbox" id="anot" checked>Send it to every consigner\'s phone</label>':"")+
-    '<div class="actions"><button class="btn" id="asv">'+ic("check",20)+(isNew?"Post":"Save")+"</button>"+(isNew?"":'<button class="btn sec" id="aend">End now</button><button class="btn sec bad" id="adel">Delete</button>')+'<button class="btn sec" data-close>Cancel</button></div>');
+    '</div><div class="actions"><button class="btn" id="asv">'+ic("check",20)+(isNew?"Post":"Save")+"</button>"+(isNew?"":'<button class="btn sec" id="aend">End now</button><button class="btn sec bad" id="adel">Delete</button>')+'<button class="btn sec" data-close>Cancel</button></div>');
   let kind=a.kind;$$("#ak button",el).forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.v;$$("#ak button",el).forEach(x=>x.classList.toggle("on",x===b))}));
+  // send once: one notification to everyone's phone, nothing on Home. A phone shows 140 characters, so the details stop there.
+  let once=false;const cnt=()=>{const n=$("#abn",el);n.hidden=!once;n.textContent=$("#ab",el).value.trim().length+" of 140"},
+    how=()=>{$("#aoh",el).textContent=once?"One notification to every consigner's phone. Nothing stays on their Home, so anyone with notifications off won't see it.":"Shows on every consigner's Home until the date you pick.";$("#akeep",el).hidden=once;$("#asv",el).innerHTML=ic(once?"send":"check",20)+(once?"Send":"Post");cnt()};
+  if(isNew){$$("#ao button",el).forEach(b=>b.addEventListener("click",()=>{once=!!b.dataset.v;$$("#ao button",el).forEach(x=>x.classList.toggle("on",x===b));how()}));$("#ab",el).addEventListener("input",cnt);how()}
   const ends=()=>$("#anoend",el).checked||!$("#ae",el).value?null:new Date($("#ae",el).value+"T23:59:00").toISOString();
   const done=async m=>{closeSheet(el);toast(m);await loadAll();render()};
   $("#asv",el).addEventListener("click",async()=>{const t=$("#at",el).value.trim(),bd=$("#ab",el).value.trim();if(!t){toast("Add a title");return}
-    if(isNew){const r=await sb.rpc("consign_announce",{p_kind:kind,p_title:t,p_body:bd,p_ends:ends(),p_notify:$("#anot",el).checked});if(r.error){toast(/consign_announce/.test(r.error.message)?"Run consign-10.sql in Supabase first":errText(r.error));return}done("Posted")}
+    if(once&&bd.length>140){toast("Shorten the details to 140 characters");return}
+    if(isNew){const b=$("#asv",el);b.disabled=true;const r=await sb.rpc("consign_announce",{p_kind:kind,p_title:t,p_body:bd,p_ends:once?new Date(Date.now()-864e5).toISOString():ends(),p_notify:once||$("#anot",el).checked});if(r.error){b.disabled=false;toast(/consign_announce/.test(r.error.message)?"Run consign-10.sql in Supabase first":errText(r.error));return}done(once?"Sent":"Posted")}
     else if(await api(sb.from("consign_announcements").update({kind,title:t,body:bd,ends_at:ends(),updated_at:new Date().toISOString()}).eq("id",a.id)))done("Saved")});
   if(!isNew){$("#aend",el).addEventListener("click",async()=>{if(await api(sb.from("consign_announcements").update({ends_at:new Date().toISOString()}).eq("id",a.id)))done("Ended")});
     $("#adel",el).addEventListener("click",async()=>{if(await api(sb.from("consign_announcements").delete().eq("id",a.id)))done("Deleted")})}
 }
 function annAdmin(){
   const l=S.ann||[],live=l.filter(annLive),old=l.filter(a=>!annLive(a)).slice(0,6);
-  const row=a=>'<button class="mi" data-ann="'+a.id+'">'+ic(a.kind==="news"?"megaphone":"scan")+'<span>'+esc(a.title)+"</span><em>"+esc(annLive(a)?annEnds(a):"Ended")+"</em></button>";
+  const row=a=>'<button class="mi" data-ann="'+a.id+'">'+ic(a.kind==="news"?"megaphone":"scan")+'<span>'+esc(a.title)+"</span><em>"+esc(annLive(a)?annEnds(a):annOnce(a)?"Sent "+shortD(isoOf(new Date(a.created_at))):"Ended")+"</em></button>";
   return'<div class="sech"><h3>Announcements</h3><button class="lk" data-act="ann-new">New</button></div>'+(live.length?'<div class="menu">'+live.map(row).join("")+"</div>":'<p class="tiny" style="margin:0 2px 8px">Nothing running. Post what you\'re looking for and consigners see it on their Home.</p>')+(old.length?'<div class="menu" style="opacity:.7">'+old.map(row).join("")+"</div>":"");
 }
 // a consigner's own pay % per category; blank keeps the category's rate
