@@ -551,7 +551,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=174;
+const APP_VERSION=175;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -711,7 +711,7 @@ function render(){
   if(!tabs.some(t=>t[0]===S.tab)&&!(S.tab==="chat"&&!consignerView))S.tab=tabs[0][0];
   if(S.tab!=="chat")S.chatWith=null;
   const who=viewing?profOf(S.viewAs):null;
-  const head='<header><img class="brand" src="../icon-192.png" alt=""><div class="ht"><h1>'+(consignerView?"Consign":"Consigners")+(S.admin&&!viewing?'<span class="role">Admin</span>':"")+'</h1><p>'+esc(viewing?who.display_name+"'s portal":S.me.name)+'</p></div>'+
+  const head='<header><img class="brand" src="../icon-192.png" alt=""><div class="ht"><h1>'+(consignerView?"Consign":"Consigners")+(S.admin&&!viewing?'<span class="role">Admin</span>':"")+'</h1><p>'+esc(viewing?who.display_name:S.me.name)+'</p></div>'+
     (gridOn(),"")+
     (S.admin&&!viewing?'<button class="iconb hfind" data-act="find" aria-label="Find a slab">'+ic("search",19)+"</button>"+(()=>{const n=adminUnread();return'<button class="iconb hchat'+(S.tab==="chat"?" on":"")+'" data-tab="chat" aria-label="Chat'+(n?", "+n+" unread":"")+'">'+ic("chat",19)+(n?'<span class="cnt">'+n+"</span>":"")+"</button>"})()+'<a class="btn sec sm" href="../index.html?menu=1" aria-label="Menu: Ledger, Consigner portal or Send to LastPack">'+ic("menu",18)+'<span class="mtx">Menu</span></a>':'<button class="avatar" data-tab="profile" aria-label="Profile">'+avatarIn(viewing?who:(S.me.profile||{display_name:S.me.name}))+"</button>")+"</header>"+
     (viewing?'<div class="viewbar">'+ic("eye",18)+"Viewing "+esc(who.display_name)+"'s portal | read-only<button data-act=\"exit-view\">Exit</button></div>":"");
@@ -724,7 +724,13 @@ function render(){
   bind();selBar();
   if(S.tab==="chat")chatOpened(consignerView?(S.viewAs||S.me.id):S.chatWith);
 }
+// viewing a consigner's portal shows exactly what they see; anything that would change something is stopped here
+const RO_ACTS=["scan","type-cert","review-claim","rm-item","avatar-pick","avatar-rm","push","change-pw","welcome","sign-out"];
+const roStop=e=>{if(!S.admin||!S.viewAs)return;const t=e.target,a=t.closest("[data-act]");
+  if(e.type==="submit"||(a&&RO_ACTS.includes(a.dataset.act))||t.closest("#trk,#chatf .send,#payf [type=submit]")){e.preventDefault();e.stopImmediatePropagation();toast("Read-only view")}};
+document.addEventListener("click",roStop,true);document.addEventListener("submit",roStop,true);
 function bind(){
+  if(S.admin&&S.viewAs)$$("#payf input,#payf select,#chatin").forEach(x=>{if(x.tagName==="SELECT")x.addEventListener("mousedown",e=>e.preventDefault());x.readOnly=true;x.tabIndex=-1});
   $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab;if(t==="scan"){if(S.viewAs){toast("Read-only view");return}openScanner();return}if(t==="chat"&&S.admin&&!S.viewAs)S.chatWith=null;if(t!==S.tab){S.sel=null;S.af=null}S.tab=t;render();if(t!=="chat")scrollTo(0,0)}));
   $$("[data-act]").forEach(b=>b.addEventListener("click",e=>{const f=ACT[b.dataset.act];if(f){e.stopPropagation();f(b.dataset,b)}}));
   $$("[data-item]").forEach(b=>b.addEventListener("click",e=>{if(S.sel&&b.matches(".arow")){selTap(b.dataset.item);return}if(e.target.closest("[data-act]"))return;itemSheet(b.dataset.item,listFrom(b))}));
@@ -816,7 +822,9 @@ function books(items){
   const pct=repPct(),expected=round2(sum(passed.filter(i=>!saleOf(i)),i=>mktOf(i)*pct/100-owedOf(i)));
   return{n:passed.length,market:round2(sum(passed,mktOf)),paid:round2(sum(paid,owedOf)),owed:round2(sum(locked,owedOf)),waiting:round2(sum(waiting,owedOf)),
     soldN:sold.length,repPaid,profit,margin:repPaid?Math.round(profit/repPaid*1000)/10:null,expected,unsoldN:passed.length-sold.length,
-    pipeN:pipe.length,pipe:round2(sum(pipe,i=>valOf(i).p||0))};
+    pipeN:pipe.length,pipe:round2(sum(pipe,i=>valOf(i).p||0)),
+    // everything still with us: QC'd slabs at their QC price, the rest at today's estimate
+    allMkt:round2(sum(passed,mktOf)+sum(pipe,i=>valOf(i).v||0))};
 }
 // where a claim stands, from the consigner's side
 function claimState(l){
@@ -831,7 +839,7 @@ function claimState(l){
 // one row per claim: date, slabs, market, paid, and our profit for admins
 function claimRow(c,l,admin){
   const b=books(l),st=claimState(l),dt=c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"";
-  return'<button class="person crow" data-claim="'+c.id+'"><span class="main"><b>Claim #'+esc(c.seq)+(admin&&S.tab!=="people"&&!S.sheetFor?" | "+esc(profOf(c.consigner_id).display_name):"")+'</b><small>'+esc([dt,plural(l.length,"slab")+(b.n<l.length?", "+b.n+" passed QC":""),"market "+money(b.market)].join(" | "))+'</small><span class="pills"><span class="pill '+st.t+'">'+esc(st.l)+"</span>"+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+'</span></span><span class="amt"><b class="num">'+money(b.paid)+"</b><small>"+(admin?(b.soldN?'profit <span class="'+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</span>":"paid"):"paid to you")+"</small></span></button>";
+  return'<button class="person crow" data-claim="'+c.id+'"><span class="main"><b>Claim #'+esc(c.seq)+(admin&&S.tab!=="people"&&!S.sheetFor?" | "+esc(profOf(c.consigner_id).display_name):"")+'</b><small>'+esc([dt,plural(l.length,"slab")+(b.n<l.length?", "+b.n+" passed QC":""),(b.pipeN?"est. market ":"market ")+money(b.allMkt)].join(" | "))+'</small><span class="pills"><span class="pill '+st.t+'">'+esc(st.l)+"</span>"+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+'</span></span><span class="amt"><b class="num">'+money(b.paid)+"</b><small>"+(admin?(b.soldN?'profit <span class="'+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</span>":"paid"):"paid to you")+"</small></span></button>";
 }
 function weekBar(){
   const weeks=[...new Set([S.week,...S.items.map(i=>i.week_start).filter(Boolean)])].sort().reverse();
@@ -841,19 +849,19 @@ function weekBar(){
 
 // ---------- consigner: home ----------
 function cHome(){
-  const ro=!!S.viewAs,items=mine(),draft=draftItems(),sent=items.filter(i=>i.status!=="draft"),b=books(sent);
-  let h='<section class="hero"><span class="lbl">Market value you gave us</span><span class="big num">'+money(b.market)+'</span><small>'+plural(b.n,"slab")+' passed QC</small>'+
+  const items=mine(),draft=draftItems(),sent=items.filter(i=>i.status!=="draft"),b=books(sent);
+  let h='<section class="hero"><span class="lbl">Market value you gave us</span><span class="big num">'+money(b.allMkt)+'</span><small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab")+" passed QC | estimate until then":plural(b.n,"slab")+" passed QC")+'</small>'+
     '<div class="hgrid"><div><span>Paid to you</span><b class="num">'+money(b.paid)+'</b></div><div><span>Owed to you</span><b class="num">'+money(b.owed)+'</b></div><div><span>Waiting on sale</span><b class="num">'+money(b.waiting)+'</b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+"</em></b></div></div></section>";
   const live=(S.ann||[]).filter(annLive);if(live.length)h+=annCards(live);
-  if(!ro)h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>";
+  h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>";
   if(draft.length){
     const tot=round2(sum(draft,i=>i.est_payout)),pend=draft.filter(i=>i.estimate_value==null).length;
-    h+='<div class="sech"><h3>Your claim</h3><span class="tiny">Not sent yet</span></div><div class="box"><div class="boxh"><h3 class="num">'+plural(draft.length,"slab")+" | "+money(tot)+'<span class="est">Estimate</span></h3>'+(pend?"<small>"+pend+" price"+(pend===1?"":"s")+" pending</small>":"")+"</div>"+draft.map(i=>slabRow(i,{rm:!ro})).join("")+
-      (ro?"":'<div class="actions"><button class="btn block" data-act="review-claim">'+ic("check",20)+"Review and submit</button></div>")+"</div>";
+    h+='<div class="sech"><h3>Your claim</h3><span class="tiny">Not sent yet</span></div><div class="box"><div class="boxh"><h3 class="num">'+plural(draft.length,"slab")+" | "+money(tot)+'<span class="est">Estimate</span></h3>'+(pend?"<small>"+pend+" price"+(pend===1?"":"s")+" pending</small>":"")+"</div>"+draft.map(i=>slabRow(i,{rm:true})).join("")+
+      '<div class="actions"><button class="btn block" data-act="review-claim">'+ic("check",20)+"Review and submit</button></div>"+"</div>";
   }
   const myClaims=S.claims.filter(c=>c.status==="submitted"&&c.consigner_id===(S.viewAs||S.me.id)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at)));
   h+='<div class="sech"><h3>Your claims</h3>'+(sent.length?'<button class="lk" data-tab="items">All slabs</button>':"")+"</div>";
-  h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(ro?"Nothing submitted yet.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
+  h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+"Scan a PSA slab to see what we'll pay for it."+"</div>";
   setTimeout(wireClaims,0);
   const pays=myPayouts().slice().sort((a,c)=>String(c.paid_date).localeCompare(String(a.paid_date))||String(c.created_at).localeCompare(String(a.created_at)));
   if(pays.length){const fresh=pays.filter(x=>Date.now()-new Date(x.created_at)<7*864e5);
@@ -937,15 +945,15 @@ function ciPaint(){const b=$("#cil");if(b){b.innerHTML=ciList();rvBind(b)}}
 
 // ---------- consigner: profile ----------
 function cProfile(){
-  const p=profOf(S.viewAs||S.me.id),ro=!!S.viewAs;
+  const p=profOf(S.viewAs||S.me.id);
   let h='<div class="me"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+"</small>"+
-    (ro?"":'<div class="avb"><button class="btn sec sm" data-act="avatar-pick">'+ic("camera",17)+(p.avatar_path?"Change photo":"Add a photo")+"</button>"+(p.avatar_path?'<button class="btn sec sm" data-act="avatar-rm">Remove</button>':"")+"</div>")+"</div></div>";
-  h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(ro?'<div class="kv"><span>Method</span><b>'+esc(payLabel(p))+"</b></div>":
+    ('<div class="avb"><button class="btn sec sm" data-act="avatar-pick">'+ic("camera",17)+(p.avatar_path?"Change photo":"Add a photo")+"</button>"+(p.avatar_path?'<button class="btn sec sm" data-act="avatar-rm">Remove</button>':"")+"</div>")+"</div></div>";
+  h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(
     '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
-  if(!ro){
+  {
     h+='<div class="menu"><button class="mi" data-act="push">'+ic("bell")+'<span>Notifications</span><em id="pushst">Checking</em></button><button class="mi" data-act="export-mine">'+ic("download")+'<span>Export my claims (CSV)</span></button><button class="mi" data-act="change-pw">'+ic("lock")+'<span>Change password</span></button><button class="mi" data-act="welcome">'+ic("check")+'<span>Run account setup again</span><em>payout, photo, password</em></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
     if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)h+='<div class="box"><h3>Get notified on iPhone</h3><p class="hint">Tap Share, then Add to Home Screen, and open Consign from your Home Screen. iPhone needs iOS 16.4 or newer for notifications.</p></div>';
-  }else h+='<div class="menu"><button class="mi" data-act="export-mine">'+ic("download")+"<span>Export "+esc(p.display_name)+"'s claims (CSV)</span></button></div>";
+  }
   setTimeout(()=>{const f=$("#payf");if(f){$("#pt",f).addEventListener("change",e=>{$("#ph",f).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
     f.addEventListener("submit",async e=>{e.preventDefault();if(await api(sb.rpc("consign_save_profile",{p_type:f.type.value,p_handle:f.handle.value,p_phone:f.phone.value}))){toast("Payout method saved");await loadAll();render()}})}
     pushLabel()},0);
@@ -1041,11 +1049,11 @@ function bubbles(cid){
   return h;
 }
 function chatThread(cid){
-  const ro=!!S.viewAs,admin=S.admin&&!S.viewAs,p=profOf(cid);
+  const admin=S.admin&&!S.viewAs,p=profOf(cid);
   let h=admin?'<div class="chead"><button class="iconb" data-act="chat-back" aria-label="All chats">'+ic("back",18)+'</button><span class="cav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+'</small></div><button class="btn sec sm" data-act="consigner" data-id="'+cid+'">Details</button></div>'
-    :'<div class="chead"><span class="cav team"><img src="../icon-192.png" alt=""></span><div class="ct"><b>'+(ro?esc(p.display_name)+" and us":"Ozone and Ferex")+"</b><small>"+(ro?"Read-only":"Any of us can reply")+"</small></div></div>";
+    :'<div class="chead"><span class="cav team"><img src="../icon-192.png" alt=""></span><div class="ct"><b>'+"Ozone and Ferex"+"</b><small>"+"Any of us can reply"+"</small></div></div>";
   h+='<div id="chatlist" class="chatlist">'+bubbles(cid)+"</div>";
-  if(!ro)h+='<form id="chatf" class="composer" autocomplete="off"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message"></textarea><button class="send" type="submit" aria-label="Send">'+ic("send",20)+"</button></form>";
+  h+='<form id="chatf" class="composer" autocomplete="off"><textarea id="chatin" rows="1" maxlength="2000" placeholder="Message" aria-label="Message"></textarea><button class="send" type="submit" aria-label="Send">'+ic("send",20)+"</button></form>";
   setTimeout(()=>wireChat(cid),0);
   return h;
 }
@@ -1055,7 +1063,7 @@ function wireChat(cid){
   if(list&&!list.dataset.w){list.dataset.w=1;
     list.addEventListener("click",()=>{const t=$("#chatin");if(t&&document.activeElement===t)t.blur()});
   }
-  const f=$("#chatf");if(!f)return;const t=$("#chatin",f),send=$(".send",f);
+  const f=$("#chatf");if(!f||S.viewAs)return;const t=$("#chatin",f),send=$(".send",f);
   const grow=()=>{const end=chatAtEnd();t.style.height="42px";t.style.height=Math.min(Math.max(t.scrollHeight+2,42),140)+"px";if(end)chatAlign()};
   t.addEventListener("input",grow);
   let fy=0;f.addEventListener("touchstart",e=>{fy=e.touches[0].clientY},{passive:true});
@@ -1153,7 +1161,7 @@ function itemSheet(id,list){
     '<div class="sech"><h3>Price history</h3></div>'+tl+(admin||!(it.cl_green>0&&valOf(it).v!=null&&valOf(it).v<+it.cl_green-0.004)?recentSales(it.cl_recent,it.cl_green):"")+
     (admin&&markOf(it)?'<div class="sech"><h3>Markdown</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(markOf(it).refK)+'</span><b class="num">'+money(markOf(it).ref)+'</b></div><div><span>Consigner value</span><b class="num">'+money(markOf(it).v)+'</b></div><div class="tot"><span>Marked down</span><b class="num">'+money(markOf(it).diff)+" ("+markOf(it).pct+'%)</b></div></div>':"")+
     '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
-    (!S.admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
+    (!admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
     (admin?adminItemOps(it):"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   el._nav=list;sheetNav(el,list,at,n=>itemSheet(n,list));
@@ -1466,7 +1474,7 @@ function reviewClaim(){
 const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const vapidKey=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
 async function pushState(){if(!pushOk())return"no";if(Notification.permission==="denied")return"blocked";try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?"on":"off"}catch(e){return"off"}}
-async function pushLabel(){const e=$("#pushst");if(!e)return;const st=await pushState();e.textContent={on:"On",off:"Off",blocked:"Blocked in settings",no:/iphone|ipad/i.test(navigator.userAgent)?"Add to Home Screen first":"Not supported"}[st]}
+async function pushLabel(){const e=$("#pushst");if(!e)return;if(S.viewAs){e.textContent="Set on their phone";return}const st=await pushState();e.textContent={on:"On",off:"Off",blocked:"Blocked in settings",no:/iphone|ipad/i.test(navigator.userAgent)?"Add to Home Screen first":"Not supported"}[st]}
 async function pushToggle(){
   const st=await pushState();
   if(st==="no"){toast(/iphone|ipad/i.test(navigator.userAgent)?"Add Consign to your Home Screen, open it from there, then turn this on":"This browser can't show notifications");return}
@@ -1657,11 +1665,11 @@ function claimItemsSheet(cid,list){
   list=(list||[]).filter(x=>S.claims.some(c=>c.id===x));
   const c=S.claims.find(x=>x.id===cid)||{},l=S.items.filter(i=>i.claim_id===cid).sort((a,b)=>a.seq-b.seq),admin=S.admin&&!S.viewAs,b=books(l),st=claimState(l);
   const pays=S.payouts.filter(x=>x.claim_id===cid);
-  const row=i=>{const x=saleOf(i),pr=profitOf(i),passed=PASSED.includes(i.status);
-    return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([certTxt(i),passed?"market "+money(mktOf(i)):(STATUS[i.status]||{}).l].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
-  const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+plural(l.length,"slab")+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>Market<small>'+plural(b.n,"slab")+' passed QC</small></span><b class="num">'+money(b.market)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
+  const row=i=>{const x=saleOf(i),pr=profitOf(i),passed=PASSED.includes(i.status),ev=["submitted","approved","received"].includes(i.status)?valOf(i):{v:null};
+    return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([passed?"market "+money(mktOf(i)):ev.v!=null?"est. market "+money(ev.v):(STATUS[i.status]||{}).l,certTxt(i)].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):ev.v!=null?money(ev.p):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
+  const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+plural(l.length,"slab")+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>'+(b.pipeN?"Est. market":"Market")+'<small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab"):plural(b.n,"slab"))+' passed QC</small></span><b class="num">'+money(b.allMkt)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
     (pays.length?'<div class="box kvl">'+pays.map(x=>'<button class="kvrow" type="button" data-pay="'+x.id+'" style="width:100%;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span>Paid '+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+'<small>Tap for the statement</small></span><b class="num">'+money(x.amount)+"</b></button>").join("")+"</div>":"")+
-    '<div class="box" style="margin-top:10px">'+l.map(row).join("")+"</div>"+
+    '<div class="box queue" id="cisl" style="margin-top:10px"></div>'+
     (admin?'<div class="menu" style="margin-top:12px">'+(c.archived_at?'<button class="mi" data-ck="unarch">'+ic("history")+"<span>Restore claim</span><em>archived "+esc(when(c.archived_at))+"</em></button>":'<button class="mi" data-ck="arch">'+ic("archive")+"<span>Archive claim</span></button>")+'<button class="mi dz" data-ck="del">'+ic("trash")+"<span>Delete claim</span></button></div>":"")+
     '<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   sheetNav(el,list,list.indexOf(cid),n=>claimItemsSheet(n,list));
@@ -1669,7 +1677,8 @@ function claimItemsSheet(cid,list){
     if(k==="del"){closeSheet(el);deleteClaimSheet(c);return}
     if(k==="arch"&&l.some(i=>["submitted","approved","received","qc_passed","locked"].includes(i.status))){toast("Finish this claim first: it still has open slabs");return}
     b.disabled=true;if(await archiveClaim(c,k==="arch")){closeSheet(el);toast(k==="arch"?"Claim archived":"Claim restored");await loadAll();render()}else b.disabled=false}));
-  $$("[data-item]",el).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-photo],[data-copy]"))return;itemSheet(b.dataset.item,l.map(i=>i.id))}));
+  let shown=CAP;const box=$("#cisl",el),draw=()=>{box.innerHTML=l.slice(0,shown).map(row).join("")+(l.length>shown?'<button class="btn sm sec block" type="button" data-cimore>Show '+Math.min(60,l.length-shown)+" more of "+(l.length-shown)+"</button>":"")};draw();
+  box.addEventListener("click",e=>{if(e.target.closest("[data-cimore]")){shown+=60;draw();return}if(e.target.closest("[data-photo],[data-copy]"))return;const b=e.target.closest("[data-item]");if(b)itemSheet(b.dataset.item,l.map(i=>i.id))});
   $$("[data-pay]",el).forEach(b=>b.addEventListener("click",()=>stmtSheet(b.dataset.pay)));
 }
 const certTxt=i=>i.cert?"cert "+i.cert:"";
@@ -1725,7 +1734,7 @@ function photoSheet(it,list,under){
   const strip=l=>l.map(x=>'<figure><img src="'+esc(x[0])+'" alt=""><figcaption>'+esc(x[1])+"</figcaption></figure>").join("");
   const el=sheet('<div class="bigpic" id="bp">'+strip(pics)+'</div><p class="hint" style="text-align:center">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert||"")+'</p><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   // admins also get PSA's back photo
-  if(S.admin&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
+  if(S.admin&&!S.viewAs&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
     if(im.length&&document.body.contains(el))$("#bp",el).innerHTML=strip(im.map(x=>[x.url,x.front?"PSA front":"PSA back"]).concat(scan?[[scan.url,"Photo from the scan"]]:[]))});
   // opened from a slab sheet: stepping here moves that sheet along too, so closing lands on the same slab
   sheetNav(el,list,at,n=>{const nx=S.items.find(i=>i.id===n);if(!nx)return;
