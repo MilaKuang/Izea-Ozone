@@ -216,6 +216,10 @@ textarea{min-height:70px;resize:vertical}
 .pkl{overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column}
 .pkl div{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .pkl div:first-child{border-top:0}
+.pkw{display:contents}
+.pkl span{min-width:0}.pkl small{display:block;color:var(--mute);font-size:12.5px}.pkl .bad small{color:inherit}
+.pkx{border:0;background:transparent;color:var(--mute);width:36px;height:36px;display:grid;place-items:center;cursor:pointer}
+.pkcat{display:grid;gap:5px}.pkcat>small{color:var(--mute);font-size:12.5px}
 .pkl i{width:14px;height:14px;border-radius:99px;border:2px solid var(--line2)}
 .pkl em{font-style:normal;color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
 .pkl .ok{color:var(--acc)}.pkl .ok span{color:var(--ink)}.pkl .bad{color:var(--neg)}
@@ -588,7 +592,7 @@ function routeFrom(q){
 }
 function softReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{try{await loadAll();
   if(chatBusy()){const l=$("#chatlist"),cid=S.admin&&!S.viewAs?S.chatWith:(S.viewAs||S.me.id);if(l&&cid)l.innerHTML=bubbles(cid);paintBadges()}
-  else if(!$(".overlay")&&!$(".scan"))render();else S.dirty=true}catch(e){}},400)}
+  else if(!$(".overlay")&&!$(".scan"))render();else{S.dirty=true;batchPaint()}}catch(e){}},scanState&&scanState.batch?1500:400)}
 function subscribe(){
   const ch=sb.channel("consign-live");
   ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"]:[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
@@ -616,7 +620,7 @@ async function enter(session){
       S.me={id:session.user.id,email:session.user.email,name:nm||"Admin"};S.tab=S.tab==="home"?"overview":S.tab;
     }
     routeFrom(location.search);if(location.search)history.replaceState(null,"",location.pathname);
-    await loadAll();subscribe();render();pushRefresh();
+    await loadAll();subscribe();render();pushRefresh();batchResume();
     if(!S.admin)setTimeout(maybeWelcome,400);
   }catch(e){toast(errText(e));renderLogin(/consign_|profiles|c_is_admin/.test(String(e&&e.message))?"The consigner portal isn't set up yet. Run consign.sql in Supabase.":"")}
 }
@@ -1081,21 +1085,21 @@ function trackingSheet(cl){
 // ---------- scanning ----------
 let scanState=null;
 async function openScanner(opt){
-  opt=opt||{};
-  if(!opt.onCert&&!S.rules.some(r=>r.active&&r.kind==="slab")){toast("We're not taking slabs right now");return}
-  const o=document.createElement("div");o.className="scan"+(opt.panel?" haspanel":"");
+  if(!opt)return claimScan();
+  const o=document.createElement("div");o.className="scan haspanel";
   o.innerHTML='<video playsinline muted autoplay></video><div class="guide"></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm"></div>'+
-    (opt.panel?'<div class="bot pnl"><div class="zoomb" id="scz" hidden></div><div id="scp" class="pk"></div></div>':'<div class="bot"><div class="zoomb" id="scz" hidden></div><button class="btn sec block" id="sct">'+ic("keyboard",20)+"Type the cert number</button></div>");
+    '<div class="bot pnl"><div class="zoomb" id="scz" hidden></div><div class="pk"><div id="scp" class="pkw"></div><div class="pktype"><input id="pkc" inputmode="numeric" enterkeyhint="done" placeholder="Or type a cert" autocomplete="off"><button class="btn sm sec" id="pkgo">'+esc(opt.typeLabel||"Check")+"</button></div></div></div>";
   document.body.appendChild(o);document.body.classList.add("noscroll");
-  const st=scanState={o,stop:false,stream:null,worker:null,busy:false,last:"",lastAt:0};
-  const paintPanel=()=>{if(!opt.panel)return;$("#scp",o).innerHTML=opt.panel()+'<div class="pktype"><input id="pkc" inputmode="numeric" placeholder="Or type a cert" autocomplete="off"><button class="btn sm sec" id="pkgo">Check</button></div>';
-    $("#pkdone",o).addEventListener("click",()=>{stopScanner();opt.onDone&&opt.onDone()});
-    const go=()=>{const c=$("#pkc",o).value.replace(/\D/g,"");if(c.length>=6)handle(c)};$("#pkgo",o).addEventListener("click",go);$("#pkc",o).addEventListener("keydown",e=>{if(e.key==="Enter")go()})};
+  const st=scanState={o,stop:false,stream:null,worker:null,busy:false,last:"",lastAt:0,batch:!!opt.batch};
+  // only the list repaints, so a cert being typed is never wiped
+  const paintPanel=()=>{const w=$("#scp",o),l=$(".pkl",w),y=l?l.scrollTop:0;w.innerHTML=opt.panel();const l2=$(".pkl",w);if(l2)l2.scrollTop=y;
+    $("#pkdone",w).addEventListener("click",()=>{stopScanner();opt.onDone&&opt.onDone()});if(opt.wire)opt.wire(w)};
+  const typed=()=>{const i=$("#pkc",o),c=i.value.replace(/\D/g,"");if(c.length>=6){i.value="";handle(c)}};
+  $("#pkgo",o).addEventListener("click",typed);$("#pkc",o).addEventListener("keydown",e=>{if(e.key==="Enter")typed()});
   const flash=(ok,msg)=>{const m=$("#scm",o);m.textContent=msg;m.className="msg "+(ok?"good":"bad");clearTimeout(st.ft);st.ft=setTimeout(()=>{m.textContent="";m.className="msg"},2200)};
-  const handle=cert=>{const r=opt.onCert(cert);flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(r.ok?40:[60,60,60]);if(window.scanSound)window.scanSound(!!r.ok);paintPanel()};
-  paintPanel();
-  $("#scx",o).addEventListener("click",()=>{stopScanner();if(opt.onDone)opt.onDone()});
-  const tb=$("#sct",o);if(tb)tb.addEventListener("click",()=>{stopScanner();typeCert()});
+  const handle=(cert,v)=>{const r=opt.onCert(cert,v);flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(r.ok?40:[60,60,60]);if(window.scanSound)window.scanSound(!!r.ok);paintPanel()};
+  st.repaint=paintPanel;st.flash=flash;paintPanel();
+  $("#scx",o).addEventListener("click",()=>{stopScanner();const f=opt.onClose||opt.onDone;if(f)f()});
   try{
     st.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
   }catch(e){$("#scm",o).textContent="Camera is blocked. Allow camera access for this site, or type the cert number.";return}
@@ -1104,9 +1108,9 @@ async function openScanner(opt){
   setupZoom(st,$("#scz",o));
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
   const hit=cert=>{if(st.stop)return;
-    if(opt.continuous){if(cert===st.last&&Date.now()-st.lastAt<2500)return;st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert);return}
-    $(".guide",o).classList.add("hit");if(navigator.vibrate)navigator.vibrate(40);if(window.scanSound)window.scanSound(true);st.stop=true;
-    grabPhoto(v).then(photo=>{st.stop=false;stopScanner();lookupCert(cert,"PSA",photo)})};
+    // a slab still in view stays quiet until another one is read or it has been gone a moment
+    if(cert===st.last&&Date.now()-st.lastAt<2500){if(opt.batch)st.lastAt=Date.now();return}
+    st.last=cert;st.lastAt=Date.now();const g=$(".guide",o);g.classList.add("hit");setTimeout(()=>g.classList.remove("hit"),400);handle(cert,v)};
   let det=null;
   try{st.worker=new Worker("../scan-worker.js");st.worker.onmessage=e=>{st.busy=false;const r=e.data&&e.data.r;if(r&&r.cert)hit(r.cert)};st.worker.onerror=()=>{st.worker=null}}catch(e){st.worker=null}
   if(!st.worker&&"BarcodeDetector" in window){try{det=new BarcodeDetector({formats:["code_128","qr_code"]})}catch(e){}}
@@ -1114,8 +1118,11 @@ async function openScanner(opt){
   const tick=async()=>{
     if(st.stop)return;
     if(!st.busy&&v.videoWidth){
-      // read the middle band of the frame (where the guide box is)
-      const W=v.videoWidth,H=v.videoHeight,cw=Math.round(W*.86),ch=Math.round(H*.42),sx=Math.round((W-cw)/2),sy=Math.round((H-ch)/2),k=Math.min(1,1280/cw);
+      // read the part of the frame behind the guide box, plus some room above and below it
+      const W=v.videoWidth,H=v.videoHeight,vr=v.getBoundingClientRect(),gr=$(".guide",o).getBoundingClientRect(),z=Math.max(vr.width/W,vr.height/H)||1,
+        ox=(W*z-vr.width)/2,oy=(H*z-vr.height)/2,pad=gr.height*.4,
+        sx=Math.max(0,Math.round((gr.left-vr.left+ox)/z)),sy=Math.max(0,Math.round((gr.top-vr.top-pad+oy)/z)),
+        cw=Math.max(1,Math.min(W-sx,Math.round(gr.width/z))),ch=Math.max(1,Math.min(H-sy,Math.round((gr.height+pad*2)/z))),k=Math.min(1,1280/cw);
       cv.width=Math.round(cw*k);cv.height=Math.round(ch*k);cx.drawImage(v,sx,sy,cw,ch,0,0,cv.width,cv.height);
       if(st.worker){const img=cx.getImageData(0,0,cv.width,cv.height);st.busy=true;st.worker.postMessage({id:++id,w:img.width,h:img.height,buf:img.data.buffer,level:"fast"},[img.data.buffer])}
       else if(det){st.busy=true;try{const r=await det.detect(cv);const t=r.map(x=>x.rawValue).map(certFrom).find(Boolean);if(t)hit(t)}catch(e){}st.busy=false}
@@ -1158,6 +1165,107 @@ async function savePhoto(itemId,blob){
 }
 const certFrom=t=>{const s=String(t||"").trim(),m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
 function stopScanner(){const st=scanState;if(!st)return;st.stop=true;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());if(st.worker)st.worker.terminate();st.o.remove();scanState=null;if(!$(".overlay"))document.body.classList.remove("noscroll")}
+// ---------- consigner: scan many slabs in a row, each one saved to the draft claim as it is read ----------
+const slabRulesOn=()=>S.rules.filter(r=>r.active&&r.kind==="slab");
+const catName=r=>String(r.name||"").replace(/ slabs$/i,"");
+const weBuy=rs=>"We only buy "+rs.map(catName).join(" and ")+" slabs";
+const CAT_KEY="consign-scan-cat";
+let scanCat="";try{scanCat=localStorage.getItem(CAT_KEY)||""}catch(e){}
+const catRule=()=>{const l=slabRulesOn();return l.find(r=>r.id===scanCat)||l[0]};
+// rows: {cert, rule, photo, st: wait | ok | no | fail, id, why}
+const batch={rows:[],running:null,photos:Promise.resolve()};
+// scans not saved yet are also kept on this phone, so closing the app never loses them
+const batchKey=()=>"consign-scan-queue-"+S.me.id;
+const batchKeep=()=>{try{const l=batch.rows.filter(x=>x.st==="wait"||x.st==="fail").map(x=>({cert:x.cert,rule:x.rule}));if(l.length)localStorage.setItem(batchKey(),JSON.stringify(l));else localStorage.removeItem(batchKey())}catch(e){}};
+// opening the app again: finish saving what was left
+async function batchResume(){
+  if(S.admin)return;let l=[];try{l=JSON.parse(localStorage.getItem(batchKey())||"[]")}catch(e){}
+  l=l.filter(x=>x&&x.cert&&!batch.rows.some(r=>r.cert===x.cert)&&!draftItems().some(i=>i.cert===x.cert));
+  if(!l.length){batchKeep();return}
+  l.forEach(x=>batch.rows.push({cert:x.cert,rule:x.rule,photo:null,st:"wait"}));
+  toast("Saving "+plural(l.length,"slab")+" from your last scan");await batchRun();
+  const left=batch.rows.filter(x=>x.st==="fail").length,no=batch.rows.filter(x=>x.st==="no");
+  if(left)toast(plural(left,"slab")+" still not saved. Open the scanner to try again");else if(no.length)toast(plural(no.length,"slab")+" not added: "+no[0].why);
+  await loadAll().catch(()=>{});if(!scanState&&!$(".overlay"))render();
+}
+const batchPaint=()=>{batchKeep();if(scanState&&scanState.batch)scanState.repaint()};
+const batchLeft=()=>batch.rows.filter(x=>x.st==="wait").length;
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+// one at a time, in the order scanned; a dropped connection is tried again
+function batchRun(){
+  if(batch.running)return batch.running;
+  return batch.running=(async()=>{let x;while((x=batch.rows.find(r=>r.st==="wait"))){await batchAdd(x);batchPaint()}})().finally(()=>{batch.running=null});
+}
+async function batchAdd(x){
+  const no=why=>{x.st="no";x.why=why;x.photo=null;if(window.scanSound)window.scanSound(false);if(scanState&&scanState.batch)scanState.flash(false,why)};
+  for(let t=0;t<3;t++){
+    if(t)await nap(1500*t);
+    try{
+      const pk=await sb.rpc("consign_peek",{p_cert:x.cert});if(pk.error)throw pk.error;
+      const k=pk.data||{},rs=slabRulesOn();
+      if(k.notfound)return no("PSA has no slab with cert "+x.cert);
+      let rule=rs.find(r=>r.id===x.rule)||rs[0];
+      if(k.known&&k.game){const m=rs.find(r=>r.game===k.game);if(!m)return no(k.game==="other"?weBuy(rs):"We're not buying these slabs right now");if(m.game!==rule.game)rule=m}
+      const r=await sb.rpc("consign_add",{p_rule:rule.id,p_grader:"PSA",p_cert:x.cert});
+      if(r.error){
+        // the first try got through but its answer was lost
+        if(t&&/already in your claim/i.test(errText(r.error))){await loadAll();const it=draftItems().find(i=>i.cert===x.cert);if(it)x.id=it.id}
+        else if(r.error.code==="P0001")return no(errText(r.error));
+        else throw r.error;
+      }else x.id=r.data;
+      x.st="ok";x.name=k.name||"";
+      const b=x.photo,id=x.id;x.photo=null;
+      if(b&&id)batch.photos=batch.photos.then(async()=>savePhoto(id,await b)).catch(()=>{});
+      return;
+    }catch(e){x.why=errText(e)}
+  }
+  x.st="fail";if(scanState&&scanState.batch)scanState.flash(false,"No connection. Tap the slab to try again");
+}
+function claimScan(){
+  if(!slabRulesOn().length){toast("We're not taking slabs right now");return}
+  // keep anything still saving or not saved from last time
+  batch.rows=batch.rows.filter(x=>x.st==="wait"||x.st==="fail");
+  const itemOf=x=>x.id?S.items.find(i=>i.id===x.id):null;
+  const row=x=>{const it=itemOf(x),bad=x.st==="no"||x.st==="fail"||(it&&it.ineligible),
+      nm=(it&&it.card_name)||x.name||"Cert "+x.cert,p=it&&it.est_payout!=null?money(it.est_payout):"",
+      sub=x.st==="no"?x.why:x.st==="fail"?"Not saved. Tap to try again":x.st==="wait"?"Saving":it&&it.ineligible?it.ineligible:[catName(ruleOf(it?it.rule_id:x.rule)||{}),p||"Price pending"].filter(Boolean).join(" | ");
+    return'<div class="'+(bad?"bad":x.st==="ok"?"ok":"")+'"'+(x.st==="fail"?' data-retry="'+esc(x.cert)+'" role="button"':"")+">"+(bad?ic("alert",16):x.st==="ok"?ic("check",16):"<i></i>")+"<span>"+esc(nm)+"<small>"+esc((nm==="Cert "+x.cert?"":"Cert "+x.cert+" | ")+sub)+"</small></span>"+
+      (x.st==="wait"?"<em></em>":'<button class="pkx" type="button" data-drop="'+esc(x.cert)+'" aria-label="Remove cert '+esc(x.cert)+'">'+ic("x",16)+"</button>")+"</div>"};
+  const panel=()=>{const rs=slabRulesOn(),cur=catRule(),ids=new Set(draftItems().map(i=>i.id));batch.rows.forEach(x=>{if(x.st==="ok"&&x.id)ids.add(x.id)});
+    return'<div class="pkh"><b>'+ids.size+"</b> in your claim | "+money(sum(draftItems(),i=>i.est_payout)||0)+" estimated"+(batchLeft()?" | saving "+batchLeft():"")+"</div>"+
+      (rs.length>1?'<div class="pkcat"><small>If we can\'t tell from the cert, count it as</small><div class="seg">'+rs.map(r=>'<button type="button" data-cat="'+esc(r.id)+'" class="'+(cur&&r.id===cur.id?"on":"")+'">'+esc(catName(r))+"</button>").join("")+"</div></div>":"")+
+      '<div class="pkl">'+(batch.rows.length?batch.rows.slice().reverse().map(row).join(""):'<p class="tiny" style="margin:6px 0">Scan one slab after another. Each one is added by itself.</p>')+'</div><button class="btn block" id="pkdone">Done scanning</button>'};
+  const wire=w=>{
+    $$("[data-cat]",w).forEach(b=>b.addEventListener("click",()=>{scanCat=b.dataset.cat;try{localStorage.setItem(CAT_KEY,scanCat)}catch(e){}batchPaint()}));
+    $$("[data-retry]",w).forEach(b=>b.addEventListener("click",e=>{if(e.target.closest("[data-drop]"))return;const x=batch.rows.find(r=>r.cert===b.dataset.retry);if(x&&x.st==="fail"){x.st="wait";batchPaint();batchRun()}}));
+    $$("[data-drop]",w).forEach(b=>b.addEventListener("click",async()=>{const x=batch.rows.find(r=>r.cert===b.dataset.drop);if(!x)return;b.disabled=true;
+      if(x.id&&!await api(sb.rpc("consign_remove",{p_item:x.id}))){b.disabled=false;return}
+      batch.rows=batch.rows.filter(r=>r!==x);S.items=S.items.filter(i=>i.id!==x.id);S.dirty=true;batchPaint()}));
+  };
+  openScanner({title:"Scan slabs",sub:"Keep going, each one saves by itself",batch:true,typeLabel:"Add",panel,wire,
+    onCert:(cert,v)=>{
+      const had=batch.rows.find(x=>x.cert===cert);
+      if(had){if(had.st==="fail"){had.st="wait";batchRun();return{ok:true,msg:"Trying "+cert+" again"}}return had.st==="no"?{ok:false,msg:had.why}:{ok:true,msg:"Already scanned"}}
+      if(draftItems().some(i=>i.cert===cert))return{ok:true,msg:"Already in your claim"};
+      batch.rows.push({cert,rule:(catRule()||{}).id,photo:v?grabPhoto(v):null,st:"wait"});batchKeep();batchRun();
+      return{ok:true,msg:"Scanned "+cert}},
+    onClose:async()=>{if(batchLeft())toast("Saving "+plural(batchLeft(),"slab"));await batchRun();await loadAll().catch(()=>{});if(!scanState&&!$(".overlay"))render()},
+    onDone:claimScanDone});
+}
+async function claimScanDone(){
+  const el=sheet('<h2>Saving your slabs</h2><p class="hint"><span class="spin"></span> One moment</p>');
+  await batchRun();await batch.photos;await loadAll().catch(()=>{});
+  if(!document.body.contains(el)){if(!scanState&&!$(".overlay"))render();return}
+  closeSheet(el);render();
+  const fail=batch.rows.filter(x=>x.st==="fail"),no=batch.rows.filter(x=>x.st==="no");
+  if(!fail.length&&!no.length){if(draftItems().length)reviewClaim();return}
+  const e2=sheet("<h2>"+plural(fail.length+no.length,"slab")+" not added</h2>"+
+    (no.length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"Set these aside</div><p>"+no.map(x=>"Cert "+esc(x.cert)+" | "+esc(x.why)).join("<br>")+"</p></div>":"")+
+    (fail.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+"No connection</div><p>"+fail.map(x=>"Cert "+esc(x.cert)).join("<br>")+"</p></div>":"")+
+    '<div class="actions">'+(fail.length?'<button class="btn" id="bre">Try again</button>':"")+(draftItems().length?'<button class="btn'+(fail.length?" sec":"")+'" id="brv">Review claim</button>':"")+'<button class="btn sec" id="bmore">Keep scanning</button></div>');
+  const on=(id,f)=>{const b=$(id,e2);if(b)b.addEventListener("click",()=>{closeSheet(e2);f()})};
+  on("#bre",()=>{fail.forEach(x=>{x.st="wait"});claimScanDone()});on("#brv",reviewClaim);on("#bmore",claimScan);
+}
 function typeCert(){
   const el=sheet('<h2>Add a slab</h2><p class="hint">Type the cert number from the label.</p><label>Grader</label><div class="seg" id="gr">'+["PSA","BGS","CGC","Other"].map((g,i)=>'<button type="button" data-v="'+g+'" class="'+(i?"":"on")+'">'+g+"</button>").join("")+'</div><label for="cn">Cert number</label><input id="cn" inputmode="numeric" autocomplete="off" placeholder="e.g. 81234567" maxlength="12"><div class="actions"><button class="btn" id="cgo">Check this slab</button><button class="btn sec" data-close>Cancel</button></div>');
   let g="PSA";$$("#gr button",el).forEach(b=>b.addEventListener("click",()=>{g=b.dataset.v;$$("#gr button",el).forEach(x=>x.classList.toggle("on",x===b))}));
@@ -1174,7 +1282,7 @@ async function lookupCert(cert,grader,photo){
   const k=(pk&&pk.data)||{};
   if(k.notfound)return showVerdict(el,{cert,grader,photo,res:{eligible:false,reason:"PSA has no slab with cert "+cert+". Check the number"}});
   let rule=k.game?slabRules.find(x=>x.game===k.game):null;
-  if(k.known&&k.game&&!rule)return showVerdict(el,{cert,grader,photo,res:{eligible:false,name:k.name,set:k.set,grade:k.grade,reason:k.game==="other"?"We only buy "+slabRules.map(x=>x.name.replace(/ slabs$/i,"")).join(" and ")+" slabs":"We're not buying these slabs right now"}});
+  if(k.known&&k.game&&!rule)return showVerdict(el,{cert,grader,photo,res:{eligible:false,name:k.name,set:k.set,grade:k.grade,reason:k.game==="other"?weBuy(slabRules):"We're not buying these slabs right now"}});
   if(!rule){
     if(slabRules.length===1)rule=slabRules[0];
     else rule=await new Promise(res=>{$("#lk",el).innerHTML='<h2>Cert '+esc(cert)+'</h2><p class="hint">What kind of slab is it?</p><div class="menu">'+slabRules.map(x=>'<button class="mi" data-r="'+x.id+'">'+ic("cards")+"<span>"+esc(x.name)+"</span></button>").join("")+"</div>";
@@ -1797,7 +1905,7 @@ function pickupScan(cid,ids){
   const exp=S.items.filter(i=>i.status==="approved"&&i.consigner_id===cid&&(!ids||ids.includes(i.id))),got=new Set(),extra=[];
   const name=profOf(cid).display_name,single=!!ids&&exp.length===1;
   const panel=()=>'<div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+(got.has(i.cert)?esc(i.cert):"cert ..."+esc(String(i.cert).slice(-3)))+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button>';
-  openScanner({title:single?"Check "+nameOf(exp[0]):"Pickup from "+name,sub:single?"Scan the slab to confirm its cert matches":"Scan each slab. Matches tick off below.",continuous:true,panel,
+  openScanner({title:single?"Check "+nameOf(exp[0]):"Pickup from "+name,sub:single?"Scan the slab to confirm its cert matches":"Scan each slab. Matches tick off below.",panel,
     onCert:cert=>{
       if(got.has(cert))return{ok:true,msg:"Already scanned"};
       const it=exp.find(i=>i.cert===cert);
