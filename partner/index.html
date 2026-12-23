@@ -516,7 +516,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=165;
+const APP_VERSION=166;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1098,7 +1098,7 @@ async function openScanner(opt){
   $("#pkgo",o).addEventListener("click",typed);$("#pkc",o).addEventListener("keydown",e=>{if(e.key==="Enter")typed()});
   const flash=(ok,msg)=>{const m=$("#scm",o);m.textContent=msg;m.className="msg "+(ok?"good":"bad");clearTimeout(st.ft);st.ft=setTimeout(()=>{m.textContent="";m.className="msg"},2200)};
   // r.dup: already scanned or already in the claim, so it gets the ledger's soft "already in" tap instead of the success chime
-  const handle=(cert,v)=>{const r=opt.onCert(cert,v),good=r.ok&&!r.dup;flash(r.ok,r.msg);if(navigator.vibrate)navigator.vibrate(good?40:[60,40,60]);if(window.scanSound)window.scanSound(good);paintPanel()};
+  const handle=(cert,v)=>{const r=opt.onCert(cert,v),good=r.ok&&!r.dup;flash(good,r.msg);if(navigator.vibrate)navigator.vibrate(good?40:[60,40,60]);if(window.scanSound)window.scanSound(good);paintPanel()};
   st.repaint=paintPanel;st.flash=flash;paintPanel();
   $("#scx",o).addEventListener("click",()=>{stopScanner();const f=opt.onClose||opt.onDone;if(f)f()});
   try{
@@ -1251,8 +1251,8 @@ function claimScan(){
   openScanner({title:"Scan slabs",sub:"Keep going, each one saves by itself",batch:true,typeLabel:"Add",panel,wire,
     onCert:(cert,v)=>{
       const had=batch.rows.find(x=>x.cert===cert);
-      if(had){if(had.st==="fail"){had.st="wait";batchRun();return{ok:true,msg:"Trying "+cert+" again"}}return had.st==="no"?{ok:false,msg:had.why}:{ok:true,dup:true,msg:"Already scanned "+cert}}
-      if(draftItems().some(i=>i.cert===cert))return{ok:true,dup:true,msg:"Already in your claim: "+cert};
+      if(had){if(had.st==="fail"){had.st="wait";batchRun();return{ok:true,msg:"Trying "+cert+" again"}}return had.st==="no"?{ok:false,msg:had.why}:{ok:true,dup:true,msg:"Already in: "+cert}}
+      if(draftItems().some(i=>i.cert===cert))return{ok:true,dup:true,msg:"Already in: "+cert};
       batch.rows.push({cert,rule:(catRule()||{}).id,photo:v?grabPhoto(v):null,st:"wait"});batchKeep();batchRun();
       return{ok:true,msg:"Scanned "+cert}},
     onClose:async()=>{if(batchLeft())toast("Saving "+plural(batchLeft(),"slab"));await batchRun();await loadAll().catch(()=>{});if(!scanState&&!$(".overlay"))render()},
@@ -1913,7 +1913,7 @@ function pickupScan(cid,ids){
   const panel=()=>'<div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+(got.has(i.cert)?esc(i.cert):"cert ..."+esc(String(i.cert).slice(-3)))+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button>';
   openScanner({title:single?"Check "+nameOf(exp[0]):"Pickup from "+name,sub:single?"Scan the slab to confirm its cert matches":"Scan each slab. Matches tick off below.",panel,
     onCert:cert=>{
-      if(got.has(cert))return{ok:true,msg:"Already scanned"};
+      if(got.has(cert))return{ok:true,dup:true,msg:"Already in: "+cert};
       const it=exp.find(i=>i.cert===cert);
       if(it){got.add(cert);
         if(single){setTimeout(()=>{stopScanner();setStatus([it.id],"received")},500);return{ok:true,msg:"Cert matches | marked received"}}
