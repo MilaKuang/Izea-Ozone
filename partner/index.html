@@ -516,7 +516,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=170;
+const APP_VERSION=171;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1627,7 +1627,7 @@ function dupsOf(it){
   other.filter(x=>x.status==="paid").forEach(x=>f.push("Consigned before: claim #"+((S.claims.find(c=>c.id===x.claim_id)||{}).seq||"?")+", paid "+when(x.status_at)));
   if(S.ledger&&S.ledger.has(String(it.cert))&&!["denied","qc_failed","paid"].includes(it.status))f.push("Duplicate: this cert is still in our ledger stock");
   return f}
-function flagsOf(it){const f=dupsOf(it);if(it.ineligible&&!f.includes(it.ineligible))f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");if((it.flags||[]).includes("scan_mismatch"))f.push("Scan photo doesn't look like the PSA card for this cert: check the slab before approving");return f}
+function flagsOf(it){const f=dupsOf(it);if(it.ineligible&&!f.includes(it.ineligible))f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");if((it.flags||[]).includes("pickup_add"))f.push("Added at pickup by an admin (not in the claim they sent)");if((it.flags||[]).includes("scan_mismatch"))f.push("Scan photo doesn't look like the PSA card for this cert: check the slab before approving");return f}
 // the slab's photo with its grade on it (tap to see it big): PSA's photo first, the photo taken while scanning second
 function slabPic(it){
   const u=picOf(it),g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
@@ -1950,10 +1950,15 @@ function pickupResult(cid,exp,got,extra,ids){
   const hit=exp.filter(i=>got.has(i.cert)),miss=exp.filter(i=>!got.has(i.cert));
   const el=sheet('<h2>Pickup check</h2><p class="hint">'+esc(profOf(cid).display_name)+" | "+hit.length+" of "+exp.length+" approved slabs scanned</p>"+
     (miss.length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+plural(miss.length,"slab")+" missing</div><p>"+miss.map(i=>esc(nameOf(i))+" | cert "+esc(i.cert)).join("<br>")+"</p></div>":'<div class="verdict ok"><div class="vt">'+ic("check",18)+"Every approved slab is here</div></div>")+
-    (extra.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+plural(extra.length,"slab")+" not expected</div><p>"+extra.map(x=>"Cert "+esc(x.cert)+" | "+esc(x.why)).join("<br>")+"</p></div>":"")+
+    (extra.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+plural(extra.length,"slab")+' not expected</div><p class="tiny" style="margin:4px 0 6px">Set these aside, or add one to this claim if '+esc(profOf(cid).display_name)+' meant to send it.</p>'+extra.map(x=>'<div class="pkx" style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1;min-width:0">Cert '+esc(x.cert)+" | "+esc(x.why)+"</span>"+(x.added?'<span class="pill ok">Added</span>':'<button class="btn sm sec" data-xadd="'+esc(x.cert)+'">'+ic("plus",14)+"Add to claim</button>")+"</div>").join("")+"</div>":"")+
     '<div class="actions">'+(hit.length?'<button class="btn" id="pkok">'+ic("box",20)+"Mark "+plural(hit.length,"slab")+" received</button>":"")+'<button class="btn sec" id="pkmore">Keep scanning</button></div><button class="btn sec block" style="margin-top:8px" data-close>Close without saving</button>');
   const ok=$("#pkok",el);if(ok)ok.addEventListener("click",()=>{closeSheet(el);setStatus(hit.map(i=>i.id),"received")});
   $("#pkmore",el).addEventListener("click",()=>{closeSheet(el);pickupScan(cid,ids)});
+  // an extra slab the consigner brought but didn't submit: an admin can put it in this claim, as received
+  const claim=exp.length?exp[0].claim_id:((S.claims.filter(c=>c.consigner_id===cid&&c.status==="submitted")[0])||{}).id;
+  $$("[data-xadd]",el).forEach(b=>b.addEventListener("click",async()=>{const x=extra.find(e=>e.cert===b.dataset.xadd);if(!x||!claim){toast("No claim to add it to");return}
+    b.disabled=true;const r=await api(sb.rpc("consign_admin_add",{p_claim:claim,p_cert:x.cert}));
+    if(!r){b.disabled=false;return}x.added=true;toast("Added cert "+x.cert+" to the claim as received");await loadAll();b.replaceWith(Object.assign(document.createElement("span"),{className:"pill ok",textContent:"Added"}))}));
 }
 
 // ---------- admin: repacker CSV (what LastPack or Triumph accepted) ----------
