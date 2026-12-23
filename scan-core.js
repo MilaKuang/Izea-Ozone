@@ -114,7 +114,7 @@ const TILT_PLAN=[["fine","f"],["coarse","l"],["fine","l"],["coarse","f"],["fine"
 // share of the frame that is blown-out white (glare), for the on-screen hint
 function glareOf(l){let n=0;for(let i=0;i<l.length;i+=3)if(l[i]>=250)n++;return n/(l.length/3)}
 // level "fast": for live video, ~1 heavy step per frame. "full": every step, for a still photo.
-async function readFrame(id,level,state){
+async function readFrame0(id,level,state){
   const w=id.width,h=id.height,t0=Date.now();
   let r=await zread(id);if(r)return Object.assign(r,{how:"raw"});
   const l=lumOf(id),glare=glareOf(l),fl=flatten(l,w,h,Math.max(6,Math.round(w/70)),0.15);
@@ -147,6 +147,19 @@ async function readFrame(id,level,state){
     if(r)return Object.assign(r,{how:"bars",glare});
   }
   return{cert:null,glare,ms:Date.now()-t0};
+}
+// ITF and Code 39 have no checksum, so a blurry frame (scanning fast) can come back as a cert that doesn't exist.
+// On live video those only count once two frames in a row agree; Code 128 and QR are checked by their own checksum.
+// PSA certs never start with 0, so a read that does is a misread.
+const SAFE={Code128:1,QRCode:1};
+async function readFrame(id,level,state){
+  const r=await readFrame0(id,level,state);
+  if(!r||!r.cert)return r;
+  if(r.cert[0]==="0")return Object.assign(r,{cert:null,why:"leading0"});
+  if(!state||level==="full"||SAFE[r.format])return r;
+  const now=Date.now(),p=state.pend;
+  if(p&&p.cert===r.cert&&now-p.at<1500){state.pend=null;return r}
+  state.pend={cert:r.cert,at:now};return Object.assign(r,{cert:null,why:"confirm"});
 }
 G.ScanCore={OPT,readFrame,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
 })(typeof self!=="undefined"?self:window);

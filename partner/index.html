@@ -516,7 +516,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=162;
+const APP_VERSION=164;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1163,7 +1163,7 @@ async function savePhoto(itemId,blob){
   try{const up=await sb.storage.from("consign-photos").upload(path,blob,{contentType:"image/jpeg"});if(up.error)throw up.error;
     const r=await sb.rpc("consign_set_photo",{p_item:itemId,p_path:path});if(r.error)throw r.error;return true}catch(e){toast("The photo didn't save: "+errText(e));return false}
 }
-const certFrom=t=>{const s=String(t||"").trim(),m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)(\d{7,10})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^\d{7,10}$/.test(d)?d:null};
+const certFrom=t=>{const s=String(t||"").trim(),m=s.match(/(?:cert(?:ificate)?[^0-9]{0,12}|\/)([1-9]\d{6,9})(?!\d)/i);if(m)return m[1];const d=s.replace(/[\s-]/g,"");return /^[1-9]\d{6,9}$/.test(d)?d:null};
 function stopScanner(){const st=scanState;if(!st)return;st.stop=true;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());if(st.worker)st.worker.terminate();st.o.remove();scanState=null;if(!$(".overlay"))document.body.classList.remove("noscroll")}
 // ---------- consigner: scan many slabs in a row, each one saved to the draft claim as it is read ----------
 const slabRulesOn=()=>S.rules.filter(r=>r.active&&r.kind==="slab");
