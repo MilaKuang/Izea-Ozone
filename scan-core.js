@@ -152,6 +152,8 @@ async function readFrame0(id,level,state){
 async function readFrame(id,level,state){
   const r=await readFrame0(id,level,state);
   if(r&&r.cert&&r.cert[0]==="0")return Object.assign(r,{cert:null,why:"leading0"});
+  // PSA certs run up to the 100-million range: a 9-digit read starting 2-9 or a 10-digit barcode read is a misread
+  if(r&&r.cert&&r.format!=="QRCode"&&(r.cert.length>9||(r.cert.length===9&&r.cert[0]!=="1")))return Object.assign(r,{cert:null,why:"range"});
   return r;
 }
 G.ScanCore={OPT,readFrame,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
