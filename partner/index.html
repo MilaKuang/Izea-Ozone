@@ -254,7 +254,7 @@ body.selmode.gridv main .arow.picked:not(.pay),body.selmode main .arow.picked{bo
 body.selmode #app{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
 #selbar{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;padding:0 10px;pointer-events:none}
 .stp{text-align:right}.stp small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
-body.selmode #toast{bottom:calc(190px + env(safe-area-inset-bottom))}
+body.selmode #toast{bottom:calc(190px + env(safe-area-inset-bottom))}body.selmode.selbig #toast{bottom:calc(244px + env(safe-area-inset-bottom))}body.selmode.selbig #app{padding-bottom:calc(264px + env(safe-area-inset-bottom))}
 .rvhb .qhead{padding-bottom:8px}
 .qfoot{display:flex;gap:10px;padding:16px 0 6px}.qfoot:empty{display:none}.qfoot .qbtns{display:flex;flex-direction:row;flex:1;gap:10px;margin:0}.qfoot .btn{min-height:44px;flex:1 1 0;min-width:0;margin:0;white-space:nowrap}
 @media(max-width:430px){.mtx{display:none}header{gap:9px}}
@@ -500,6 +500,7 @@ nav .cnt.q{background:var(--line2);color:var(--ink)}
   body.chatfix #app{left:216px;transform:none;height:100%;padding-bottom:0;margin:0 auto}body.chatfix nav{position:fixed}
 }
 .subt button{white-space:nowrap;font-size:13.5px;padding:11px 2px}
+.ck{display:flex;align-items:center;gap:10px;margin:0;min-height:44px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}.ck input{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--acc)}
 .calc .tot span small{font-weight:500;color:var(--mute);margin-top:2px}
 .crow2{align-items:flex-start;padding:14px}
 .gridv .arow:not(.pay) .flag{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -621,7 +622,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=177;
+const APP_VERSION=178;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1929,6 +1930,7 @@ const redraw=()=>{const y=scrollY;if(S.tab==="review")rvPaint();else if($("#afl"
 // ---------- admin: select several slabs and act on all of them ----------
 const SELOK={review:["submitted"],qc:["approved","received"],payouts:["qc_passed","locked"]};
 const selBtn=()=>'<button class="btn sm '+(S.sel?"ink":"sec")+'" type="button" data-act="sel-mode">'+(S.sel?"Done":"Select")+"</button>";
+const selShown=l=>{if(!S.sel)return"";const a=l.flatMap(x=>x.items);return selAll(a).replace("Select all ","All ")};
 const selItems=()=>[...(S.sel||[])].map(itemById).filter(i=>i&&(SELOK[S.tab]||[]).includes(i.status));
 function selOff(){S.sel=null;selBar()}
 function selTap(id){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);const on=S.sel.has(id);$$('#app [data-item="'+id+'"]').forEach(x=>x.classList.toggle("picked",on));selBar()}
@@ -1940,7 +1942,7 @@ function selBar(){
   if(!b){b=document.createElement("div");b.id="selbar";document.body.appendChild(b);b.addEventListener("click",e=>{const x=e.target.closest("[data-s]");if(x)selDo(x.dataset.s)})}
   const l=selItems(),st=l.length?l[0].status:"",B=(k,t,c)=>'<button type="button" class="btn sm '+(c==null?"sec":c)+'" data-s="'+k+'">'+t+"</button>";
   const ops={submitted:B("deny","Deny","bad")+B("approve","Approve",""),approved:B("unapprove","Undo approval")+B("deny","Deny","bad"),received:B("unreceive","Not received")+B("fail","Fail","bad")+B("price","Price and pass",""),qc_passed:B("lock","We got paid, lock them",""),locked:B("unlock","Unlock")+B("pay","Pay","")}[st]||"";
-  b.innerHTML='<div class="selin"><div class="selt"><b>'+(l.length?plural(l.length,"slab")+" selected":"Tap slabs to select them")+"</b>"+(l.length?'<span class="num">'+money(sum(l,i=>valOf(i).p||0))+" payout</span>":"")+"</div>"+(ops?'<div class="selops">'+ops+"</div>":"")+"</div>";
+  b.innerHTML='<div class="selin"><div class="selt"><b>'+(l.length?plural(l.length,"slab")+" selected":"Tap slabs to select them")+"</b>"+(l.length?'<span class="num">'+money(sum(l,i=>valOf(i).p||0))+" payout</span>":"")+"</div>"+(ops?'<div class="selops">'+ops+"</div>":"")+(LPOK.includes(st)?'<div class="selops">'+B("lp",ic("send",16)+"Send to LastPack")+"</div>":"")+"</div>";document.body.classList.toggle("selbig",LPOK.includes(st));
 }
 async function selDo(k){
   const l=selItems();if(!l.length)return;const ids=l.map(i=>i.id);
@@ -1949,12 +1951,61 @@ async function selDo(k){
     const ok=l.filter(i=>!i.ineligible&&i.estimate_value!=null&&!(i.flags||[]).includes("scan_mismatch")),n=l.length-ok.length;
     if(!ok.length){toast("These need a look one at a time: they fail a rule, have no price, or don't match their photo");return}
     selOff();await setStatus(ok.map(i=>i.id),"approved");if(n)toast(plural(ok.length,"slab")+" approved | "+n+" left for a closer look");return}
+  if(k==="lp")return lpSheet(l);
   if(k==="price")return qcBulk(ids);
   if(k==="deny")return denySheet(ids);
   if(k==="fail")return qcFail(ids);
   if(k==="pay"){if(new Set(l.map(i=>i.claim_id)).size>1){toast("A payout covers one claim. Select slabs from one claim");return}return paySheet(ids)}
   const to={unapprove:["submitted","back in review"],unreceive:["approved","back to waiting to arrive"],lock:["locked"],unlock:["qc_passed"]}[k];if(!to)return;
   selOff();await setStatus(ids,to[0],null,!!to[1]);if(to[1])toast(plural(ids.length,"slab")+" "+to[1]);
+}
+
+// ---------- admin: send selected slabs to LastPack ----------
+// same files the ledger's Send to LastPack makes: Pokemon and Dragon Ball apart, one cert per line, and an invoice with each
+const LPOK=["received","qc_passed"],LP_CATS=[["pokemon","Pokemon","pokemon"],["dbz","Dragon Ball","dragonball"]],LP_LIST="repack-send-list",LP_SENT="cp-lp-sent";
+const lpCat=i=>{const g=ruleOf(i.rule_id).game;return g==="dbfw"?"dbz":g==="pokemon"?"pokemon":/dragon ?ball/i.test(nameOf(i)+" "+(i.set_name||""))?"dbz":"pokemon"};
+const lpMkt=i=>+(i.final_value??i.qc_value??i.cl_green??i.estimate_value)||0;
+const lpDesc=i=>[i.card_name||nameOf(i),(i.grader||"PSA")+" "+gradeOf(i)].filter(Boolean).join(" ").trim();
+const lpRate=()=>{try{return +localStorage.getItem("consign-rate-lastpack")||92}catch(e){return 92}};
+const lpSent=()=>{try{return JSON.parse(localStorage.getItem(LP_SENT)||"{}")||{}}catch(e){return{}}};
+function lpMark(l){try{const m=lpSent(),d=todayISO();l.forEach(i=>{m[i.cert]=d});const k=Object.keys(m);k.slice(0,Math.max(0,k.length-8000)).forEach(c=>delete m[c]);localStorage.setItem(LP_SENT,JSON.stringify(m))}catch(e){}}
+function lpInvoice(l,cat){
+  const r=lpRate(),at=n=>round2(n*r/100),pad=(t,n)=>(t+" ".repeat(n)).slice(0,Math.max(n,t.length+1)),tot=round2(sum(l,lpMkt)),by=new Map();
+  l.forEach(i=>{const k=profOf(i.consigner_id).display_name;by.has(k)?by.get(k).push(i):by.set(k,[i])});
+  return["LASTPACK SLABS | "+cat.toUpperCase(),"Date: "+shortD(todayISO())+", "+todayISO().slice(0,4),"Slabs: "+l.length,"",
+    ...l.map((i,n)=>(n+1)+". "+lpDesc(i)+"\n   Cert "+i.cert+" | Consignment ("+profOf(i.consigner_id).display_name+")\n   Market "+money(lpMkt(i))+" | At "+r+"% "+money(at(lpMkt(i)))),"","----------------------------------------",
+    pad("Total market",24)+money(tot),pad("Sale at "+r+"%",24)+money(at(tot)),"",...[...by].map(([k,v])=>{const m=round2(sum(v,lpMkt));return pad(k+" ("+v.length+")",24)+money(m)+" market | "+money(at(m))}),
+    "","Market is the QC price, or the Card Ladder value before QC. Sale assumes LastPack pays "+r+"% of market."].join("\n")+"\n";
+}
+// one share on a phone, one download each on a computer. False when the share was cancelled
+async function saveFiles(list){
+  const files=list.map(x=>new File([x.text],x.name,{type:x.mime}));
+  try{if(/iphone|ipad|android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return true}}catch(e){if(e&&e.name==="AbortError")return false}
+  for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);await new Promise(r=>setTimeout(r,400))}
+  return true;
+}
+function lpSheet(sel){
+  const seen=new Set(),all=sel.filter(i=>i.cert&&!seen.has(i.cert)&&seen.add(i.cert)),noCert=sel.length-all.length,sent=lpSent(),again=all.filter(i=>sent[i.cert]),notQC=all.filter(i=>i.status==="received").length;
+  if(!all.length){toast("These slabs have no cert number");return}
+  const el=sheet('<h2>Send to LastPack</h2><p class="hint" id="lph"></p><div class="calc" id="lpc" style="margin-top:12px"></div>'+
+    (again.length?'<label class="ck" style="margin-top:8px"><input type="checkbox" id="lpx" checked> Leave out '+(again.length===all.length&&again.length===1?"the one":again.length)+" already sent from this phone</label>":"")+
+    '<label class="ck" style="margin-top:8px"><input type="checkbox" id="lpi" checked> Include the invoice</label>'+
+    (noCert?'<p class="pdiff">'+plural(noCert,"slab")+" left out: no cert number or the same cert twice.</p>":"")+
+    (notQC?'<p class="tiny" style="margin:12px 2px 0">'+(notQC===1?"1 slab hasn't":notQC+" slabs haven't")+" been priced yet. If you import LastPack's file before pricing, the consigner is paid on LastPack's value instead of your QC price.</p>":"")+
+    '<div class="actions" style="flex-direction:column"><button class="btn block" id="lpg"></button><button class="btn sec block" id="lpa">Add to the Send to LastPack list</button></div><p class="tiny" style="margin:8px 2px 0">The list is the one in Menu > Send to LastPack on this phone. Use it to send these together with your own slabs.</p><button class="btn sec block" style="margin-top:14px" data-close>Cancel</button>');
+  const x=$("#lpx",el),list=()=>x&&x.checked?all.filter(i=>!sent[i.cert]):all,cats=l=>LP_CATS.map(([k,n,f])=>({k,n,f,l:l.filter(i=>lpCat(i)===k)})).filter(c=>c.l.length);
+  const paint=()=>{const l=list(),c=cats(l),m=round2(sum(l,lpMkt));$("#lph",el).textContent=plural(l.length,"slab")+(c.length>1?" in two files, since LastPack takes Pokemon and Dragon Ball separately.":" with one cert per line, the way LastPack takes them.");
+    $("#lpc",el).innerHTML=c.map(v=>"<div><span>"+v.n+"<small>"+plural(v.l.length,"slab")+'</small></span><b class="num">'+money(sum(v.l,lpMkt))+"</b></div>").join("")+'<div class="tot"><span>At '+lpRate()+'%<small>what LastPack should pay</small></span><b class="num">'+money(round2(m*lpRate()/100))+"</b></div>";
+    $("#lpg",el).innerHTML=ic("download",18)+(c.length>1?"Get both CSVs":"Get the CSV");$("#lpg",el).disabled=$("#lpa",el).disabled=!l.length};
+  if(x)x.addEventListener("change",paint);paint();
+  const done=(l,t)=>{lpMark(l);closeSheet(el);selOff();redraw();toast(t)};
+  $("#lpg",el).addEventListener("click",async()=>{const l=list(),t=todayISO(),inv=$("#lpi",el).checked,files=[];
+    cats(l).forEach(c=>{files.push({name:"lastpack-"+c.f+"-certs-"+t+".csv",text:c.l.map(i=>i.cert).join("\r\n")+"\r\n",mime:"text/csv"});if(inv)files.push({name:"lastpack-"+c.f+"-invoice-"+t+".txt",text:lpInvoice(c.l,c.n),mime:"text/plain"})});
+    if(await saveFiles(files))done(l,plural(l.length,"cert")+" exported for LastPack")});
+  $("#lpa",el).addEventListener("click",()=>{const l=list();try{const cur=JSON.parse(localStorage.getItem(LP_LIST)||"[]"),have=new Set(cur.map(c=>c.cert)),add=l.filter(i=>!have.has(i.cert));
+      // the list keeps its newest first and its CSV reads oldest first
+      localStorage.setItem(LP_LIST,JSON.stringify(add.map(i=>({cert:i.cert,desc:lpDesc(i),mv:lpMkt(i),who:profOf(i.consigner_id).display_name,cat:lpCat(i),src:"consign",at:Date.now()})).reverse().concat(cur)));
+      done(l,plural(add.length,"slab")+" added to the list"+(add.length<l.length?" | "+(l.length-add.length)+" already on it":""))}catch(e){toast("This phone couldn't save the list. Get the CSV instead")}});
 }
 
 // ---------- admin: find any slab ----------
@@ -2122,7 +2173,7 @@ function qcList(){
   const v=qcView(),all=claimsWith([v==="wait"?"approved":"received"]);
   if(!all.length)return v==="wait"?'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>':'<div class="empty"><b>Nothing at QC</b>Mark slabs Received when they arrive.</div>';
   const l=onlyHits(all),key=v==="wait"?"w:":"q:";if(!l.length)return afNone;
-  const h='<div class="sech"><span class="tiny">'+plural(sum(l,x=>x.items.length),"slab")+" | "+plural(l.length,"claim")+'</span><span class="shr">'+viewBtn()+selBtn()+qAll(l,key)+"</span></div>";
+  const h='<div class="sech"><span class="tiny">'+plural(sum(l,x=>x.items.length),"slab")+" | "+plural(l.length,"claim")+'</span><span class="shr">'+(S.sel?selShown(l)+selBtn():viewBtn()+selBtn()+qAll(l,key))+"</span></div>";
   if(v==="wait")return h+l.map(({c,items})=>qBox(c,items,'<span class="qbtns"><button class="btn sm sec" data-act="unapprove-many" data-ids="'+idsOf(items)+'">Undo approval</button><button class="btn sm" data-act="receive-many" data-ids="'+idsOf(items)+'">'+ic("scan",16)+'Check claim</button></span>',i=>aRow(i),key)).join("");
   return h+l.map(({c,items})=>qBox(c,items,'<button class="btn sm" data-act="qc-bulk" data-ids="'+idsOf(items)+'">'+ic("check",16)+"Price and pass "+items.length+"</button>",i=>aRow(i),key)).join("");
 }
@@ -2193,7 +2244,7 @@ function payList(){
   const pay=v==="pay",all=claimsWith([pay?"locked":"qc_passed"]);
   if(!all.length)return pay?'<div class="empty"><b>Nothing to pay</b>Locked buyouts show up here.</div>':'<div class="empty"><b>Nothing waiting</b>Slabs that pass QC show up here.</div>';
   const l=onlyHits(all),key=pay?"p:":"s:";if(!l.length)return afNone;
-  return'<div class="sech"><span class="tiny">'+plural(sum(l,x=>x.items.length),"slab")+" | "+plural(l.length,"claim")+'</span><span class="shr">'+viewBtn()+selBtn()+qAll(l,key)+"</span></div>"+
+  return'<div class="sech"><span class="tiny">'+plural(sum(l,x=>x.items.length),"slab")+" | "+plural(l.length,"claim")+'</span><span class="shr">'+(S.sel?selShown(l)+selBtn():viewBtn()+selBtn()+qAll(l,key))+"</span></div>"+
     l.map(({c,items})=>pay?qBox(c,items,'<button class="btn sm" data-act="pay" data-ids="'+idsOf(items)+'">'+ic("money",16)+"Pay "+money(sum(items,i=>i.final_payout))+"</button>",i=>aRow(i),key,payLabel(profOf(c.consigner_id))):
       qBox(c,items,'<button class="btn sm" data-act="lock-many" data-ids="'+idsOf(items)+'">'+ic("lock",16)+"Lock "+items.length+"</button>",i=>aRow(i),key)).join("");
 }
