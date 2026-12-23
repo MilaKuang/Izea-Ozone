@@ -148,13 +148,56 @@ async function readFrame0(id,level,state){
   }
   return{cert:null,glare,ms:Date.now()-t0};
 }
+// ---- our own Interleaved 2 of 5 reader, for old labels the main reader skips ----
+// zxing wants 10 narrow bars of blank space before an ITF barcode; on some PSA labels the red border
+// comes much sooner, so the barcode never reads. This reads straight rows across the box, allows a
+// short margin, and only answers when several rows read the same 8 or 10 digits.
+const ITF_D=["00110","10001","01001","11000","00101","10100","01100","00011","10010","01010"];
+function itfRow(runs,starts){
+  // runs: widths, alternating, runs[0] is a bar when starts is true
+  const out=[];
+  for(let i=starts?0:1;i+4<runs.length;i+=2){
+    const st=runs.slice(i,i+4),n=(st[0]+st[1]+st[2]+st[3])/4;if(n<1.2)continue;
+    if(st.some(x=>x>n*1.6||x<n*0.5))continue;
+    const q=i>0?runs[i-1]:0;if(q<n*2.5)continue;
+    for(const k of [4,5]){
+      const e=i+4+10*k;if(e+3>runs.length)continue;
+      const sp=runs.slice(e,e+3);if(!(sp[0]>n*1.7&&sp[1]<n*1.6&&sp[2]<n*1.6))continue;
+      const qr=e+3<runs.length?runs[e+3]:n*10;if(qr<n*2.5)continue;
+      let digs="",ok=true;
+      for(let p=0;p<k&&ok;p++){const g=runs.slice(i+4+10*p,i+14+10*p);
+        for(const off of [0,1]){const w=[g[off],g[off+2],g[off+4],g[off+6],g[off+8]],srt=w.slice().sort((a,b)=>b-a);
+          if(srt[1]<srt[2]*1.5){ok=false;break}const cut=(srt[1]+srt[2])/2;const pat=w.map(x=>x>cut?"1":"0").join(""),d=ITF_D.indexOf(pat);if(d<0){ok=false;break}digs+=d}}
+      if(ok)out.push(digs)}}
+  return out;
+}
+function itfRead(l,w,h){
+  const votes=new Map(),rows=Math.min(48,h),step=h/rows,W=16;
+  for(let r=0;r<rows;r++){const y=Math.floor(r*step),o=y*w;
+    // threshold halfway between the darkest and lightest pixel nearby
+    const row=new Array(w);for(let x=0;x<w;x++)row[x]=l[o+x];
+    const lo=new Array(w),hi=new Array(w);
+    for(let x=0;x<w;x++){let a=255,b=0;for(let j=Math.max(0,x-W);j<=Math.min(w-1,x+W);j+=2){const v=row[j];if(v<a)a=v;if(v>b)b=v}lo[x]=a;hi[x]=b}
+    const runs=[];let cur=null,n=0,first=null;
+    for(let x=0;x<w;x++){const dark=hi[x]-lo[x]>40?row[x]<(lo[x]+hi[x])/2:false;if(cur===null){cur=dark;first=dark;n=1}else if(dark===cur)n++;else{runs.push(n);cur=dark;n=1}}
+    runs.push(n);if(runs.length<30)continue;
+    const seen=new Set();
+    for(const [rr,fb] of [[runs,first],[runs.slice().reverse(),runs.length%2?first:!first]])
+      for(const d of itfRow(rr,fb))seen.add(d);
+    for(const d of seen)votes.set(d,(votes.get(d)||0)+1)}
+  let best=null,bv=0;for(const [d,v] of votes)if(v>bv){bv=v;best=d}
+  if(!best||bv<3)return null;
+  let t=best;if(t.length===10&&t[0]==="0")t=t.slice(1);
+  return/^\d{8,9}$/.test(t)?{cert:t,format:"ITF",how:"itf-own",rows:bv}:null;
+}
 // PSA certs never start with 0, so a read that does is a misread
 async function readFrame(id,level,state){
-  const r=await readFrame0(id,level,state);
+  let r=await readFrame0(id,level,state);
+  if(!r||!r.cert){const x=itfRead(lumOf(id),id.width,id.height);if(x)r=Object.assign(r||{},x)}
   if(r&&r.cert&&r.cert[0]==="0")return Object.assign(r,{cert:null,why:"leading0"});
   // PSA certs run up to the 100-million range: a 9-digit read starting 2-9 or a 10-digit barcode read is a misread
   if(r&&r.cert&&r.format!=="QRCode"&&(r.cert.length>9||(r.cert.length===9&&r.cert[0]!=="1")))return Object.assign(r,{cert:null,why:"range"});
   return r;
 }
-G.ScanCore={OPT,readFrame,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
+G.ScanCore={OPT,readFrame,itfRead,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
 })(typeof self!=="undefined"?self:window);
