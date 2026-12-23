@@ -255,7 +255,8 @@ body.selmode #app{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
 #selbar{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;padding:0 10px;pointer-events:none}
 .stp{text-align:right}.stp small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
 body.selmode #toast{bottom:calc(190px + env(safe-area-inset-bottom))}
-.rvhb .qhead{flex-wrap:wrap}.rvhb .qhead>div:first-child{flex:1 1 215px;min-width:0}
+.rvhb .qhead{padding-bottom:8px}
+.qfoot{display:flex;gap:10px;padding:16px 0 6px}.qfoot:empty{display:none}.qfoot .qbtns{display:flex;flex-direction:row;flex:1;gap:10px;margin:0}.qfoot .btn{min-height:44px;flex:1 1 0;min-width:0;margin:0;white-space:nowrap}
 @media(max-width:430px){.mtx{display:none}header{gap:9px}}
 .selin{max-width:740px;margin:0 auto;background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line2) inset,0 10px 30px -8px rgba(9,13,22,.5);padding:10px 12px;pointer-events:auto}
 .selt{display:flex;justify-content:space-between;gap:10px;font-size:14px}.selops{display:flex;gap:8px;margin-top:8px}.selops .btn{flex:1 1 auto;white-space:nowrap}
@@ -550,7 +551,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=173;
+const APP_VERSION=174;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1829,7 +1830,7 @@ function rvList(){
     const ok=items.filter(i=>!i.ineligible&&i.estimate_value!=null&&!(i.flags||[]).includes("scan_mismatch"));
     const fold='<button class="rvmin" type="button" data-act="rv-min" data-id="'+c.id+'" aria-label="'+(min?"Expand":"Minimize")+' claim" aria-expanded="'+(!min)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(min?"M9 6l6 6-6 6":"M6 9l6 6 6-6")+'"/></svg></button>';
     const sumLine='<div class="rvsum">'+plural(items.length,"slab")+(part?" of "+all.length:"")+" | "+money(sum(items,i=>valOf(i).p||0))+(items.some(i=>rvKind(i)!=="ready")?" | "+[["price","need a price"],["fails","fail a rule"]].map(([k,l])=>{const n=items.filter(i=>rvKind(i)===k).length;return n?n+" "+l:""}).filter(Boolean).join(", "):"")+"</div>";
-    return'<section class="box queue'+(min?" min":"")+'" data-all="'+idsOf(items)+'"><div class="rvh">'+fold+'<div class="rvhb">'+claimHead(c,all,S.sel?selAll(items):'<span class="qbtns"><button class="btn sm" data-act="review-claim-admin" data-id="'+c.id+'">Review claim</button>'+(ok.length?'<button class="btn sm sec" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===all.length?"all":ok.length)+"</button>":"")+"</span>")+sumLine+"</div></div>"+
+    return'<section class="box queue'+(min?" min":"")+'" data-all="'+idsOf(items)+'"><div class="rvh">'+fold+'<div class="rvhb">'+claimHead(c,all)+sumLine+'</div></div><div class="qfoot">'+(S.sel?selAll(items):'<span class="qbtns"><button class="btn sm" data-act="review-claim-admin" data-id="'+c.id+'">Review claim</button>'+(ok.length?'<button class="btn sm sec" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===all.length?"all":ok.length)+"</button>":"")+"</span>")+"</div>"+
       (min?"":capRows("r:"+c.id,items,RVROW))+"</section>";
   }).join("");
 }
@@ -1923,7 +1924,7 @@ const qFold=(id,min)=>'<button class="rvmin" type="button" data-act="rv-min" dat
 function qBox(c,items,btn,row,key,extra){
   const id=key+c.id,min=RV().min.has(id);
   const sumLine='<div class="rvsum">'+plural(items.length,"slab")+" | "+money(sum(items,i=>valOf(i).p||0))+(extra?" | "+esc(extra):"")+"</div>";
-  return'<section class="box queue'+(min?" min":"")+'" data-all="'+idsOf(items)+'"><div class="rvh">'+qFold(id,min)+'<div class="rvhb">'+claimHead(c,items,S.sel?selAll(items):btn)+sumLine+"</div></div>"+(min?"":capRows(id,items,row))+"</section>";
+  return'<section class="box queue'+(min?" min":"")+'" data-all="'+idsOf(items)+'"><div class="rvh">'+qFold(id,min)+'<div class="rvhb">'+claimHead(c,items)+sumLine+'</div></div><div class="qfoot">'+((S.sel?selAll(items):btn)||"")+"</div>"+(min?"":capRows(id,items,row))+"</section>";
 }
 const qAll=(list,key)=>{if(!list.length)return"";const all=list.every(({c})=>RV().min.has(key+c.id));return'<button class="btn sm sec" type="button" data-act="q-min-all" data-k="'+key+'" data-ids="'+list.map(({c})=>c.id).join(",")+'">'+(all?"Expand all":"Minimize all")+"</button>"};
 // one search and consigner filter shared by Intake & QC and Payouts; only the list under it is redrawn while typing
