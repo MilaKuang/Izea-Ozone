@@ -95,7 +95,8 @@ button{font:inherit;color:inherit}
 .tiles .row .sub{display:none}
 .tiles .row .pills{margin-top:3px}
 .tiles .row .pills .badge{display:none}
-.tiles .row .pills .badge.sold,.tiles .row .pills .badge.trade,.tiles .row .pills .badge.flag,.tiles .row .pills .badge[class*="rp-"],.tiles .row .pills .badge.o0,.tiles .row .pills .badge.o1{display:inline-flex;font-size:10.5px}
+.tiles .row .pills .badge.sold,.tiles .row .pills .badge.trade,.tiles .row .pills .badge.flag,.tiles .row .pills .badge[class*="rp-"],.tiles .row .pills .badge.o0,.tiles .row .pills .badge.o1{display:block;font-size:10.5px;padding:3px 5px;max-width:100%;white-space:normal;line-height:1.25}
+.tiles .row .main{min-width:0;max-width:100%}.tiles .row .pills{gap:3px;min-width:0}
 .tiles .row .amt{text-align:left;max-width:none;align-self:stretch;padding:0}
 .tiles .row .amt b{font-size:14px}.tiles .row .amt small{display:none}
 .tiles .row.sold .thumbsm{opacity:.5}
@@ -168,11 +169,11 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .ssum .sline.tot span{color:var(--ink);font-weight:700}
 .ssum .sline.tot b{font-size:20px}
 .ssum .sline.neg b{color:var(--neg,#dc2626)}
-.btools{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin:2px 0 8px}
-.btools .search{margin:0}
-.ptools{grid-template-columns:1fr auto}
+.btools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
+.btools .search{margin:0;padding-left:14px;grid-column:1/-1}
+.ptools{grid-template-columns:1fr auto}.ptools .search{grid-column:auto}
 .mseg{margin:10px 0 2px}.mseg button i{font-style:normal;opacity:.75}
-.btools select{padding:8px 6px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:132px}
+.btools select{padding:8px 6px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 .dupbar{display:flex;align-items:center;gap:6px;width:100%;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:12px;padding:9px 12px;font-weight:650;font-size:13.5px;margin:0 0 10px;cursor:pointer;text-align:left}
 .dupw{display:flex;align-items:center;gap:5px;color:#c2410c;font-size:12.5px;font-weight:600;margin-top:4px}
 @media(prefers-color-scheme:dark){.dupbar{background:#2a1608;border-color:#7c2d12;color:#fdba74}.dupw{color:#fb923c}}
@@ -599,6 +600,9 @@ html.kbopen .sheet .actions.stick{bottom:-14px;margin-bottom:-14px;padding-botto
 .prflag td:not(:first-child){text-align:right;white-space:nowrap}
 .quick.inline .qbtn{flex-direction:row;gap:6px;padding:8px 6px;border-radius:12px;font-size:12.5px}
 .prow .btn{min-height:44px}
+.prow.p3{grid-template-columns:1.25fr 1fr 48px;gap:8px;margin-bottom:12px}
+.prow.p3 .btn{padding-left:8px;padding-right:8px}
+.hero.compact .mvpair+small{margin-top:7px}
 .minis select,.minis .mini{min-height:38px;padding-top:7px;padding-bottom:7px;font-size:14px}
 .pcard .lbl{text-transform:none;letter-spacing:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ifall{flex-wrap:wrap;row-gap:2px}
@@ -1002,7 +1006,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=178;
+const APP_VERSION=179;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1469,6 +1473,8 @@ function render(){
   const sc=$("#scroller");
   if(sc){sc.dataset.key=key;ui.pos[key]=top;sc.addEventListener("scroll",()=>{ui.pos[key]=sc.scrollTop},{passive:true});
     if(top){const put=()=>{if(sc.isConnected&&Math.abs(sc.scrollTop-ui.pos[key])>2&&ui.pos[key]===top)sc.scrollTop=top};sc.scrollTop=top;requestAnimationFrame(put);setTimeout(put,80);setTimeout(put,300)}}
+  // the picked filter is never half off the edge
+  document.querySelectorAll("#scroller .chips .chip.on").forEach(b=>{const r=b.parentNode;if(b.offsetLeft+b.offsetWidth>r.offsetLeft+r.clientWidth)r.scrollLeft=b.offsetLeft-r.offsetLeft-(r.clientWidth-b.offsetWidth)/2});
   hydrateThumbs($("#app"));trackMe();
 }
 // the Cards tab shows slabs as photo tiles
@@ -1493,7 +1499,7 @@ function cardRowHTML(c,edit,view,inLot){
   const tile=tileMode(),g=gradeOf(c);
   const th='<div class="thumbsm '+(first?"tphoto":oc)+'"'+(first&&edit!=="sel"&&!tile?' data-act="gallery" data-id="'+c.id+'" role="button" aria-label="See photos"':"")+">"+(first?'<img data-path="'+esc(first.path)+'" alt=""'+(tile?' loading="lazy"':"")+">"+(n>1?"<i>"+n+"</i>":""):ic("cards",20))+(g!=null?'<span class="gtag">PSA '+g+"</span>":"")+"</div>";
   const pills=(c.owner&&c.owner!=="Shared"?'<span class="badge '+oc+'">'+esc(c.owner)+"</span>":"")+(c.sold?(c.saleType==="traded"?'<span class="badge trade">Traded</span>':'<span class="badge sold">Sold</span>')+(c.paidTo?'<span class="badge ok">'+esc(c.paidTo)+" has it</span>":state.hasPaidTo&&cashIn(c)>0?'<span class="badge flag">Who has the money?</span>':""):"")+(!c.sold&&c.repack?'<span class="badge rp-'+c.repack+'">'+rpLabel(c)+"</span>":"")+(c.kind==="single"?'<span class="badge single">Single'+(c.cond?" | "+esc(c.cond):"")+"</span>":"")+(c.lot&&!inLot?'<span class="badge lotb">Lot</span>':"")+(c.fromCardId?'<span class="badge ok">Trade-in</span>':"")+(!c.sold&&c.carried?'<span class="badge rp-pending">Still selling</span>':"")+(+c.carryCost?'<span class="badge ok">From last week</span>':"")+flagsOf(c).map(x=>'<span class="badge flag">'+x+"</span>").join("")+(need&&!c.sold?'<span class="badge">Needs details</span>':"")+(!c.sold&&c.repack!=="accepted"&&dn!=null&&dn>0?'<span class="badge age'+(dn>=14?" old":"")+'">'+dn+"d in stock</span>":"")+(n?'<span class="badge ok">'+n+(n>1?" photos":" photo")+"</span>":"")+costPill;
-  return '<div class="row'+(act?"":" static")+(picked?" picked":"")+(c.sold?" sold":"")+(flagsOf(c).length?" flg":"")+'" '+(act?'data-act="'+act+'" data-id="'+c.id+'"':"")+">"+pre+th+'<div class="main"><div class="desc">'+esc(c.desc||"(no description yet)")+'</div><div class="sub one">Cert '+esc(c.cert||"n/a")+" | "+fmtDate(c.date)+(c.updatedBy?" | "+esc(c.updatedBy):"")+'</div><div class="pills">'+pills+'</div></div><div class="amt"><b>'+right+"</b><small>"+sub2+"</small></div></div>";
+  return '<div class="row'+(act?"":" static")+(picked?" picked":"")+(c.sold?" sold":"")+(flagsOf(c).length?" flg":"")+'" '+(act?'data-act="'+act+'" data-id="'+c.id+'"':"")+">"+pre+th+'<div class="main"><div class="desc">'+esc(c.desc||"(no description yet)")+'</div><div class="sub one">'+(tile?esc(c.cert||"No cert"):"Cert "+esc(c.cert||"n/a")+" | "+fmtDate(c.date)+(c.updatedBy?" | "+esc(c.updatedBy):""))+'</div><div class="pills">'+pills+'</div></div><div class="amt"><b>'+right+"</b><small>"+sub2+"</small></div></div>";
 }
 // grade read from the name (e.g. "... PSA 6"); flag low grades and old certs
 const gradeOf=c=>{const m=String(c.desc||"").match(/\bPSA\s*(10|[1-9](?:\.5)?)\b/i);return m?+m[1]:null};
@@ -1877,20 +1883,20 @@ function cardsView(){
   const kindBar=split?'<div class="seg kseg"><button type="button" data-act="kind" data-id="slab" class="'+(isS?"":"on")+'">'+ic("cards",16)+"Slabs <i>"+nSlab+'</i></button><button type="button" data-act="kind" data-id="single" class="'+(isS?"on":"")+'">'+ic("layers",16)+"Singles <i>"+nSingle+"</i></button></div>":"";
   const unit=split&&isS?"single":"slab";
   const opt=(v,l,cur)=>'<option value="'+esc(v)+'"'+(cur===v?" selected":"")+">"+esc(l)+"</option>";
-  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>")+kindBar+(ui.filter==="sold"?soldHero(cs):'<div class="hero compact">'+(ui.filter==="all"||!ui.filter?mvPair((split?(isS?"Singles ":"Slabs "):"")+(isPast()?"total that week":"total this week").replace(/^t/,split?"t":"T"),round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),"Sold counted at what they sold for | unsold: market "+money(t.mv)+", after % "+money(t.due)):filterHeroTop(cs,t))+'<div class="hstats c4"><div><span>In stock</span><b>'+t.stockN+'</b></div><div><span>Pending</span><b>'+t.pendN+'</b></div><div><span>Accepted</span><b>'+t.accN+'</b></div><div><span>Sold</span><b>'+t.soldN+"</b></div></div></div>")+
+  return (isPast()?"":'<div id="qbox">'+queueBox()+"</div>")+kindBar+(ui.filter==="sold"?soldHero(cs):'<div class="hero compact">'+(ui.filter==="all"||!ui.filter?mvPair((split?(isS?"Singles ":"Slabs "):"")+(isPast()?"total that week":"total this week").replace(/^t/,split?"t":"T")+(t.soldN?", sold at sale price":""),round2(sum(cs,c=>c.sold?cashIn(c):(+c.mv||0))),round2(sum(cs,c=>c.sold?cashIn(c):payoutOf(c))),t.soldN?"Unsold "+money(t.mv)+" | "+money(t.due)+" after %":""):filterHeroTop(cs,t))+"</div>")+
   (ui.sel?'<div class="selhint" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Tap cards to select.</span><span style="display:flex;gap:6px;flex:0 0 auto"><button class="btn sec sm" data-act="sel-all" type="button">Select all</button>'+(state.hasRepack?'<button class="btn sm" data-act="sel-repack" type="button">Repacker</button>':"")+"</span></div>":
-  (isPast()?'<div class="quick inline"><button class="qbtn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="qbtn" data-act="add-card">'+ic("plus")+'Add card</button><button class="qbtn" data-act="bulk">'+ic("layers")+'Batch certs</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+"Import CSV</button></div>":'<div class="prow"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button></div><div class="quick"><button class="qbtn" data-act="bulk">'+ic("layers")+'Batch certs</button>'+'<button class="qbtn" data-act="pick-scan">'+ic("scan")+'Scan to select</button><button class="qbtn" data-act="sel-mode">'+ic("tag")+'Edit many</button><button class="qbtn" data-act="import-csv">'+ic("upload")+'Import CSV</button></div>').replace('<div class="quick">','<div class="quick inline">'))+
+  '<div class="prow p3"><button class="btn" data-act="scan-certs">'+ic("scan")+'Scan certs</button><button class="btn sec" data-act="add-card">'+ic("plus")+'Add card</button><button class="btn sec" data-act="cards-more" aria-label="More: batch certs, select, edit many, import">'+ic("more")+'</button></div>')+
   '<div class="searchw">'+ic("search",18)+'<input class="search" id="q" type="search" placeholder="Search name, cert, owner" value="'+esc(ui.q)+'"><button class="qscan" type="button" data-act="scan-find" aria-label="Scan a slab to find it">'+ic("camera",16)+'Scan</button></div>'+
-  '<div class="chips">'+chips.filter(c=>c[0]!=="flag"||ui.filter==="flag"||cs.some(x=>statusOk(x,"flag"))).map(c=>'<button class="chip '+(ui.filter===c[0]?"on":"")+'" data-act="filter" data-id="'+c[0]+'">'+c[1]+"<i>"+cs.filter(x=>statusOk(x,c[0])).length+"</i></button>").join("")+"</div>"+
+  '<div class="chips">'+chips.filter(c=>c[0]==="all"||c[0]==="stock"||ui.filter===c[0]||cs.some(x=>statusOk(x,c[0]))).map(c=>'<button class="chip '+(ui.filter===c[0]?"on":"")+'" data-act="filter" data-id="'+c[0]+'">'+c[1]+"<i>"+cs.filter(x=>statusOk(x,c[0])).length+"</i></button>").join("")+"</div>"+
   '<div class="minis"><select class="mini" id="sortsel" aria-label="Sort">'+opt("new","Newest first",ui.sort)+opt("value","Highest value",ui.sort)+opt("low","Lowest value",ui.sort)+opt("name","Name A-Z",ui.sort)+opt("age","Longest in stock",ui.sort)+'</select><select class="mini" id="ownersel" aria-label="Owner">'+opt("","All owners",ui.owner)+opt(P[0],P[0],ui.owner)+opt(P[1],P[1],ui.owner)+opt("Shared","Shared",ui.owner)+"</select></div>"+
   (ui.filter==="need"&&!ui.sel&&!isPast()&&state.week.cards.some(c=>!c.sold&&c.cert&&!c.desc)?'<button class="btn sec block" style="margin-bottom:10px" data-act="psa-fill">'+ic("scan",18)+"Fill missing names from PSA</button>":"")+
   '<div id="cardlist">'+cardListHTML()+"</div>"+(ui.sel||isPast()?"":earlierSection());
 }
-function entryRow(x,kind,act){
+function entryRow(x,kind,act,noDate){
   const n=attachN(x.id),pay=kind!=="spend",loan=!pay&&x.kind==="loan",ph=n?attachList(x.id)[0]:null;
   // show the first photo (receipt or the cards bought) instead of the icon
   const th=ph?'<div class="thumbsm entph" data-act="gallery" data-id="'+x.id+'"><img data-path="'+esc(ph.path)+'" alt="">'+(n>1?"<i>"+n+"</i>":"")+"</div>":'<div class="thumbsm ent'+(pay||loan?" pay":"")+'">'+ic(pay||loan?"send":"cart",18)+"</div>";
-  return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':pay&&x.auto?'<span class="badge sold" style="margin-left:6px">From sales</span>':pay&&x.fromBank&&bankOf()&&x.partner!==bankOf()?'<span class="badge rp-accepted" style="margin-left:6px">From '+esc(bankOf())+"</span>":act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+fmtDate(x.date)+(x.note?" | "+esc(x.note):"")+(x.updatedBy?" | "+esc(x.updatedBy):"")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
+  return '<div class="row'+(act?"":" static")+'"'+(act?' data-act="edit-entry" data-kind="'+kind+'" data-id="'+x.id+'"':"")+">"+th+'<div class="main"><div class="desc one">'+esc(x.partner)+(loan?" to "+esc(x.to):"")+(loan?'<span class="badge rp-pending" style="margin-left:6px">Loan</span>':x.kind==="carry"?'<span class="badge rp-accepted" style="margin-left:6px">From last week</span>':pay&&x.auto?'<span class="badge sold" style="margin-left:6px">From sales</span>':pay&&x.fromBank&&bankOf()&&x.partner!==bankOf()?'<span class="badge rp-accepted" style="margin-left:6px">From '+esc(bankOf())+"</span>":act?"":'<span class="badge ok" style="margin-left:6px">'+(pay?"Payout":"Spend")+"</span>")+'</div><div class="sub">'+[noDate?"":fmtDate(x.date),x.note?esc(x.note):"",x.updatedBy?esc(x.updatedBy):""].filter(Boolean).join(" | ")+"</div>"+'</div><div class="amt"><b>'+money(+x.amount||0)+"</b></div></div>";
 }
 function ledgerList(list,kind){
   if(!list.length)return emptyBox(kind==="spend"?"cart":"send",kind==="spend"?"No buys or spend yet.":"No payouts yet.");
@@ -1973,9 +1979,9 @@ function buysList(list){
   const by={new:(a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""),old:(a,b)=>(a.date||"").localeCompare(b.date||""),high:(a,b)=>(+b.amount||0)-(+a.amount||0),low:(a,b)=>(+a.amount||0)-(+b.amount||0)}[f.sort]||((a,b)=>0);
   l.sort(by);
   if(!l.length)return emptyBox("cart",list.length?"No buys match.":"No buys or spend yet.");
-  const row=x=>{const m=dz.get(x.id);return entryRow(x,"spend",true).replace('</div><div class="amt">',(m?'<div class="dupw">'+ic("alert",13)+"<span>Possible duplicate | "+dupeLine(m[0])+(m.length>1?" +"+(m.length-1)+" more":"")+"</span></div>":"")+'</div><div class="amt">')};
+  const byDay=f.sort==="new"||f.sort==="old",row=x=>{const m=dz.get(x.id);return entryRow(x,"spend",true,byDay).replace('</div><div class="amt">',(m?'<div class="dupw">'+ic("alert",13)+"<span>Possible duplicate | "+dupeLine(m[0])+(m.length>1?" +"+(m.length-1)+" more":"")+"</span></div>":"")+'</div><div class="amt">')};
   // by date: one header per day with that day's total
-  if(f.sort==="new"||f.sort==="old"){let out="",cur=null,grp=[];
+  if(byDay){let out="",cur=null,grp=[];
     const flush=()=>{if(!grp.length)return;const t=sum(grp.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount);out+='<div class="dayh"><span>'+esc(cur?fmtDate(cur):"No date")+'</span><span>'+plural(grp.length,"buy")+" | "+money(t)+"</span></div>"+grp.map(row).join("");grp=[]};
     l.forEach(x=>{if(x.date!==cur){flush();cur=x.date}grp.push(x)});flush();return out}
   return l.map(row).join("");
@@ -1993,7 +1999,7 @@ function moneyFilter(kind,list){
   const opts=[["","All"],...P.map(p=>[p,p])];if(kind==="spend"&&list.some(x=>x.kind==="loan"))opts.push(["__loan","Loans"]);
   const pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;
   const tot=sum(pick.filter(x=>x.kind!=="loan"&&x.kind!=="carry"),x=>x.amount);
-  const chips=list.length?'<div class="chips mf">'+opts.map(o=>'<button class="chip '+(cur===o[0]?"on":"")+'" data-act="money-f" data-kind="'+kind+'" data-id="'+esc(o[0])+'">'+esc(o[1])+"</button>").join("")+'</div><div class="mftot">'+pick.length+(pick.length===1?" entry":" entries")+(cur==="__loan"?"":" | "+money(tot))+"</div>":"";
+  const chips=list.length?'<div class="chips mf">'+opts.map(o=>'<button class="chip '+(cur===o[0]?"on":"")+'" data-act="money-f" data-kind="'+kind+'" data-id="'+esc(o[0])+'">'+esc(o[1])+"</button>").join("")+"</div>"+(cur?'<div class="mftot">'+pick.length+(pick.length===1?" entry":" entries")+(cur==="__loan"?"":" | "+money(tot))+"</div>":""):"";
   if(kind==="spend"){if(list.some(x=>attachN(x.id)))setTimeout(hashSpendPhotos,300);return chips+(list.length?buysTools(pick):"")+'<div id="buylist">'+(list.length&&!pick.length?emptyBox("cart","Nothing for this filter."):buysList(pick))+"</div>"}
   return chips+(list.length?payTools():"")+'<div id="paylist">'+(list.length&&!pick.length?emptyBox("send","Nothing for this filter."):payList(pick))+"</div>";
 }
@@ -2382,7 +2388,7 @@ function scanModal(mode,opt){
   const session=[],pending=new Set();
   const owners=["Shared",...state.settings.partners];
   const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><i class="fs-c tl"></i><i class="fs-c tr"></i><i class="fs-c bl"></i><i class="fs-c br"></i><b class="fs-sweep"></b><span>'+(autoSnapOn()?"Point at the barcode on the label":"Fit the label in the frame, then tap")+'</span></div>'+
-    '<div class="fs-msg" id="scmsg" hidden><p>Camera is off. Allow camera access, or use Photo of label or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
+    '<div class="fs-msg" id="scmsg" hidden><p>The camera is off. Allow it for this site, or use From a photo or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
     '<div class="fs-flash" id="scflash"></div>'+
     '<div class="fs-ask" id="scask" hidden><p id="scaskq"></p><b id="scaskc"></b><div class="fs-askb"><button class="btn sec sm" id="scaskno" type="button">Not it</button><button class="btn sm" id="scaskok" type="button">Add it</button></div></div>'+
     '<div class="fs-top"><button class="fs-ib" '+(collect?'id="scx"':'data-act="close-modal"')+' type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><div class="fs-title"><h2>'+(collect?"Scan slabs into the lot":find?"Scan to find":send?"Scan for LastPack":pick?"Scan to select":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><small id="scsum"'+(sell?" hidden":"")+'></small></div><button class="fs-ib" id="scopt" type="button" aria-label="Scan settings"'+(sell?' style="visibility:hidden"':"")+'>'+ic("sliders",20)+"</button></div>"+
@@ -2615,7 +2621,7 @@ function scanModal(mode,opt){
   let snapping=false;
   const idle=()=>!el.isConnected||snapping||!vid.srcObject||document.hidden||!$("#scopts",el).hidden||!$("#sctype",el).hidden;
   const snap=async()=>{
-    if(snapping)return;if(!vid.srcObject){flash("Camera is off. Use Photo of label.","warn");return}
+    if(snapping)return;if(!vid.srcObject){flash("Camera is off. Use From a photo.","warn");return}
     if(!askEl.hidden)return;
     snapping=true;
     let shot=null,un=null,c=null,o=null,d=null;
@@ -4400,6 +4406,10 @@ const actions={
   "scan-certs"(){scanModal()},
   "scan-find"(){scanModal("find")},
   "pick-scan"(){scanModal("pick")},
+  "cards-more"(){
+    const row=(a,i,t,d)=>'<button class="mi" data-act="'+a+'" type="button">'+ic(i)+'<span class="mt">'+t+"<small>"+d+"</small></span></button>";
+    const el=modal('<h2>More</h2><div class="menu">'+(isPast()?"":row("pick-scan","scan","Scan to select","Scan slabs to pick them, then change them together"))+row("sel-mode","tag","Edit many","Tap cards to pick them, then change them together")+row("bulk","layers","Batch certs","Paste or type a list of cert numbers")+row("import-csv","upload","Import CSV","From Collectr, LastPack or a list of certs")+'</div><div class="actions"><button class="btn sec" data-act="close-modal" type="button">Close</button></div>');
+    el.addEventListener("click",e=>{if(e.target.closest(".mi"))closeModal()},true)},
   "send-scan"(){scanModal("send")},
   "check-update"(){checkUpdate()},
   "go-menu"(){location.href="index.html?menu=1"},

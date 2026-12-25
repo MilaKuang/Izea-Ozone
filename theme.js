@@ -9,10 +9,15 @@
       if(!RE.test(n.nodeValue))return NodeFilter.FILTER_SKIP;
       for(let p=n.parentNode;p&&p!==document.body;p=p.parentNode){if(SKIP.test(p.nodeName)||(p.classList&&p.classList.contains("sep")))return NodeFilter.FILTER_REJECT}
       return NodeFilter.FILTER_ACCEPT}});
-    const hits=[];while(w.nextNode())hits.push(w.currentNode);
-    for(const n of hits){
+    const hits=[];while(w.nextNode())hits.push([w.currentNode,/flex|grid/.test(getComputedStyle(w.currentNode.parentNode).display)]);
+    for(const [n,flex] of hits){
       const parts=n.nodeValue.split(" | "),f=document.createDocumentFragment();
-      parts.forEach((t,i)=>{if(i){const s=document.createElement("span");s.className="sep";s.textContent=" | ";f.appendChild(s)}if(t)f.appendChild(document.createTextNode(t))});
+      parts.forEach((t,i)=>{if(i){const s=document.createElement("span");
+        // in running text the rule is drawn on a plain space, which disappears when the line wraps there
+        if(flex){s.className="sep";s.textContent=" | "}else{s.className="sep w";const p=document.createElement("x-p");p.textContent=" |";s.append(p," ")}
+        f.appendChild(s)}if(!t)return;
+        // short pieces stay whole, so a line never ends in "8" with "in review" on the next
+        if(i&&!flex&&t.length<=24&&!/\n/.test(t)){const k=document.createElement("x-n");k.textContent=t;f.appendChild(k)}else f.appendChild(document.createTextNode(t))});
       n.parentNode.replaceChild(f,n);
     }
   }

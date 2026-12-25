@@ -122,6 +122,9 @@ label{font-weight:600;color:var(--ink2)}
 
 /* " | " separators drawn as a thin rule (theme.js); the pipe stays in the text for copying */
 .sep{display:inline-block;width:1px;height:.85em;margin:0 .5em;vertical-align:-.08em;background:rgba(128,138,155,.55);color:transparent;overflow:hidden;white-space:nowrap;font-size:inherit;line-height:1;text-indent:-9px}
+.sep.w{display:inline!important;width:auto;height:auto;margin:0;vertical-align:baseline;overflow:visible;white-space:inherit;text-indent:0;line-height:inherit;word-spacing:.72em;background:linear-gradient(rgba(128,138,155,.55),rgba(128,138,155,.55)) center/1px .85em no-repeat}
+.sep x-p{font-size:0;word-spacing:0}
+x-n{white-space:nowrap}
 
 /* iPhone home-screen app with the translucent status bar: on pages shorter than the screen, iOS lifts the
    fixed bottom tab bar by the status bar's height and leaves a gap under it. Keeping every page at least
