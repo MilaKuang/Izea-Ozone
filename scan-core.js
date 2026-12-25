@@ -111,13 +111,171 @@ const offAxis=th=>{const a=Math.abs(th)%(Math.PI/2);return Math.min(a,Math.PI/2-
 const angGap=(a,b)=>{const d=Math.abs(a-b)%Math.PI;return Math.min(d,Math.PI-d)};
 // live-video order of (search size, read way); fine + flattened first, it rescued the most real labels
 const TILT_PLAN=[["fine","f"],["coarse","l"],["fine","l"],["coarse","f"],["fine","s"],["coarse","s"]];
+// ---- blur-tolerant Code 128 reader ----
+// The main reader needs crisp bar edges. When the label is small in the frame or slightly out of focus the edges smear
+// together, but a PSA barcode is still a fixed grid of symbols with a checksum. So: average along the bars into one clean
+// line, lay the grid over it, and pick the symbols whose blurred pattern fits best. It only answers when the start, stop
+// and checksum are right and every symbol fits well.
+const C128=("212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232").match(/.{6}/g);
+const C128_STOP="2331112",SPM=4; // samples per module
+const c128Bits=C128.map(p=>{const b=[];[...p].forEach((n,i)=>{for(let k=0;k<+n;k++)b.push(i%2?0:1)});return b});
+const c128Stop=(()=>{const b=[];[...C128_STOP].forEach((n,i)=>{for(let k=0;k<+n;k++)b.push(i%2?0:1)});return b})();
+const gaussK=new Map();
+function gk(sig){let g=gaussK.get(sig);if(g)return g;const s=sig*SPM,r=Math.ceil(s*2.6);g=new Float32Array(2*r+1);let t=0;for(let i=-r;i<=r;i++){g[i+r]=Math.exp(-i*i/(2*s*s));t+=g[i+r]}for(let i=0;i<g.length;i++)g[i]/=t;gaussK.set(sig,g);return g}
+// a run of modules (with its neighbours) blurred and sampled: out covers modules [a,b)
+function synth(bits,a,b,sig,out){const g=gk(sig),r=(g.length-1)/2,n=bits.length;
+  for(let i=0,N=(b-a)*SPM;i<N;i++){let s=0;for(let j=-r;j<=r;j++){const m=Math.floor((a*SPM+i+j+0.5)/SPM);if(m>=0&&m<n&&bits[m])s+=g[j+r]}out[i]=s}return out}
+function ncc(y,o,t,n){let sy=0,st=0,yy=0,tt=0,yt=0;for(let i=0;i<n;i++){const a=y[o+i],b=t[i];sy+=a;st+=b;yy+=a*a;tt+=b*b;yt+=a*b}
+  const vy=yy-sy*sy/n,vt=tt-st*st/n;return vy<=1e-6||vt<=1e-6?0:(yt-sy*st/n)/Math.sqrt(vy*vt)}
+const SIGS=[0.35,0.6,0.85,1.15],QS=[0,0.05,-0.05,0.11,-0.11,0.18,-0.18,0.27,-0.27];
+// symbols of a 107-code sequence -> the digits it spells, or null
+function c128Text(seq){let set=seq[0]===105?"C":seq[0]===104?"B":"A",t="";
+  for(let i=1;i<seq.length-1;i++){const v=seq[i];
+    if(set==="C"){if(v<100)t+=(v<10?"0":"")+v;else if(v===100)set="B";else if(v===101)set="A";else return null}
+    else{if(v===99)set="C";else if(v===100&&set==="A")set="B";else if(v===101&&set==="B")set="A";else if(v>=16&&v<=25)t+=v-16;else return null}}
+  return t}
+// profile p (dark = high) of length n: try to read it left to right
+function c128Fit(p,n,until){
+  // edges: where white turns to dark after a white stretch (left end), and dark to white before one (right end)
+  let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){if(p[i]<lo)lo=p[i];if(p[i]>hi)hi=p[i]}if(hi-lo<12)return null;
+  const mid=(lo+hi)/2,up=[],dn=[];
+  for(let i=1;i<n;i++){if(p[i-1]<mid&&p[i]>=mid)up.push(i-1+(mid-p[i-1])/(p[i]-p[i-1]));else if(p[i-1]>=mid&&p[i]<mid)dn.push(i-1+(p[i-1]-mid)/(p[i-1]-p[i]))}
+  if(up.length<8||dn.length<8)return null;
+  const gapB=i=>i===0?up[0]:up[i]-(dn.filter(d=>d<up[i]).pop()||0),gapA=i=>i===dn.length-1?n-dn[i]:(up.find(u=>u>dn[i])||n)-dn[i];
+  const L=[],R=[];up.forEach((u,i)=>{L.push([u,gapB(i)])});dn.forEach((d,i)=>{R.push([d,gapA(i)])});
+  const hyp=[],y=new Float32Array(13*SPM);
+  const samp=(x0,len,q,N,a,b,out,off)=>{for(let i=0,k=(b-a)*SPM;i<k;i++){const t=(a+(i+0.5)/SPM)/N,x=x0+len*t/(t+(1-t)*Math.exp(-q)),xi=Math.floor(x),f=x-xi;out[off+i]=xi<0?p[0]:xi>=n-1?p[n-1]:p[xi]*(1-f)+p[xi+1]*f}};
+  for(const [xl,gl] of L.slice().sort((a,b)=>b[1]-a[1]).slice(0,5))for(const [xr,gr] of R.slice().sort((a,b)=>b[1]-a[1]).slice(0,5)){
+    const len=xr-xl;if(len<70)continue;
+    for(const k of [6,7,8]){const N=11*k+13,m=len/N;if(m<0.9||m>9||gl<m*2.2||gr<m*2.2)continue;
+      for(const q of QS)for(const sig of SIGS){
+        const st=synthC(105,0,sig),sb=synthC(104,0,sig),sp=synthC(-1,0,sig);
+        samp(xl,len,q,N,0,11,y,0);const s1=Math.max(ncc(y,0,st,10*SPM),ncc(y,0,sb,10*SPM));if(s1<0.86)continue;
+        samp(xl,len,q,N,N-13,N,y,0);const s2=ncc(y,0,sp,13*SPM);if(s2<0.88)continue;
+        hyp.push({xl,len,k,N,q,sig,s:s1+s2,m})}}}
+  if(!hyp.length)return null;
+  hyp.sort((a,b)=>b.s-a.s);
+  let best=null;const used=new Map();let tries=0;
+  for(const H of hyp){const key=Math.round(H.xl)+"|"+Math.round(H.len)+"|"+H.k;const c=used.get(key)||0;if(c>=2)continue;used.set(key,c+1);if(++tries>6||(until&&Date.now()>until))break;
+    const r=c128Seq(H,samp);if(r&&(!best||r.score>best.score))best=r;if(best&&best.ok&&best.min>0.95)break}
+  return best&&best.ok?best:null}
+const synC=new Map();
+function synthC(code,_,sig){const key=code+"|"+sig;let t=synC.get(key);if(t)return t;
+  const pad=6,b=new Array(pad).fill(0).concat(code<0?c128Stop:c128Bits[code],new Array(pad).fill(0)),len=code<0?13:11;t=synth(b,pad,pad+len,sig,new Float32Array(len*SPM));synC.set(key,t);return t}
+// blurred symbols with a guess of their neighbours: before = white of the last symbol, after = first bar of the next
+function c128Seq(H,samp){
+  let r=c128Dec(H,samp);
+  // nudge the grid (ends, perspective, blur) to fit what was just read, then read again
+  for(let it=0;it<3&&!(r.ok&&r.min>0.93);it++){if(r.all<0.72)break;
+    const Y=new Float32Array(H.N*SPM),T=new Map(),tpl=sg=>{let t=T.get(sg);if(!t){t=synth(r.bits,0,H.N,sg,new Float32Array(H.N*SPM));T.set(sg,t)}return t};
+    const val=h=>{samp(h.xl,h.len,h.q,H.N,0,H.N,Y,0);return ncc(Y,0,tpl(h.sig),H.N*SPM)};
+    let h=Object.assign({},H),v=val(h);const v0=v;let st=0.5;
+    for(let z=0;z<4;z++,st/=2){const m=h.len/H.N;
+      for(const d of [{xl:-st*m,len:st*m},{xl:st*m,len:-st*m},{len:st*m},{len:-st*m},{q:st*0.08},{q:-st*0.08},{sig:st*0.3},{sig:-st*0.3}]){
+        const g=Object.assign({},h);for(const k in d)g[k]+=d[k];g.sig=Math.round(Math.max(0.25,Math.min(1.5,g.sig))*20)/20;const x=val(g);if(x>v+1e-5){v=x;h=g}}}
+    if(v-v0<0.002)break;H=Object.assign({},H,h,{m:h.len/H.N});const r2=c128Dec(H,samp);if(r2.score<=r.score)break;r=r2}
+  return r}
+// each symbol blurred once per blur level, on a window that reaches M modules past both ends
+const M128=2,L128=(11+2*M128)*SPM,tplC=new Map();
+function tpls(sig){let t=tplC.get(sig);if(t)return t;const n=106,T=new Float32Array(n*L128),pad=6,buf=new Float32Array(L128);
+  for(let c=0;c<n;c++){const b=new Array(pad).fill(0).concat(c128Bits[c],new Array(pad).fill(0));synth(b,pad-M128,pad+11+M128,sig,buf);T.set(buf,c*L128)}
+  t={T};if(tplC.size>40)tplC.clear();tplC.set(sig,t);return t}
+function c128Dec(H,samp){
+  const {k,N,sig}=H,Y=new Float32Array(N*SPM);samp(H.xl,H.len,H.q,N,0,N,Y,0);
+  const seq=new Array(k),bits=new Array(N).fill(0),put=(i,c)=>{const b=c128Bits[c];for(let j=0;j<11;j++)bits[i*11+j]=b[j]};
+  for(let j=0;j<13;j++)bits[N-13+j]=c128Stop[j];
+  const {T}=tpls(sig),nb=new Float32Array(L128);let sc=new Array(k),mg=new Array(k);
+  for(let pass=0;pass<3;pass++){let ch=false;
+    for(let i=0;i<k;i++){let b1=-2,b2=-2,bc=-1;
+      const m=pass?M128:0,A=Math.max(0,i*11-m),E=Math.min(N,i*11+11+m),o=(A-(i*11-M128))*SPM,n=(E-A)*SPM,y0=A*SPM;
+      // everything around this symbol, blurred once; the symbol itself is added per candidate
+      for(let j=0;j<11;j++){bits[i*11+j]=0;if(!pass&&i+1<k)bits[(i+1)*11+j]=j<2?1:0}
+      synth(bits,A,E,sig,nb);
+      let sy=0,yy=0;for(let z=0;z<n;z++){const v=Y[y0+z];sy+=v;yy+=v*v}const vy=yy-sy*sy/n;
+      const c0=i?0:103,c1=i?103:106;
+      for(let c=c0;c<c1;c++){const q=c*L128+o;let st=0,tt=0,yt=0;for(let z=0;z<n;z++){const t=T[q+z]+nb[z];st+=t;tt+=t*t;yt+=Y[y0+z]*t}
+        const vt=tt-st*st/n,s=vy<=1e-6||vt<=1e-6?0:(yt-sy*st/n)/Math.sqrt(vy*vt);if(s>b1){b2=b1;b1=s;bc=c}else if(s>b2)b2=s}
+      put(i,bc);if(seq[i]!==bc){seq[i]=bc;ch=true}sc[i]=b1;mg[i]=b1-b2}
+    if(!pass){let t=0;for(const x of sc)t+=x;if(t/k<0.72)break}
+    if(pass&&!ch)break}
+  let sum=seq[0];for(let i=1;i<k-1;i++)sum+=i*seq[i];const ck=sum%103===seq[k-1],text=ck?c128Text(seq):null;
+  const min=Math.min(...sc),mgn=Math.min(...mg);const full=synth(bits,0,N,sig,new Float32Array(N*SPM)),all=ncc(Y,0,full,N*SPM);
+  const ok=!!text&&/^(\d{8}|1\d{8})$/.test(text)&&text[0]!=="0"&&min>0.86&&all>0.9&&mgn>0.004;
+  return{ok,text,seq,bits,min,mgn,all,score:all+(ok?1:0),m:H.m,sig,q:H.q,k}}
+// the rows of region g that cross bars: neighbouring rows look the same across bars, not across text or art
+function barRows(l,w,h,g){
+  const c=Math.cos(g.th),s=Math.sin(g.th),uW=g.u1-g.u0,st=Math.max(1,uW/420),n=Math.floor(uW/st),vs=Math.max(1.5,(g.v1-g.v0)/64),R=Math.floor((g.v1-g.v0)/vs);
+  if(R<4||n<30)return null;const D=[],E=new Float32Array(R);
+  for(let r=0;r<R;r++){const v=g.v0+(r+0.5)*vs,d=new Float32Array(n);let sx=g.cx+g.u0*c-v*s,sy=g.cy+g.u0*s+v*c,last=0,e=0;
+    for(let i=0;i<n;i++,sx+=c*st,sy+=s*st){let X=sx<0?0:sx>w-1.001?w-1.001:sx,Y=sy<0?0:sy>h-1.001?h-1.001:sy;const x0=X|0,y0=Y|0,fx=X-x0,k=y0*w+x0;const z=l[k]*(1-fx)+l[k+1]*fx;if(i){d[i]=z-last;e+=d[i]*d[i]}last=z}
+    D.push(d);E[r]=e}
+  const like=(a,b)=>{let bst=-1;const A=D[a],B=D[b];for(const o of [-1,0,1]){let t=0;for(let i=1;i<n-1;i++)t+=A[i]*B[i+o];const q=t/Math.sqrt(E[a]*E[b]+1);if(q>bst)bst=q}return bst};
+  let best=null,i=0;while(i<R-2){let j=i,e=0;while(j<R-2&&like(j,j+2)>0.78){e+=E[j];j++}
+    if(j-i>=3){const sc=e*Math.min(1,(j-i)/6);if(!best||sc>best.sc)best={a:g.v0+i*vs,b:g.v0+(j+2)*vs,sc}}i=Math.max(j,i)+1}
+  return best}
+// one clean line across the bars of region g: sample rows along the bars, straighten any leftover slant, average,
+// then even out the lighting. part: which rows to use (all, or a third when glare covers the rest)
+function barLine(l,w,h,g,part){
+  const c=Math.cos(g.th),s=Math.sin(g.th),uw=g.u1-g.u0,ex=uw*0.08,U0=g.u0-ex,uW=uw+2*ex,st=uW<520?0.5:1,n=Math.floor(uW/st);
+  const B=g.band||(g.band=barRows(l,w,h,g)||{a:g.v0,b:g.v1}),tr=(B.b-B.a)*0.1;let a=B.a+tr,b=B.b-tr;if(part){const t=(b-a)/3;a+=t*(part-1);b=a+t}
+  const R=Math.max(5,Math.min(16,Math.round((b-a)/1.5))),rows=new Float32Array(R*n);
+  for(let r=0;r<R;r++){const v=a+(b-a)*(r+0.5)/R;let sx=g.cx+U0*c-v*s,sy=g.cy+U0*s+v*c;const dx=c*st,dy=s*st,o=r*n;
+    for(let i=0;i<n;i++,sx+=dx,sy+=dy){let X=sx<0?0:sx>w-1.001?w-1.001:sx,Y=sy<0?0:sy>h-1.001?h-1.001:sy;const x0=X|0,y0=Y|0,fx=X-x0,fy=Y-y0,k=y0*w+x0;
+      rows[o+i]=255-((l[k]*(1-fx)+l[k+1]*fx)*(1-fy)+(l[k+w]*(1-fx)+l[k+w+1]*fx)*fy)}}
+  // leftover slant: the shift per row that makes the averaged line sharpest
+  const avg=sl=>{const p=new Float32Array(n);for(let r=0;r<R;r++){const d=sl*(r-(R-1)/2),di=Math.floor(d),f=d-di,o=r*n;for(let i=0;i<n;i++){let j=i+di;if(j<0)j=0;if(j>n-2)j=n-2;p[i]+=rows[o+j]*(1-f)+rows[o+j+1]*f}}return p};
+  const sharp=p=>{let e=0;for(let i=2;i<n;i++){const d=p[i]-p[i-2];e+=d*d}return e};
+  const rs=(b-a)/R/st;let bp=null,be=-1,bt=0;for(let t=-4;t<=4;t++){const p=avg(t*0.025*rs),e=sharp(p);if(e>be){be=e;bp=p;bt=t}}
+  for(const t of [bt-0.5,bt+0.5]){const p=avg(t*0.025*rs),e=sharp(p);if(e>be){be=e;bp=p}}
+  for(let i=0;i<n;i++)bp[i]/=R;
+  // local black and white level
+  const W=Math.max(8,Math.round(n*0.07)),q=new Float32Array(n),lo=new Float32Array(n),hi=new Float32Array(n);let gl=1e9,gh=-1e9;for(let i=0;i<n;i++){if(bp[i]<gl)gl=bp[i];if(bp[i]>gh)gh=bp[i]}
+  for(let i=0;i<n;i++){let x=1e9,y=-1e9;for(let j=Math.max(0,i-W),e=Math.min(n-1,i+W);j<=e;j++){const v=bp[j];if(v<x)x=v;if(v>y)y=v}lo[i]=x;hi[i]=y}
+  const fl=Math.max(14,(gh-gl)*0.28);
+  const box=(arr,out)=>{let t=0,m=0;for(let j=0;j<Math.min(n,W);j++){t+=arr[j];m++}for(let i=0;i<n;i++){out[i]=t/m;if(i+W<n){t+=arr[i+W];m++}if(i-W>=0){t-=arr[i-W];m--}}};
+  const L2=new Float32Array(n),H2=new Float32Array(n);box(lo,L2);box(hi,H2);
+  for(let i=0;i<n;i++){const r=Math.max(H2[i]-L2[i],fl);q[i]=Math.max(0,Math.min(1.15,(bp[i]-L2[i])/r))*100}
+  return{p:q,n,st}}
+const flip=p=>{const o=new Float32Array(p.length);for(let i=0;i<p.length;i++)o[i]=p[p.length-1-i];return o};
+// dark/light run widths of a clean line, for the Interleaved 2 of 5 reader
+function lineRuns(p,n){const r=[];let on=p[0]>50,last=0;for(let i=1;i<n;i++){const d=p[i]>50;if(d!==on){const x=i-1+(50-p[i-1])/(p[i]-p[i-1]);r.push(x-last);last=x;on=d}}r.push(n-last);return[r,p[0]>50]}
+// old labels have no checksum: the whole barcode and at least two of its three strips must give the same digits
+function readItfLine(l,w,h,g){
+  const votes=new Map();let whole=null;
+  for(const pt of [0,1,2,3]){const b=barLine(l,w,h,g,pt),[r,s0]=lineRuns(b.p,b.n),seen=new Set();
+    for(const d of itfRow(r,s0))seen.add(d);for(const d of itfRow(r.slice().reverse(),r.length%2?s0:!s0))seen.add(d);
+    if(!pt){if(seen.size!==1)return null;whole=[...seen][0]}else if(seen.has(whole))votes.set(whole,(votes.get(whole)||0)+1)}
+  if(!((votes.get(whole)||0)>=2))return null;
+  let t=whole;if(t.length===10&&t[0]==="0")t=t.slice(1);return/^([1-9]\d{7}|1\d{8})$/.test(t)?t:null}
+function readBlurred(l,w,h,g,parts,until){
+  for(const pt of parts){if(until&&Date.now()>until)return null;const b=barLine(l,w,h,g,pt);
+    for(const rev of [0,1]){const r=c128Fit(rev?flip(b.p):b.p,b.n,until);if(r)return r}}
+  return null}
+
+// Every barcode-looking patch, at two search sizes (fine cells split a small barcode from the text around it,
+// coarse ones hold a big or blurry one together), read with the blur-tolerant readers above.
+function ownRead(l,w,h,level,state){
+  const big=Math.max(w,h),cells=[Math.max(6,Math.round(big/157)),Math.max(10,Math.round(big/92))],full=level==="full";
+  if(state&&state.cell===1)cells.reverse();
+  const until=Date.now()+(full?900:70),near=g=>Math.hypot(g.cx-w/2,g.cy-h/2);
+  for(let k=0;k<2;k++){const cell=cells[k];let gs=tiltRegions(l,w,h,cell,full?6:4);if(!gs.length)continue;
+    // more than one label in view: the one nearest the middle of the box first
+    const top=gs[0].W;gs=gs.filter(g=>g.W>top*0.12).sort((a,b)=>near(a)-near(b));
+    for(const g of gs){if(Date.now()>until)return null;
+      const at=[Math.round(g.cx),Math.round(g.cy)],deg=Math.round(g.th*180/Math.PI),won=o=>{if(state)state.cell=cell===Math.max(cells[0],cells[1])?1:0;return o};
+      const r=readBlurred(l,w,h,g,full?[0,1,2,3]:[0,1,3],until);if(r)return won({cert:r.text,format:"Code128",how:"own",at,deg});
+      const t=readItfLine(l,w,h,g);if(t)return won({cert:t,format:"ITF",how:"own-itf",at,deg})}}
+  return null}
 // share of the frame that is blown-out white (glare), for the on-screen hint
 function glareOf(l){let n=0;for(let i=0;i<l.length;i+=3)if(l[i]>=250)n++;return n/(l.length/3)}
 // level "fast": for live video, ~1 heavy step per frame. "full": every step, for a still photo.
 async function readFrame0(id,level,state){
   const w=id.width,h=id.height,t0=Date.now();
-  let r=await zread(id);if(r)return Object.assign(r,{how:"raw"});
-  const l=lumOf(id),glare=glareOf(l),fl=flatten(l,w,h,Math.max(6,Math.round(w/70)),0.15);
+  // what worked on the last frame goes first: the next frame is nearly always the same slab held the same way
+  const l=lumOf(id),st=state||{},ownFirst=st.win==="own";let r=ownFirst?ownRead(l,w,h,level,state):null;if(r)return r;
+  r=await zread(id);if(r){st.win="raw";return Object.assign(r,{how:"raw"})}
+  if(!ownFirst){r=ownRead(l,w,h,level,state);if(r){st.win="own";return r}}
+  const glare=glareOf(l),fl=flatten(l,w,h,Math.max(6,Math.round(w/70)),0.15);
   r=await zread(grayID(fl,w,h));if(r)return Object.assign(r,{how:"flat",glare});
   // tilted slab: read each barcode-looking patch turned upright.
   // Two search sizes: fine cells find short PSA barcodes, coarse cells find big or blurry ones.
@@ -199,5 +357,5 @@ async function readFrame(id,level,state){
   if(r&&r.cert&&r.format!=="QRCode"&&(r.cert.length>9||(r.cert.length===9&&r.cert[0]!=="1")))return Object.assign(r,{cert:null,why:"range"});
   return r;
 }
-G.ScanCore={OPT,readFrame,itfRead,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
+G.ScanCore={OPT,readFrame,itfRead,ownRead,lumOf,flatten,glareOf,certOf,_t:{tiltRegions,upright,offAxis,barSmooth,hSharpUp}};
 })(typeof self!=="undefined"?self:window);
