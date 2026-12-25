@@ -28,7 +28,7 @@ a{color:var(--acc)}
 main{padding:4px 16px 0}
 
 /* header */
-header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5;
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + var(--top)) 16px 12px;position:sticky;top:0;z-index:5;
   background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
 .brand{width:36px;height:36px;border-radius:10px;flex:0 0 auto;box-shadow:0 0 0 1px var(--line)}
 .ht{min-width:0;flex:1}
@@ -213,7 +213,7 @@ textarea{min-height:70px;resize:vertical}
 .zoomb button.on{background:rgba(255,255,255,.95);color:#111}
 .zoomb button[data-torch].on{background:#facc15;color:#111}
 .scan .pnl .zoomb{background:var(--chip)}.scan .pnl .zoomb button{color:var(--ink)}.scan .pnl .zoomb button.on{background:var(--ink);color:var(--bg)}
-.scan .top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:10px}
+.scan .top{position:absolute;left:0;right:0;top:0;padding:calc(12px + var(--top)) 14px 12px;display:flex;align-items:center;gap:10px}
 .scan .top div{flex:1;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .scan .top b{display:block;font-size:17px}
 .scan .top small{opacity:.8;font-size:13px}
@@ -495,7 +495,7 @@ nav .cnt.q{background:var(--line2);color:var(--ink)}
 .pill.warn{color:#8a4b08}@media(prefers-color-scheme:dark){.pill.warn{background:var(--warn);color:var(--warn-ink)}}
 #qbf{margin:10px 0}
 /* first load */
-.boot{padding:calc(20px + env(safe-area-inset-top)) 16px}.boot i{display:block;height:68px;border-radius:16px;margin-bottom:10px;background:var(--card);animation:pulse 1.2s ease-in-out infinite alternate}.boot .h{height:38px;width:55%;margin-bottom:18px}.boot .b{height:190px}@keyframes pulse{to{opacity:.45}}
+.boot{padding:calc(20px + var(--top)) 16px}.boot i{display:block;height:68px;border-radius:16px;margin-bottom:10px;background:var(--card);animation:pulse 1.2s ease-in-out infinite alternate}.boot .h{height:38px;width:55%;margin-bottom:18px}.boot .b{height:190px}@keyframes pulse{to{opacity:.45}}
 /* on a computer: tabs down the side and room for the lists */
 @media(min-width:1000px){
   body{padding-left:216px}#app{max-width:1080px;padding:0 20px 48px}
@@ -522,7 +522,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=182"></script>
+<script src="../scan-feed.js?v=183"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -632,7 +632,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=182;
+const APP_VERSION=183;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';

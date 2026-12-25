@@ -1,3 +1,7 @@
+/* --top: where a page's top bar starts. From iOS 26 on, a home-screen app gets a blur from iOS itself over the clock and about 40 px
+   below it. The page can't turn that off, so the bar starts a little lower there, where the blur has mostly faded. (scroll timelines arrived with Safari 26: that is the check) */
+:root{--top:env(safe-area-inset-top,0px)}
+@supports (animation-timeline:scroll()) and (-webkit-touch-callout:none){@media (display-mode:standalone){:root{--top:calc(env(safe-area-inset-top,0px) + 13px)}}}
 /* Izea + Ozone shared look: used by the Repack Ledger (index.html) and the consigner portal (partner/).
    Loaded after each page's own styles, so these values win. Remove the <link> to go back to the old look. */
 
