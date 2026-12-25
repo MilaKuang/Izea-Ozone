@@ -92,6 +92,9 @@ Sign-up stays off for everyone. Only admins can make logins.
    - At the end you see what's missing. Tap **Mark received** for the ones that matched.
 4. **QC:** pass with a QC price (Card Ladder button, or type it), or fail it. A failed slab is returned with no payout.
 5. **Repacker sale:** LastPack files go in Menu > **Drop off from LastPack**. For Triumph, go to Payouts > **Import Triumph CSV**.
+   - Run consign-19.sql once. It includes update 18.
+   - When LastPack pays us, log it in Drop off > Payments. Consigner payouts for those slabs are on hold until then.
+   - Drop off > To check lists slabs we sent that aren't in LastPack's file. A slab counts as sent when its CSV is exported from Send to LastPack or from the portal.
    - Each consigned slab the repacker accepted gets locked at the repacker's value.
    - The consigner gets their category % of that value (87% for Pokemon slabs) and a "Sold, payout locked" push.
    - Admins see what the repacker paid us, what the consigner gets, and our profit. Consigners never see the repacker amount or the profit; those live in an admin-only table.

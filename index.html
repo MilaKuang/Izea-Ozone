@@ -239,6 +239,9 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .dload{height:128px;border-radius:var(--r-lg,20px);background:var(--card);margin:0 0 10px;animation:dpulse 1.4s ease-in-out infinite}
 .drules{margin:16px 4px 0;font-size:14px}.drules summary{cursor:pointer;font-weight:650;color:var(--ink2);padding:6px 0}.drules ul{margin:4px 0 0;padding:0;list-style:none;color:var(--ink2);line-height:1.5}.drules li+li{margin-top:6px}.drules li b{display:block}
 .dbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-top:1px solid var(--line);padding:11px 16px calc(11px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -18px rgba(9,13,22,.5);z-index:5}.dbar>div{min-width:0}.dbar b{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dbar small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbar .btn{flex:none;min-height:48px;padding:10px 18px}
+.dgo{width:100%;font:inherit;text-align:left;color:var(--ink);border:0;cursor:pointer}.dgo>.ic{color:var(--mute);flex:none}.dgo:focus-visible{outline:2.5px solid var(--acc);outline-offset:-2px}
+.dlist .dv small.amb{color:var(--warn-ink);font-weight:650;font-size:12.5px}.dlist .dv small.neg{color:var(--neg)}.dlist .dv small.pos{color:var(--pos)}.dfix{font:inherit;font-size:13px;font-weight:650;color:var(--acc);background:none;border:0;padding:8px 0 2px;min-height:32px;cursor:pointer}.dwk>.hint{margin:-2px 4px 10px}
+.dpays label{display:flex;gap:12px;align-items:center;padding:12px 0;min-height:44px;margin:0;font-size:inherit;color:var(--ink);font-weight:inherit;cursor:pointer}.dpays label+label{border-top:1px solid var(--line)}.dpays input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--acc)}.hint.amb{color:var(--warn-ink)}
 .dask{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}.dask li{display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink2)}.dask .ic{flex:none;margin-top:2px;color:var(--mute)}.dask .neg,.dask .neg .ic{color:var(--neg)}.dask .amb,.dask .amb .ic{color:var(--warn-ink)}
 @media(min-width:660px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.dgrid>*{margin:0!important}.dgrid>.dslab.open,.dgrid>:not(.dslab):not(.dcon){grid-column:1/-1}.dgrid>.dslab.open .dx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.dslab.open .dx>:not(h4):not(.dsl):not(.hint){grid-column:1}.dslab.open .dx>h4{grid-column:2;grid-row:1;margin-top:0}.dslab.open .dx>.dsl,.dslab.open .dx>h4+.hint{grid-column:2;grid-row:2/span 4}.dslab.open .dx>.dsl+.hint{grid-column:2}}
 .dcon:focus-visible,.dh:focus-visible,.dtabs button:focus-visible{outline:2.5px solid var(--acc);outline-offset:-2px}
@@ -819,7 +822,7 @@ async function softRefresh(){
   if(a&&a.id==="q"&&$("#cardlist")){paintList();return}
   if(a&&a.id==="bq"&&$("#buylist")){paintBuys();return}
   if(a&&a.id==="pq"&&$("#paylist")){paintPays();return}
-  if(ui.lpOnly==="drop"&&a&&(a.id==="dropq"||a.dataset&&a.dataset.dv))return;
+  if(ui.lpOnly==="drop"){const d=D();if(d.items&&!d.busy){clearTimeout(d.rt);d.rt=setTimeout(()=>dropLoad(true),900)}if(a&&(a.id==="dropq"||a.dataset&&a.dataset.dv))return}
   render();
 }
 function errText(e){
@@ -1038,7 +1041,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=180;
+const APP_VERSION=181;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1194,8 +1197,9 @@ async function exportFile(name,text,mime){
 // several files in one share (iPhone/Android), or one download each elsewhere
 async function exportFiles(list){
   const files=list.map(x=>new File([x.text],x.name,{type:x.mime||"text/plain"}));
-  try{if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==="AbortError")return}}}catch(e){}
+  try{if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return true}catch(e){if(e&&e.name==="AbortError")return false}}}catch(e){}
   for(const x of list){await exportFile(x.name,x.text,x.mime);await new Promise(r=>setTimeout(r,400))}
+  return true;
 }
 // what each repacker pays us (% of their price). Admins only: it lives in the settings table and this phone's memory, and is
 // never written in the code, because anyone who opens the site can read the code
@@ -1505,14 +1509,14 @@ function render(){
   if(ui.recovery){renderNewPassword();return}
   if(!me){renderLogin();return}
   if(!state){$("#app").innerHTML='<div class="skel" aria-label="Loading"><div class="sk h"></div><div class="sk b"></div><div class="sk r"></div><div class="sk r"></div><div class="sk r"></div><p class="hint" style="text-align:center">Loading...</p></div>';return}
-  const prev=$("#scroller"),key=ui.hist?"h:"+ui.hist:ui.lpOnly==="drop"?"drop:"+(D().cid||D().tab):ui.tab+(ui.vw?":"+ui.vw:"");
+  const prev=$("#scroller"),key=ui.hist?"h:"+ui.hist:ui.lpOnly==="drop"?"drop:"+(D().pv?"pay":D().cid||D().tab):ui.tab+(ui.vw?":"+ui.vw:"");
   // remember where each screen was scrolled to; iPhones can drop a single scrollTop set after a redraw
   if(!ui.pos)ui.pos={};
   const top=ui.top?0:(ui.pos[key]||0);ui.top=false;
   let title="Repack Ledger",sub=me.name,body="",back="";
   if(ui.hist){const h=state.history.find(x=>x.id===ui.hist);if(h){title=h.label;sub=fmtDate(h.start)+" - "+fmtDate(h.end);body=histDetail(h);back='<button class="icon" data-act="back" aria-label="Back">'+ic("back",18)+"</button>"}else ui.hist=null}
   if(ui.vw&&!state.history.some(h=>h.id===ui.vw))ui.vw=null;
-  if(ui.lpOnly){ui.hist=null;ui.tab=ui.lpOnly;title=ui.lpOnly==="drop"?"Drop off":"Send to LastPack";if(ui.lpOnly==="drop"&&D().cid&&D().items){title=dropWho(D().cid);sub="Drop off from LastPack";back='<button class="icon" data-act="drop-back" aria-label="Back">'+ic("back",18)+"</button>"}if(ui.lpOnly==="drop"&&D().rows.length&&!D().items&&!D().asked){D().asked=true;setTimeout(()=>dropLoad(true),0)}}
+  if(ui.lpOnly){ui.hist=null;ui.tab=ui.lpOnly;title=ui.lpOnly==="drop"?"Drop off":"Send to LastPack";if(ui.lpOnly==="drop"&&D().cid&&D().items){title=dropWho(D().cid);sub="Drop off from LastPack";back='<button class="icon" data-act="drop-back" aria-label="Back">'+ic("back",18)+"</button>"}if(ui.lpOnly==="drop"&&D().pv&&D().items){title="LastPack payments";sub="Drop off from LastPack";back='<button class="icon" data-act="drop-back" aria-label="Back">'+ic("back",18)+"</button>"}if(ui.lpOnly==="drop"&&D().rows.length&&!D().items&&!D().asked){D().asked=true;setTimeout(()=>dropLoad(true),0)}}
   if(!ui.hist){body=(["cards","money","summary"].includes(ui.tab)?weekBar():"")+{cards:cardsView,money:moneyView,summary:summaryView,send:sendView,drop:dropView,history:historyView,activity:activityView}[ui.tab]()}
   const tabs=[["cards","Cards"],["money","Money"],["summary","Summary"],["history","History"],["activity","Activity"]];
   document.documentElement.classList.add("shell");document.body.classList.add("shell");$("#app").classList.add("shell");
@@ -3664,10 +3668,11 @@ function sendView(){
     (l.length?'<div class="list">'+rows+"</div>":emptyBox("send",all.length?"No "+n+" slabs on the list yet. Scanned slabs go on their own list automatically.":"Scan Pokémon and Dragon Ball slabs together. Each one goes on its own list (ours from any week and consigners' slabs both count). Use the toggle to switch lists, and each list gets its own CSV for LastPack."));
 }
 // ---------- Drop off from LastPack: one claims CSV, matched to our ledger and to every consigner ----------
-// The file and any prices typed here stay on this phone until another file is picked. Nothing is saved until a button is tapped.
+// The file stays on this phone until another one is picked. Values typed here are saved for all of us (consign-19.sql) and
+// survive a newer file. Nothing locks or gets marked sold until a button is tapped.
 const DROP_KEY="repack-drop",DROP_BIG=250;
-const D=()=>ui.drop||(ui.drop=(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(DROP_KEY)||"null")}catch(e){}const o=Object.assign({file:"",rows:[],edits:{},tab:"cons"},d||{},{items:null,sales:new Map(),row:"",cid:"",f:"",q:"",more:0,preq:0,busy:false,err:""});Object.defineProperty(o,"rate",{get:()=>rateOf("LastPack")});return o})());
-function dropSave(){const d=D();try{localStorage.setItem(DROP_KEY,JSON.stringify({file:d.file,at:d.at,rows:d.rows,edits:d.edits,tab:d.tab}))}catch(e){toast("This phone is out of storage, so the file won't be here next time")}}
+const D=()=>ui.drop||(ui.drop=(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(DROP_KEY)||"null")}catch(e){}const o=Object.assign({file:"",rows:[],edits:{},dirty:{},synced:false,tab:"cons"},d||{},{items:null,sales:new Map(),row:"",cid:"",f:"",q:"",more:0,preq:0,busy:false,err:"",by:{},pays:null,sent:null,lost:new Map(),pv:false,pick:new Set()});Object.defineProperty(o,"rate",{get:()=>rateOf("LastPack")});return o})());
+function dropSave(){const d=D();try{localStorage.setItem(DROP_KEY,JSON.stringify({file:d.file,at:d.at,rows:d.rows,edits:d.edits,dirty:d.dirty,synced:d.synced,tab:d.tab}))}catch(e){toast("This phone is out of storage, so the file won't be here next time")}}
 const localDay=v=>{const d=new Date(v);return !v||isNaN(d)?"":isoOf(d)};
 // one row per cert; "claim" is the number left of the sale value: the CL green on the day LastPack took the slab.
 // On "override" rows LastPack set that number itself, so it isn't CL green there; the app's own Card Ladder lookup is used instead
@@ -3719,6 +3724,66 @@ function dropOurs(){
   const pay=v=>round2(v*d.rate/100);
   return{hits:m.filter(x=>x.kind==="hit"),fix:m.filter(x=>x.kind==="already"&&x.c.saleType!=="traded"&&x.value>0&&(Math.abs((+x.c.soldPrice||0)-pay(x.value))>=0.01||Math.abs((+x.c.mv||0)-x.value)>=0.01)),already:m.filter(x=>x.kind==="already"),pay};
 }
+// ---- shared lists (consign-19.sql, admins only): what we sent, values typed here, and what LastPack paid. null = not set up yet
+const noTable=e=>!!e&&(["42P01","PGRST205"].includes(e.code)||/no table|does not exist|schema cache/i.test(e.message||""));
+async function shareRead(t,order,f){
+  let o=[],k=0;
+  for(;;){let q=sb.from(t).select("*").order(order,{ascending:false});if(f)q=f(q);const r=await withTO(q.range(k,k+999),20000);if(r.error){if(noTable(r.error))return null;throw r.error}o=o.concat(r.data||[]);if((r.data||[]).length<1000)return o;k+=1000}
+}
+// certs sent to LastPack wait here if they can't be saved yet, and go up the next time either app opens. The portal uses the same list
+const SENT_KEY="repack-sent-wait",sentWait=()=>{try{return JSON.parse(localStorage.getItem(SENT_KEY)||"[]")||[]}catch(e){return[]}};
+async function sentPush(add){
+  const m=new Map(sentWait().concat(add||[]).map(x=>[x.cert,x])),l=[...m.values()];if(!l.length)return;
+  const keep=x=>{try{x.length?localStorage.setItem(SENT_KEY,JSON.stringify(x)):localStorage.removeItem(SENT_KEY)}catch(e){}};keep(l);
+  try{for(let k=0;k<l.length;k+=200){const r=await withTO(sb.from("repacker_sent").upsert(l.slice(k,k+200),{onConflict:"cert"}));if(r.error)throw r.error}
+    const up=new Set(l.map(x=>x.cert+x.sent_on));keep(sentWait().filter(x=>!up.has(x.cert+x.sent_on)))}catch(e){}
+}
+// typed values: saved on this phone right away, then for everyone. Anything that didn't go up is tried again on the next load
+const dropPT={};
+function dropPush(id,wait){D().dirty[id]=1;dropSave();clearTimeout(dropPT[id]);dropPT[id]=setTimeout(()=>dropUp([id]),wait?700:0)}
+async function dropUp(ids){
+  const d=D(),set=ids.filter(i=>d.edits[i]>0).map(i=>({item_id:i,value:d.edits[i],by_name:me&&me.name||"",at:new Date().toISOString()})),off=ids.filter(i=>!(d.edits[i]>0)),was=Object.assign({},d.edits);
+  try{
+    if(set.length){const r=await withTO(sb.from("consign_drop_prices").upsert(set,{onConflict:"item_id"}));if(r.error)throw r.error}
+    for(let k=0;k<off.length;k+=80){const r=await withTO(sb.from("consign_drop_prices").delete().in("item_id",off.slice(k,k+80)));if(r.error)throw r.error}
+    ids.forEach(i=>{if(d.edits[i]===was[i])delete d.dirty[i];if(d.edits[i]>0)d.by[i]=me&&me.name||""});dropSave();
+  }catch(e){}
+}
+function dropMerge(l){
+  const d=D(),m={},by={};if(!l)return;
+  l.forEach(p=>{m[p.item_id]=+p.value;by[p.item_id]=p.by_name});
+  if(!d.synced){Object.keys(d.edits).forEach(i=>{if(!(i in m))d.dirty[i]=1});d.synced=true}
+  const wait=Object.keys(d.dirty);wait.forEach(i=>{if(d.edits[i]>0){m[i]=d.edits[i];by[i]=me&&me.name||""}else delete m[i]});
+  d.edits=m;d.by=by;dropSave();if(wait.length)dropUp(wait);
+}
+// ---- LastPack's payments. A slab is covered when a payment lists its cert for the day LastPack took it
+function dropCover(){const d=D();if(d.covOf!==d.pays){const m=new Map();(d.pays||[]).forEach(p=>Object.entries(p.certs||{}).forEach(([c,day])=>{m.has(c)?m.get(c).push(dayNum(day)):m.set(c,[dayNum(day)])}));d.cov=m;d.covOf=d.pays}return d.cov}
+const dropPaid=(cert,day)=>{const l=dropCover().get(cert);return !!l&&l.some(n=>Math.abs(n-dayNum(day))<=1)};
+const dropRec=()=>D().rows.filter(r=>r.status==="received");
+const dropOwe=l=>round2(sum(l,r=>r.value)*D().rate/100);
+// drops LastPack hasn't paid for yet, newest first
+function dropDue(){
+  const m=new Map(),own=new Map((D().items||[]).map(i=>[i.cert,i]));
+  dropRec().forEach(r=>{if(dropPaid(r.cert,r.date))return;if(!m.has(r.date))m.set(r.date,[]);m.get(r.date).push(r)});
+  return[...m].sort((a,b)=>a[0]<b[0]?1:-1).map(([day,l])=>({day,l,owe:dropOwe(l),cons:l.filter(r=>own.has(r.cert)).length}));
+}
+// slabs we sent that aren't in LastPack's file at all. Ones sold, traded, returned or sent after the file's last drop don't count
+function dropLost(){
+  const d=D();if(!d.sent)return{l:[],later:0};
+  const inn=new Set(d.rows.map(r=>r.cert)),last=d.rows.reduce((a,r)=>r.date>a?r.date:a,""),own=new Map();let later=0;const l=[];
+  [state.week,...state.history].forEach(w=>w.cards.forEach(c=>{if(c.cert&&!own.has(c.cert))own.set(c.cert,c)}));
+  d.sent.forEach(s=>{if(inn.has(s.cert))return;
+    const it=d.lost.get(s.cert),c=own.get(s.cert);
+    if(it?!LIVE.includes(it.status):c&&c.sold)return;
+    if(s.sent_on>last){later++;return}
+    l.push({s,name:it&&it.card_name||c&&c.desc||s.name||"(no name yet)",who:it?dropWho(it.consigner_id):c?"Ours":s.who||"",v:+(it?it.qc_value??it.cl_green??it.estimate_value:c?c.mv:s.value)||0,days:dayNum(todayISO())-dayNum(s.sent_on)})});
+  return{l:l.sort((a,b)=>b.days-a.days||b.v-a.v),later};
+}
+// in LastPack's file, but not marked received
+function dropLate(){
+  const d=D(),it=new Map((d.items||[]).map(i=>[i.cert,i])),own=new Set([state.week,...state.history].flatMap(w=>w.cards.map(c=>c.cert)));
+  return d.rows.filter(r=>r.status!=="received").map(r=>({r,who:it.has(r.cert)?dropWho(it.get(r.cert).consigner_id):own.has(r.cert)?"Ours":"",days:dayNum(todayISO())-dayNum(r.date)})).sort((a,b)=>b.days-a.days||b.r.value-a.r.value);
+}
 async function dropLoad(quiet){
   const d=D();if(!d.rows.length)return;
   const chunk=(l,n)=>{const o=[];for(let i=0;i<l.length;i+=n)o.push(l.slice(i,i+n));return o};
@@ -3726,13 +3791,18 @@ async function dropLoad(quiet){
   try{
     const certs=d.rows.map(r=>r.cert);
     const items=await all(chunk(certs,100).map(c=>withTO(sb.from("consign_items").select("id,cert,status,card_name,grader,grade,consigner_id,claim_id,pay_pct,rule_id,estimate_value,estimate_at,estimate_source,qc_value,final_value,final_payout,cl_green,cl_recent,cl_at,seq,image_url,photo_path").in("cert",c).neq("status","draft").order("seq",{ascending:false}),20000)));
-    const ids=items.map(i=>i.id),who=[...new Set(items.map(i=>i.consigner_id))];
+    await sentPush();
+    const since=isoOf(new Date(Date.now()-120*864e5)),[typed,pays,sent]=await Promise.all([shareRead("consign_drop_prices","at"),shareRead("repacker_payments","paid_on"),shareRead("repacker_sent","sent_on",q=>q.gte("sent_on",since))]);
+    const inn=new Set(certs),gone=(sent||[]).map(s=>s.cert).filter(c=>!inn.has(c));
+    const lost=await all(chunk(gone,100).map(c=>withTO(sb.from("consign_items").select("id,cert,status,card_name,consigner_id,estimate_value,qc_value,cl_green,seq").in("cert",c).neq("status","draft").order("seq",{ascending:true}),20000)));
+    const ids=items.map(i=>i.id),who=[...new Set(items.concat(lost).map(i=>i.consigner_id))];
     const [sales,prof,preq,hist]=await Promise.all([
       all(chunk(ids,80).map(c=>withTO(sb.from("consign_sales").select("item_id,repacker,value,pct,amount,sold_date").in("item_id",c),20000))),
       who.length?all([withTO(sb.from("profiles").select("id,display_name,email").in("id",who))]):[],
       all(chunk(items.map(i=>i.cert),100).map(c=>withTO(sb.from("consign_price_requests").select("id,cert").in("cert",c).in("status",["pending","working"])))),
       all(chunk([...new Set(items.map(i=>i.cert))],60).map(c=>withTO(sb.from("consign_price_requests").select("cert,cl_green,sales,finished_at").in("cert",c).eq("status","done").order("finished_at",{ascending:true}),20000)))]);
     d.hist=new Map();hist.forEach(h=>{if(+h.cl_green>0&&h.finished_at)(d.hist.get(h.cert)||d.hist.set(h.cert,[]).get(h.cert)).push(h)});
+    d.pays=pays;d.sent=sent;d.lost=new Map(lost.map(i=>[i.cert,i]));dropMerge(typed);
     d.items=items;d.sales=new Map(sales.map(s=>[s.item_id,s]));d.who=new Map(prof.map(p=>[p.id,p.display_name||p.email||"Consigner"]));d.preq=new Set(preq.map(x=>x.cert)).size;d.err="";
   }catch(e){d.err=errText(e);if(!quiet)toast(d.err)}
   if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.dataset&&a.dataset.dv)))render()}
@@ -3741,7 +3811,7 @@ async function dropLoad(quiet){
 function dropFile(text,name){
   if(!isLastPack(text)){toast("That isn't LastPack's claims file. Export \"my consignment claims\" from LastPack");return}
   const rows=dropRows(text);if(!rows.length){toast("That file has no certs");return}
-  const d=D();d.file=name;d.at=new Date().toISOString();d.rows=rows;d.items=null;d.edits={};d.row=d.cid=d.f=d.q="";d.more=0;dropSave();ui.top=true;render();dropLoad();
+  const d=D();d.file=name;d.at=new Date().toISOString();d.rows=rows;d.items=null;d.pv=false;d.pick=new Set();d.row=d.cid=d.f=d.q="";d.more=0;dropSave();ui.top=true;render();dropLoad();
 }
 const dropTidy=t=>String(t||"").replace(/^(\d{4}) (Pokemon|Dragon Ball Super Card Game( Fusion World)?) /i,"$1 ").replace(/\b(Illustration|Special Art|Art|Ultra|Hyper|Secret) Rare\b/gi,m=>({"illustration rare":"IR","special art rare":"SAR","art rare":"AR"})[m.toLowerCase()]||m);
 const dropName=x=>x.it.card_name||dropTidy(x.r.name)||"(no name yet)";
@@ -3760,7 +3830,8 @@ function dropBars(rows){
   const mx=Math.max(...rows.map(r=>r.v||0),0.01);
   return rows.map(r=>{const w=r.v?Math.max(3,Math.round(r.v/mx*1000)/10):0;return '<div class="dbr '+r.k+(w<62?" out":"")+'"><span>'+r.l+'</span><span class="dbt"><i style="width:'+w+'%"></i><em style="'+(w<62?"left:"+w+"%":"")+'">'+esc(r.t)+"</em></span><b>"+(r.v?money(r.v):r.n||"None")+"</b></div>"}).join("");
 }
-const dropHow=x=>x.done?DST[x.it.status]:x.over?"Stopped at LastPack's":x.ed?"You set it":x.basis==="LastPack"?"LastPack's price":x.basis==="Card Ladder green"?"CL green":x.basis.replace("last ","");
+const dropBy=x=>{const n=D().by[x.it.id];return n&&!(me&&n===me.name)?n:"You"};
+const dropHow=x=>x.done?DST[x.it.status]:x.over?"Stopped at LastPack's":x.ed?dropBy(x)+" set it":x.basis==="LastPack"?"LastPack's price":x.basis==="Card Ladder green"?"CL green":x.basis.replace("last ","");
 function dropCompare(x){
   const {r,o}=x,no=!x.done&&(!x.live||r.status!=="received"),wait=!no&&!x.done&&x.c.wait&&!x.ed;
   return dropBars([{k:"b-o",l:"Original",v:o&&o.v,t:o?(o.day?shortD(o.day):""):"No CL run saved"},{k:"b-l",l:"LastPack",v:r.value,t:(r.over?"Override, ":"")+shortD(r.date)},
@@ -3782,7 +3853,7 @@ function dropWhy(x){
   if(!x.live)return DST[x.it.status]+". It can't be locked from here.";
   if(r.status!=="received")return "LastPack has this one as "+r.status+", not received yet.";
   if(x.over)return "LastPack took it at "+money(r.value)+", so it can't go higher.";
-  if(x.ed)return "You set this value.";
+  if(x.ed)return dropBy(x)+" set this value.";
   if(c.wait)return "Needs a price check: "+c.why+". Or type a value.";
   if(x.basis==="LastPack"){const v=c.big?c.low:c.cl;return v?(c.big?"The lowest of the last 3 sales is ":"CL green is ")+money(v)+", above LastPack's price, so it stops at "+money(r.value)+".":"Uses LastPack's price."}
   return c.big?(c.used.length<3?"Lowest of the "+plural(c.used.length,"sale")+" "+up+".":"Lowest of the last 3 sales "+up+"."):"Under $"+DROP_BIG+", so it uses CL green.";
@@ -3846,9 +3917,15 @@ function dropList(){
     return [...wk.entries()].map(([w,l])=>'<section class="dwk"><div class="dwh"><h3>'+esc(w===state.week?"This week":weekRange(w))+"</h3>"+(l.hit.length?"<b>"+money(sum(l.hit,x=>o.pay(x.value)))+"</b>":"")+"</div>"+(l.hit.length?'<ul class="dlist">'+l.hit.map(x=>row(x,"hit")).join("")+"</ul>":"")+(l.fix.length?'<p class="dsub">Already sold, price changes</p><ul class="dlist">'+l.fix.map(x=>row(x,"fix")).join("")+"</ul>":"")+"</section>").join("");
   }
   if(d.tab==="miss"){
-    const l=dropMiss().filter(r=>dropQ(r.name,r.cert)),conf=d.rows.filter(r=>r.status!=="received").length;
-    return '<p class="hint">These certs aren\'t in our ledger or the consigner portal, so nothing happens to them.'+(conf?" Another "+conf+" "+(conf===1?"isn't":"aren't")+" marked received by LastPack yet.":"")+"</p>"+
-      (l.length?dropLimit(l,40,r=>'<li><span class="dn"><b>'+esc(dropTidy(r.name))+"</b><small>"+esc(r.grade)+" | "+esc(r.cert)+" | "+shortD(r.date)+'</small></span><span class="dv"><b>'+money(r.value)+"</b></span></li>",true):emptyBox("search","Nothing here matches that search."));
+    if(!d.items)return d.err?emptyBox("alert",esc(d.err))+'<button class="btn sec block" data-act="drop-reload" type="button">Try again</button>':'<div class="dload"></div>';
+    const ago=n=>n<1?"today":plural(n,"day")+" ago",L=dropLost(),lost=L.l.filter(x=>dropQ(x.name,x.s.cert,x.who)),late=dropLate().filter(x=>dropQ(x.r.name,x.r.cert,x.who)),none=dropMiss().filter(r=>dropQ(r.name,r.cert));
+    const li=(name,sub,v,small,btn)=>'<li><span class="dn"><b>'+esc(name)+"</b><small>"+sub+'</small></span><span class="dv"><b>'+(v>0?money(v):"")+"</b>"+(small?"<small"+(small[1]?' class="amb"':"")+">"+small[0]+"</small>":"")+(btn||"")+"</span></li>",head=(t,l,v,x)=>'<div class="dwh"><h3>'+t+(l?" ("+l+")":"")+"</h3>"+(x||(v?"<b>"+money(v)+"</b>":""))+"</div>";
+    if(d.q.trim()&&!lost.length&&!late.length&&!none.length)return emptyBox("search","Nothing here matches that search.");
+    return(d.q.trim()&&!lost.length?"":'<section class="dwk">'+head("Missing",lost.length,0,lost.length?'<button type="button" class="lk" data-act="drop-copy">Copy certs</button>':"")+
+        '<p class="hint">'+(d.sent===null?"Run consign-19.sql in Supabase to turn this on.":lost.length?"We sent these, but they aren't anywhere in LastPack's file. Send LastPack the certs and ask.":"Every slab on our sent list is in LastPack's file."+(d.sent.length?"":" The list starts with the next CSV you export from Send to LastPack."))+(L.later?" "+plural(L.later,"slab")+" went out after this file's last drop, so load a newer file to check "+(L.later===1?"it":"them")+".":"")+"</p>"+
+        (lost.length?'<ul class="dlist">'+lost.map(x=>li(x.name,esc([x.s.cert,x.who].filter(Boolean).join(" | ")),x.v,["sent "+ago(x.days),x.days>2],'<button type="button" class="dfix" data-act="drop-found" data-id="'+esc(x.s.cert)+'">Not missing</button>')).join("")+"</ul>":"")+"</section>")+
+      (late.length?'<section class="dwk">'+head("Not received yet",late.length,sum(late,x=>x.r.value))+'<p class="hint">LastPack has these in its file but hasn\'t marked them received, so they can\'t be sold or locked.</p>'+dropLimit(late,40,x=>li(dropTidy(x.r.name),esc([x.r.cert,x.who].filter(Boolean).join(" | ")),x.r.value,[ago(x.days),x.days>6]),true)+"</section>":"")+
+      (none.length?'<section class="dwk">'+head("Not in our apps",none.length,sum(none,r=>r.value))+'<p class="hint">These certs aren\'t in our ledger or the consigner portal, so nothing happens to them.</p>'+dropLimit(none,40,r=>li(dropTidy(r.name),esc(r.grade)+" | "+esc(r.cert),r.value,[shortD(r.date)]),true)+"</section>":"");
   }
   if(!d.items)return d.err?emptyBox("alert",esc(d.err))+'<button class="btn sec block" data-act="drop-reload" type="button">Try again</button>':'<div class="dload"></div><div class="dload"></div><div class="dload"></div>';
   const gs=dropGroups();
@@ -3866,18 +3943,45 @@ function dropList(){
     dropRules()+'<button type="button" class="btn sec block" data-act="drop-csv" style="margin-top:12px">'+ic("download",18)+'Export all with our profit</button><p class="hint" style="text-align:center">For us only. Don\'t send this one to consigners.</p>';
 }
 function dropMiss(){const d=D(),o=dropOurs(),k=new Set([...o.hits,...o.already].map(x=>x.cert));(d.items||[]).forEach(i=>k.add(i.cert));return d.rows.filter(r=>r.status==="received"&&!k.has(r.cert))}
+function dropPayView(){
+  const d=D(),due=dropDue(),rec=dropRec(),left=dropOwe(due.flatMap(x=>x.l)),all=dropOwe(rec),done=round2(all-left),short=round2(sum(d.pays,p=>Math.max(0,+p.owed-+p.amount)));
+  return '<div class="dsum"><div class="dfig big two">'+dropFig("LastPack still owes us",money(left))+dropFig("Paid so far",money(done))+'</div><span class="dprog" aria-hidden="true">'+(done>0?'<i class="k-done" style="flex-grow:'+done+'"></i>':"")+(left>0?'<i class="k-wait" style="flex-grow:'+left+'"></i>':"")+'</span><p class="hint" style="margin-top:0">'+money(all)+" for "+plural(rec.length,"slab")+" in this file. Consigners can be paid once their drop is logged here.</p>"+(short?'<p class="hint amb">Payments logged so far came in '+money(short)+" short. See the notes below.</p>":"")+"</div>"+
+    (due.length?'<section class="dwk"><div class="dwh"><h3>Not paid yet</h3><button type="button" class="lk" data-act="drop-pickall">'+(due.every(x=>d.pick.has(x.day))?"Clear":"Select all")+'</button></div><p class="hint">Tick the drops LastPack paid for.</p><div class="dlist dpays">'+due.map(x=>'<label><input type="checkbox" data-pday="'+x.day+'"'+(d.pick.has(x.day)?" checked":"")+'><span class="dn"><b>'+dropDay(x.day)+"</b><small>"+plural(x.l.length,"slab")+(x.cons?" | "+x.cons+" from "+(x.cons===1?"a consigner":"consigners"):"")+'</small></span><span class="dv"><b>'+money(x.owe)+"</b></span></label>").join("")+"</div></section>":emptyBox("check","LastPack has paid for everything in this file."))+
+    (d.pays.length?'<section class="dwk"><div class="dwh"><h3>Payments logged</h3></div><ul class="dlist">'+d.pays.map(p=>{const o=round2(+p.amount-+p.owed);return '<li><span class="dn"><b>'+dropDay(p.paid_on)+"</b><small>"+esc([plural(p.slabs,"slab"),p.created_by&&p.created_by!=="System"?"by "+p.created_by:""].filter(Boolean).join(" | "))+"</small>"+(p.note?"<small>"+esc(p.note)+"</small>":"")+'</span><span class="dv"><b>'+money(+p.amount)+"</b>"+(o?'<small class="'+(o<0?"neg":"pos")+'">'+money(Math.abs(o))+(o<0?" short":" over")+"</small>":"")+'<button type="button" class="dfix" data-act="drop-unpay" data-id="'+p.id+'">Undo</button></span></li>'}).join("")+"</ul></section>":"");
+}
+// logging a payment: the drops ticked above, the amount that arrived, and a note when it isn't what they owe
+function dropPay(){
+  const d=D(),l=dropDue().filter(x=>d.pick.has(x.day)),rows=l.flatMap(x=>x.l),owe=dropOwe(rows);if(!rows.length)return;
+  const own=new Map((d.items||[]).map(i=>[i.cert,i])),free=rows.filter(r=>own.has(r.cert)&&own.get(r.cert).status==="locked").length;
+  const el=modal("<h2>Log LastPack's payment</h2>"+'<div class="dfig big two">'+dropFig("They owe us",money(owe))+dropFig("For",plural(rows.length,"slab"))+'</div><p class="hint">'+esc(l.length>4?plural(l.length,"drop")+", "+dropDay(l[l.length-1].day)+" to "+dropDay(l[0].day):l.map(x=>dropDay(x.day)).join(", "))+"</p>"+
+    '<div class="two"><div>'+field("Amount received ($)",'<input id="dpamt" inputmode="decimal" autocomplete="off" value="'+owe.toFixed(2)+'">')+"</div><div>"+field("Date received",'<input id="dpday" type="date" value="'+todayISO()+'" max="'+todayISO()+'">')+'</div></div><p class="hint amb" id="dpoff" hidden></p>'+field('<span id="dpnl">Note (optional)</span>','<input id="dpnote" autocomplete="off" placeholder="ACH, invoice number">')+
+    '<ul class="dask"><li>'+ic("lock",17)+"<span>"+(free?plural(free,"locked consigner slab")+" can be paid out after this.":"No locked consigner slabs in these drops yet. They can be paid as soon as you lock them.")+'</span></li></ul><div class="actions"><button class="btn" id="dpgo" type="button">Save payment</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
+  const amt=$("#dpamt",el),off=()=>round2((parseMoney(amt.value)||0)-owe),chk=()=>{const o=off(),x=$("#dpoff",el);x.hidden=!o;x.textContent=o?money(Math.abs(o))+(o>0?" more":" less")+" than they owe. Add a note saying why.":"";$("#dpnl",el).textContent=o?"Note":"Note (optional)"};
+  amt.addEventListener("input",chk);
+  $("#dpgo",el).addEventListener("click",async()=>{
+    const a=parseMoney(amt.value),note=$("#dpnote",el).value.trim(),b=$("#dpgo",el);if(!(a>0)){toast("Enter the amount LastPack sent");amt.focus();return}
+    if(off()&&!note){toast("Add a note saying why the amount is different");$("#dpnote",el).focus();return}
+    b.disabled=true;b.textContent="Saving...";
+    let r;try{r=await withTO(sb.from("repacker_payments").insert({repacker:"LastPack",amount:round2(a),owed:owe,paid_on:$("#dpday",el).value||todayISO(),slabs:rows.length,certs:Object.fromEntries(rows.map(x=>[x.cert,x.date])),note,created_by:me&&me.name||""}),20000)}catch(e){r={error:e}}
+    if(r.error){toast(errText(r.error));b.disabled=false;b.textContent="Save payment";return}
+    closeModal();d.pick=new Set();await dropLoad(true);render();toast("Payment saved"+(free?" | "+plural(free,"consigner slab")+" ready to pay":""));
+  });
+}
 function dropView(){
   const d=D();
   if(!d.rows.length)return '<div class="dstart"><span class="dci">'+ic("download",26)+'</span><h2>Load LastPack\'s file</h2><p>Export "my consignment claims" from LastPack. Each cert is matched to our ledger and to every consigner.</p><button class="btn block" data-act="drop-pick" type="button">'+ic("upload",18)+'Choose CSV</button><small>Nothing is saved until you confirm it.</small></div>';
   if(!d.rate)return '<div class="dstart"><span class="dci">'+ic("lock",26)+'</span><h2>What does LastPack pay us?</h2><p>Enter the % once. It\'s saved for admins only and never shown to consigners.</p><button class="btn block" data-act="drop-rate" type="button">Enter the %</button></div>';
+  if(d.pv&&d.items&&d.pays)return dropPayView();
   const g=d.cid&&d.items?dropGroups().find(g=>g.id===d.cid):null;
   if(g){const ks=dropKinds(g);
     return '<div class="dsum"><div id="dropsum">'+dropTotals(g)+"</div>"+dropProg(g)+'</div><div class="chips" id="dropchips">'+dropChips(g)+"</div>"+(g.wait.length?dropCheckCard():"")+(g.l.length>8?dropFind("Search name or cert"):"")+'<div id="droplist" class="dgrid">'+dropList()+'</div><button type="button" class="btn sec block" data-act="drop-csv" data-id="'+g.id+'" style="margin-top:12px">'+ic("download",18)+"Payout list for "+esc(g.name)+'</button><p class="hint" style="text-align:center">Safe to send. Only their locked slabs, values and payouts.</p>';
   }
-  const rec=d.rows.filter(r=>r.status==="received"),v=sum(rec,r=>r.value),o=dropOurs(),gs=d.items?dropGroups():null,todo=o.hits.length+o.fix.length,ct=gs?sum(gs,g=>g.todo.length+g.wait.length):0;
+  const rec=d.rows.filter(r=>r.status==="received"),v=sum(rec,r=>r.value),o=dropOurs(),gs=d.items?dropGroups():null,todo=o.hits.length+o.fix.length,ct=gs?sum(gs,g=>g.todo.length+g.wait.length):0,lost=gs?dropLost().l.length:0,late=d.rows.length-rec.length;
+  const due=gs&&d.pays?dropDue():null,left=due?dropOwe(due.flatMap(x=>x.l)):0,all=dropOwe(rec);
   const tab=(k,n,c,s,hot)=>'<button type="button" role="tab" aria-selected="'+(d.tab===k)+'" data-act="drop-tab" data-id="'+k+'"><span>'+n+"</span><b>"+c+"</b><small"+(hot?' class="hot"':"")+">"+s+"</small></button>";
-  return '<div class="hero dhero"><div class="dhr"><span>LastPack pays us</span><button type="button" data-act="drop-pick">'+ic("upload",15)+'New file</button></div><div class="dhr dhb"><b class="big">'+money(v*d.rate/100)+'</b><button type="button" data-act="drop-rate" aria-label="Change what LastPack pays">'+d.rate+"% of "+money(v)+ic("edit",13)+'</button></div><small class="dhf">'+plural(rec.length,"slab")+" | "+esc(d.file)+"</small></div>"+
-    '<div class="dtabs" role="tablist">'+tab("ours","Ours",o.hits.length+o.already.length,todo?todo+" to update":"All done",todo)+tab("cons","Consigners",gs?sum(gs,g=>g.l.length):"...",gs?ct?ct+" to do":"All done":"Matching",ct)+tab("miss","Not found",gs?dropMiss().length:"...","No match")+"</div>"+
+  return '<div class="hero dhero"><div class="dhr"><span>'+(due?"LastPack still owes us":"LastPack pays us")+'</span><button type="button" data-act="drop-pick">'+ic("upload",15)+'New file</button></div><div class="dhr dhb"><b class="big">'+money(due?left:all)+'</b><button type="button" data-act="drop-rate" aria-label="Change what LastPack pays">'+d.rate+"% of "+money(v)+ic("edit",13)+'</button></div><small class="dhf">'+(due?money(round2(all-left))+" of "+money(all)+" paid | ":"")+plural(rec.length,"slab")+" | "+(due&&d.at?"loaded "+shortD(localDay(d.at)):esc(d.file))+"</small></div>"+
+    (due?'<button type="button" class="dcheck dgo" data-act="drop-pays"><span class="dci">'+ic(due.length?"money":"check",20)+"</span><div><b>"+(due.length?plural(due.length,"drop")+" not paid yet":"LastPack is paid up")+"</b><small>"+(due.length?"Log payments as they come in":"Every drop in this file is covered")+"</small></div>"+ic("open",18)+"</button>":"")+
+    '<div class="dtabs" role="tablist">'+tab("ours","Ours",o.hits.length+o.already.length,todo?todo+" to update":"All done",todo)+tab("cons","Consigners",gs?sum(gs,g=>g.l.length):"...",gs?ct?ct+" to do":"All done":"Matching",ct)+tab("miss","To check",gs?lost+late:"...",gs?lost?lost+" missing":late?"Not received":"Nothing missing":"Matching",lost)+"</div>"+
     (d.tab==="cons"&&d.items?dropCheckCard():"")+dropFind("Search name or cert")+'<div id="droplist"'+(d.tab==="cons"?' class="dgrid"':"")+">"+dropList()+"</div>";
 }
 const dropChips=g=>{const d=D(),c=(k,l,n)=>'<button type="button" class="chip'+(d.f===k?" on":"")+'" data-act="drop-f" data-id="'+k+'">'+l+"<i>"+n+"</i></button>";return c("","All",g.l.length)+dropKinds(g).map(k=>c(k[0],k[1],k[2].length)).join("")};
@@ -3885,6 +3989,7 @@ const dropChips=g=>{const d=D(),c=(k,l,n)=>'<button type="button" class="chip'+(
 function dropBar(){
   const d=D();if(!d.rows.length||!d.rate)return "";
   const bar=(big,small,act,id,label,sec)=>'<div class="dbar" id="dropbar"><div><b>'+big+"</b><small>"+small+'</small></div><button type="button" class="btn'+(sec?" sec":"")+'" data-act="'+act+'" data-id="'+id+'"'+(d.busy?" disabled":"")+">"+(d.busy?"Saving...":label)+"</button></div>";
+  if(d.pv&&d.items&&d.pays){const l=dropDue().filter(x=>d.pick.has(x.day)),r=l.flatMap(x=>x.l);return l.length?bar(money(dropOwe(r)),plural(l.length,"drop")+" | "+plural(r.length,"slab"),"drop-pay","","Log payment"):""}
   if(d.cid&&d.items){
     const gs=dropGroups(),g=gs.find(g=>g.id===d.cid);if(!g)return "";
     if(g.todo.length)return bar(money(sum(g.todo,x=>x.pay)),"to "+esc(g.name),"drop-lock",g.id,ic("lock",17)+"Lock "+plural(g.todo.length,"slab"));
@@ -3900,7 +4005,7 @@ function dropBar(){
 const dropCheckList=()=>dropCons().filter(x=>x.live&&x.r.status==="received");
 // typing a value only redraws that slab's numbers and its consigner's totals, so the keyboard stays up
 function dropEdit(id,val){
-  const d=D(),n=parseMoney(val);if(n>0)d.edits[id]=round2(n);else delete d.edits[id];dropSave();dropPaint(id);
+  const d=D(),n=parseMoney(val);if(n>0)d.edits[id]=round2(n);else delete d.edits[id];d.by[id]="";dropPush(id,true);dropPaint(id);
 }
 function dropPaint(id){
   const g=dropGroups().find(g=>g.l.some(x=>x.it.id===id));if(!g)return;const x=g.l.find(x=>x.it.id===id),put=(k,h)=>{const e=document.getElementById(k);if(e)e.innerHTML=h};
@@ -3910,7 +4015,7 @@ function dropPaint(id){
   dropBarPaint();
 }
 function dropBarPaint(){const b=document.getElementById("dropbar"),h=dropBar();if(b)b.outerHTML=h;else if(h&&$("#scroller"))$("#scroller").insertAdjacentHTML("afterend",h)}
-const dropSet=(id,v)=>{const x=dropCons().find(x=>x.it.id===id);if(!x)return;if(v==null||(!x.c.wait&&round2(v)===x.c.v))delete D().edits[id];else D().edits[id]=round2(v);dropSave();const i=document.querySelector('[data-dv="'+id+'"]'),n=dropCons().find(x=>x.it.id===id);if(i)i.value=n.c.wait&&!n.ed?"":n.v.toFixed(2);dropPaint(id)};
+const dropSet=(id,v)=>{const x=dropCons().find(x=>x.it.id===id);if(!x)return;if(v==null||(!x.c.wait&&round2(v)===x.c.v))delete D().edits[id];else D().edits[id]=round2(v);D().by[id]="";dropPush(id);const i=document.querySelector('[data-dv="'+id+'"]'),n=dropCons().find(x=>x.it.id===id);if(i)i.value=n.c.wait&&!n.ed?"":n.v.toFixed(2);dropPaint(id)};
 function dropRedraw(){const l=$("#droplist");if(!l)return render();l.innerHTML=dropList();hydrateThumbs(l);dropPics(l)}
 // rate: rarely changes, so it lives behind the number it affects
 function dropRate(){
@@ -3923,16 +4028,17 @@ function dropLock(id){
   const n=g.todo.length,loss=g.todo.filter(x=>x.profit<0).length,li=(i,t,c)=>'<li'+(c?' class="'+c+'"':"")+">"+ic(i,17)+"<span>"+t+"</span></li>";
   const el=modal("<h2>"+(n?"Lock "+plural(n,"slab")+" for "+esc(g.name)+"?":"Record LastPack's price on "+plural(g.rec.length,"slab")+"?")+"</h2>"+
     (n?'<div class="dfig big">'+dropFig("Pays us "+d.rate+"%",money(sum(g.todo,x=>x.inn)))+dropFig("They get",money(sum(g.todo,x=>x.pay)))+dropFig("Our profit",money(sum(g.todo,x=>x.profit)),sum(g.todo,x=>x.profit)<0?"neg":"pos")+"</div>":"")+
-    '<ul class="dask">'+(n?li("lock",(n===1?"The payout locks":"Each payout locks")+", and "+esc(g.name)+" gets a Sold notification"+(n===1?"":" for each slab")+"."):"")+(loss?li("alert","We lose money on "+plural(loss,"slab")+".","neg"):"")+(g.rec.length?li("check",plural(g.rec.length,"slab")+" locked earlier "+(g.rec.length===1?"gets":"get")+" LastPack's price recorded. "+(g.rec.length===1?"Its payout doesn't":"Their payouts don't")+" change."):"")+(g.wait.length?li("ladder",plural(g.wait.length,"slab")+(g.wait.length===1?" stays":" stay")+" here until "+(g.wait.length===1?"it has":"they have")+" a price.","amb"):"")+"</ul>"+
+    '<ul class="dask">'+(n?li("lock",(n===1?"The payout locks":"Each payout locks")+", and "+esc(g.name)+" gets a Sold notification"+(n===1?"":" for each slab")+"."):"")+(n&&d.pays&&g.todo.some(x=>!dropPaid(x.r.cert,x.r.date))?li("money","You can pay "+esc(g.name)+" once LastPack's payment is logged."):"")+(loss?li("alert","We lose money on "+plural(loss,"slab")+".","neg"):"")+(g.rec.length?li("check",plural(g.rec.length,"slab")+" locked earlier "+(g.rec.length===1?"gets":"get")+" LastPack's price recorded. "+(g.rec.length===1?"Its payout doesn't":"Their payouts don't")+" change."):"")+(g.wait.length?li("ladder",plural(g.wait.length,"slab")+(g.wait.length===1?" stays":" stay")+" here until "+(g.wait.length===1?"it has":"they have")+" a price.","amb"):"")+"</ul>"+
     '<div class="actions"><button class="btn" id="dropok" type="button">'+(n?"Lock "+plural(n,"slab"):"Record price")+'</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
   $("#dropok",el).addEventListener("click",()=>{closeModal();dropLockGo(g)});
 }
 async function dropLockGo(g){
   const d=D();if(d.busy)return;const n=g.todo.length;
-  d.busy=true;render();let ok=0;const bad=[],jobs=[...g.todo,...g.rec];
+  d.busy=true;render();let ok=0;const bad=[],used=[],jobs=[...g.todo,...g.rec];
   for(let k=0;k<jobs.length;k+=5)await Promise.all(jobs.slice(k,k+5).map(async x=>{
     let r;try{r=await withTO(sb.rpc("consign_dropoff",{p_item:x.it.id,p_value:x.r.value,p_pct:d.rate,p_date:x.r.date,p_file:d.file,p_consigner_value:x.live?x.v:null,p_basis:x.basis}),20000)}catch(e){r={error:e}}
-    if(r.error)bad.push(/consign_dropoff/.test(errText(r.error))&&/find|exist/i.test(errText(r.error))?"Run consign-18.sql in Supabase first":errText(r.error));else ok++}));
+    if(r.error)bad.push(/consign_dropoff/.test(errText(r.error))&&/find|exist/i.test(errText(r.error))?"Run consign-19.sql in Supabase first":errText(r.error));else{ok++;if(d.edits[x.it.id]){delete d.edits[x.it.id];used.push(x.it.id)}}}));
+  if(used.length)await dropUp(used);
   d.busy=false;d.row="";await dropLoad(true);render();toast(ok?(n?"Locked "+plural(Math.min(ok,n),"slab")+" for "+g.name:"Saved"):"Nothing was saved"+(bad.length?" | "+bad.length+" failed: "+bad[0]:""));
 }
 function dropOursSave(){
@@ -4785,7 +4891,14 @@ const actions={
   "drop-pick"(){ui.importMode="drop";$("#csvin").value="";$("#csvin").click()},
   "drop-tab"(id){const d=D();d.tab=id;d.q="";d.more=0;dropSave();render()},
   "drop-open"(id){const d=D();d.cid=id;d.f=d.q=d.row="";d.more=0;if(ui.pos)ui.pos["drop:"+id]=0;render()},
-  "drop-back"(){const d=D();d.cid=d.f=d.q=d.row="";d.more=0;render()},
+  "drop-back"(){const d=D();d.pv=false;d.cid=d.f=d.q=d.row="";d.more=0;render()},
+  "drop-pays"(){const d=D();d.pv=true;d.pick=new Set();if(ui.pos)ui.pos["drop:pay"]=0;render()},
+  "drop-pickall"(){const d=D(),l=dropDue();d.pick=l.every(x=>d.pick.has(x.day))?new Set():new Set(l.map(x=>x.day));render()},
+  "drop-pay"(){dropPay()},
+  async "drop-unpay"(id){const p=(D().pays||[]).find(p=>p.id===id);if(!p||!confirm("Undo this "+money(+p.amount)+" payment?\n\nIts slabs go back to not paid, and consigner payouts for them go on hold. Payouts already sent don't change."))return;
+    const r=await sb.from("repacker_payments").delete().eq("id",id);if(r.error){toast(errText(r.error));return}await dropLoad(true);render();toast("Payment undone")},
+  async "drop-found"(cert){const d=D(),s=(d.sent||[]).find(s=>s.cert===cert);if(!s||!confirm("Take cert "+cert+" off the sent list?\n\nUse this if you have the slab or it never went out."))return;const r=await sb.from("repacker_sent").delete().eq("cert",cert);if(r.error){toast(errText(r.error));return}d.sent=d.sent.filter(x=>x!==s);render();toast("Taken off the sent list")},
+  async "drop-copy"(){const l=dropLost().l.map(x=>x.s.cert);try{await navigator.clipboard.writeText(l.join("\n"));toast(plural(l.length,"cert")+" copied")}catch(e){exportFile("lastpack-missing-"+fileTag()+".csv",l.join("\r\n")+"\r\n")}},
   "drop-f"(id){const d=D();d.f=id;d.more=0;const g=dropGroups().find(g=>g.id===d.cid);if(g&&$("#dropchips"))$("#dropchips").innerHTML=dropChips(g);dropRedraw()},
   "drop-row"(id){const d=D(),was=d.row;d.row=was===id?"":id;[was,d.row].filter(Boolean).forEach(k=>{const e=document.querySelector('.dslab[data-row="'+k+'"]'),x=dropCons().find(x=>x.it.id===k);if(e&&x)e.outerHTML=dropRowHTML(x)});const n=document.querySelector(".dslab.open"),b=document.querySelector('.dslab[data-row="'+id+'"] .dh');if(b)b.focus({preventScroll:true});if(n){dropPics(n);n.scrollIntoView({block:"nearest",behavior:"smooth"})}else if(was)dropPics($("#droplist"))},
   "drop-more"(){D().more+=60;dropRedraw()},
@@ -4800,10 +4913,10 @@ const actions={
   "check-update"(){checkUpdate()},
   "go-menu"(){location.href="index.html?menu=1"},
   "lp-exit"(){try{sessionStorage.removeItem(AREA_S);if(LP_AREAS[localStorage.getItem(AREA_L)])localStorage.removeItem(AREA_L)}catch(e){}location.reload()},
-  "send-csv"(k){const ks=k==="all"||!k?SEND_CATS.map(x=>x[0]):[k],t=fileTag(),files=[],done=[];
+  "send-csv"(k){const ks=k==="all"||!k?SEND_CATS.map(x=>x[0]):[k],t=fileTag(),files=[],done=[],out=[];
     ks.forEach(kk=>{const l=sendList().filter(c=>catOf(c)===kk);if(!l.length)return;const nm=kk==="dbz"?"dragonball":"pokemon";
-      files.push({name:"lastpack-"+nm+"-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-"+nm+"-invoice-"+t+".txt",text:sendInvoice(l,catName(kk))});done.push(plural(l.length,catName(kk)+" cert"))});
-    if(!files.length)return;exportFiles(files);toast("Exported "+done.join(" and ")+" + invoice"+(done.length>1?"s":""))},
+      files.push({name:"lastpack-"+nm+"-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-"+nm+"-invoice-"+t+".txt",text:sendInvoice(l,catName(kk))});done.push(plural(l.length,catName(kk)+" cert"));out.push(...l)});
+    if(!files.length)return;exportFiles(files).then(ok=>{if(ok)sentPush(out.map(c=>({cert:c.cert,repacker:"LastPack",sent_on:todayISO(),name:c.desc||"",who:c.src==="consign"?c.who||"":"Ours",value:+c.mv||null,by_name:me&&me.name||""})))});toast("Exported "+done.join(" and ")+" + invoice"+(done.length>1?"s":""))},
   "send-cat"(k){try{localStorage.setItem("repack-send-cat",k==="dbz"?"dbz":"pokemon")}catch(e){}render()},
   "send-move"(id){const l=sendList(),c=l.find(x=>x.cert===id);if(!c)return;c.cat=catOf(c)==="dbz"?"pokemon":"dbz";sendSave(l);render();toast("Moved to "+catName(c.cat))},
   "send-clear"(k){const all=k==="all"||!k,l=all?sendList():sendList().filter(c=>catOf(c)===k),n=all?"LastPack":catName(k);if(!l.length||!confirm("Clear "+plural(l.length,"slab")+" from the "+n+" list?"))return;sendSave(all?[]:sendList().filter(c=>catOf(c)!==k));render();toast(n+" list cleared")},
@@ -4866,7 +4979,7 @@ function startQuickSelect(id){
 document.addEventListener("click",e=>{if(lpSuppress&&e.target.closest("[data-act]")){lpSuppress=false;e.preventDefault();return}const t=e.target.closest("[data-act]");if(!t)return;const fn=actions[t.dataset.act];if(fn){e.preventDefault();fn(t.dataset.id,t,e)}});
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.dv){dropEdit(e.target.dataset.dv,e.target.value);return}if(e.target.id==="dropq"){D().q=e.target.value;D().more=0;dropRedraw();return}if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}else if(e.target.id==="pq"){(ui.pf=ui.pf||{q:"",sort:"new"}).q=e.target.value;paintPays()}});
 function paintBuys(){const box=$("#buylist");if(!box)return render();const w=VW(),cur=(ui.mf||{}).spend||"",list=w.spend,pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;box.innerHTML=buysList(pick)}
-document.addEventListener("change",e=>{const id=e.target.id;if(e.target.dataset&&e.target.dataset.dv){const k=e.target.dataset.dv,x=dropCons().find(x=>x.it.id===k);if(x){if(x.over){D().edits[k]=x.r.value;dropSave();toast("LastPack took it at "+money(x.r.value)+", so it can't go higher")}e.target.value=x.c.wait&&!x.ed?"":x.v.toFixed(2)}return}if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
+document.addEventListener("change",e=>{const id=e.target.id;if(e.target.dataset&&e.target.dataset.pday){const d=D(),k=e.target.dataset.pday;e.target.checked?d.pick.add(k):d.pick.delete(k);const a=document.querySelector("[data-act=drop-pickall]");if(a)a.textContent=dropDue().every(x=>d.pick.has(x.day))?"Clear":"Select all";const b=$("#dropbar");if(b&&!d.pick.size)b.remove();else dropBarPaint();return}if(e.target.dataset&&e.target.dataset.dv){const k=e.target.dataset.dv,x=dropCons().find(x=>x.it.id===k);if(x){if(x.over){D().edits[k]=x.r.value;dropPush(k);toast("LastPack took it at "+money(x.r.value)+", so it can't go higher")}e.target.value=x.c.wait&&!x.ed?"":x.v.toFixed(2)}return}if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
 $("#csvin").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const mode=ui.importMode;const r=new FileReader();r.onload=()=>mode==="drop"?dropFile(String(r.result),f.name):mode==="collectr"||(mode==="new"&&isCollectr(String(r.result)))?importCollectr(String(r.result),f.name):mode!=="new"&&isLastPack(String(r.result))?importLastPack(String(r.result)):mode==="sold"?importSoldCSV(String(r.result)):mode==="triumph"?importTriumphStatus(String(r.result)):importCSVText(String(r.result));r.readAsText(f)});
 let awayAt=0;
 document.addEventListener("visibilitychange",()=>{if(!sb||!me)return;if(document.hidden){awayAt=Date.now();try{pc&&pc.untrack()}catch(e){}lastTrack=""}else{softRefresh();if(awayAt&&Date.now()-awayAt>20000)reconnectLive();else if(pcStatus!=="SUBSCRIBED"||rtStatus!=="SUBSCRIBED")retryLive(true);trackMe(true)}});
