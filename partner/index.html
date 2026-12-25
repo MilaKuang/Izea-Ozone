@@ -2204,7 +2204,7 @@ const cntOf=st=>S.items.filter(i=>i.status===st).length;
 const qcView=()=>S.qcv||(cntOf("received")&&!cntOf("approved")?"qc":"wait");
 function aQC(){
   const v=qcView(),nw=cntOf("approved"),nq=cntOf("received"),st=v==="wait"?"approved":"received",n=v==="wait"?nw:nq;
-  return'<div class="cta" style="margin-top:8px"><button class="btn big" data-act="pickup" '+(nw?"":"disabled")+'>'+ic("scan",24)+'Scan a pickup</button><button class="btn big sec" data-act="import-repacker" aria-label="Import a repacker CSV">'+ic("download",24)+"</button></div>"+
+  return'<div class="cta" style="margin-top:8px"><button class="btn big" data-act="pickup" '+(nw?"":"disabled")+'>'+ic("scan",24)+'Scan a pickup</button><button class="btn big sec" data-act="import-repacker" aria-label="Import a Triumph CSV">'+ic("download",24)+"</button></div>"+
     subTabs("qcv",v,[["wait","To arrive",nw],["qc","At QC",nq]])+
     (n?afTools(S.items.filter(i=>i.status===st)):"")+'<div id="afl">'+qcList()+"</div>";
 }
@@ -2267,7 +2267,7 @@ function aPayouts(){
     (()=>{const n=moneyIssues().filter(x=>x.hot).length;return'<button class="todo solo'+(n?" hot":"")+'" data-act="money-check"><span class="ti">'+ic(n?"alert":"check",19)+'</span><span class="main"><b>Money check</b><small>'+(n?plural(n,"thing")+" to look at":"Everything lines up")+'</small></span><span class="tg">'+ic("open",16)+"</span></button>"})()+
     subTabs("pv",v,[["wait","Selling",np],["pay","To pay",nl],["hist","Paid"],["ferex","Ferex"]])+
     (v==="ferex"?ferexBox(ob):
-      (v==="wait"?'<button class="btn block" data-act="import-repacker">'+ic("download",20)+'Import LastPack or Triumph CSV</button><p class="tiny" style="margin:6px 2px 12px">Slabs the repacker accepted get locked, and consigners get a notification. Or lock by hand once we are paid some other way.</p>':"")+
+      (v==="wait"?'<button class="btn block" data-act="import-repacker">'+ic("download",20)+'Import Triumph CSV</button><button class="btn sec block" data-act="open-dropoff" style="margin-top:8px">'+ic("open",20)+'LastPack file? Open Drop off</button><p class="tiny" style="margin:6px 2px 12px">Slabs the repacker accepted get locked, and consigners get a notification. Or lock by hand once we are paid some other way.</p>':"")+
       (v==="hist"?(S.payouts.length?afTools(S.payouts,"Search payouts by consigner or claim #"):""):(v==="pay"?nl:np)?afTools(S.items.filter(i=>i.status===(v==="pay"?"locked":"qc_passed"))):"")+
       '<div id="afl">'+payList()+"</div>");
 }
@@ -2469,8 +2469,15 @@ function readRepacker(text){
     out.push({cert,value:iM>=0?parseMoney(g(r,iM)):null,ok:ok&&!/reject|declin|denied|pend|review|waiting/.test(st),why:st.trim()||(ap?"approved: "+ap:"no status"),date:todayISO(),name:iT>=0?g(r,iT):"",rate:rr})});
   return{repacker:"Triumph",rows:out,rate};
 }
+function lpMoved(){
+  const el=sheet('<h2>LastPack files go in Drop off now</h2><p class="hint">Drop off compares each slab\'s original value, LastPack\'s price and what we pay on before anything locks. Nothing from this file was saved.</p><div class="actions"><button class="btn" id="lpgo" type="button">'+ic("download",20)+'Open Drop off</button><button class="btn sec" type="button" data-close>Cancel</button></div>');
+  $("#lpgo",el).addEventListener("click",openDropoff);
+}
+function openDropoff(){try{sessionStorage.setItem("repack-area","dropoff")}catch(e){}location.href="../index.html"}
 function importRepacker(text,fname){
-  const f=readRepacker(text);if(!f||!f.rows.length){toast("That file has no cert column. Use LastPack's consignment claims CSV or Triumph's export");return}
+  const f=readRepacker(text);if(!f||!f.rows.length){toast("That file has no cert column. Use Triumph's export here. LastPack files go in Drop off");return}
+  // LastPack files only go through Drop off, which sets each consigner's value by our pricing rules
+  if(f.repacker==="LastPack"){lpMoved();return}
   let rate=f.rate||rateOf(f.repacker)||"";
   const byCert=new Map(S.items.filter(i=>i.cert&&["approved","received","qc_passed","locked"].includes(i.status)).map(i=>[i.cert,i]));
   const hits=[],skipped={notOurs:0,status:0,already:0,noValue:0};
@@ -2505,7 +2512,7 @@ const ACT={
   "archive-list":()=>archiveSheet(),
   "chat-back":()=>{S.chatWith=null;render();scrollTo(0,0)},"chat-new":()=>chatPicker(),"chat-open":d=>openChat(d.id),
   "avatar-pick":()=>pickAvatar(),"avatar-rm":()=>removeAvatar(),
-  pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),
+  pickup:()=>pickupStart(),"import-repacker":()=>pickRepackerFile(),"open-dropoff":()=>openDropoff(),
   scan:()=>openScanner(),"type-cert":()=>typeCert(),"review-claim":()=>reviewClaim(),
   "rm-item":async d=>{if(await api(sb.rpc("consign_remove",{p_item:d.id}))){await loadAll();render()}},
   filter:d=>{S.filter=d.f;render()},
