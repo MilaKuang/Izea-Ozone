@@ -358,26 +358,27 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .btn.ico{flex:0 0 auto!important;width:48px;padding:0}
 .btn.ico.danger{border-width:1.5px}
 .scanopts{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.overlay.fullscan{align-items:stretch;background:#000;animation:none}
+.overlay.fullscan{align-items:stretch;background:#000;animation:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .sheet.fullscan{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;padding:0;background:#000;position:relative;overflow:hidden;animation:fade .15s}
 .sheet.fullscan>.grab{display:none}
-.fs-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.fs-guide{position:absolute;left:13%;right:13%;top:18%;height:27%;border-radius:20px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);color:#fff;transition:color .15s,transform .2s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
-.fs-c{position:absolute;width:34px;height:34px;border:4px solid currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.fs-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .18s ease-out}
+.fs-video.wait{opacity:0}
+.fs-guide{position:absolute;left:13%;right:13%;top:18%;height:27%;border-radius:20px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);color:#fff;transition:color .15s;pointer-events:none}
+.fs-c{position:absolute;width:34px;height:34px;border:4px solid currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
 .fs-c.tl{top:-2px;left:-2px;border-right:0;border-bottom:0;border-top-left-radius:20px}
 .fs-c.tr{top:-2px;right:-2px;border-left:0;border-bottom:0;border-top-right-radius:20px}
 .fs-c.bl{bottom:-2px;left:-2px;border-right:0;border-top:0;border-bottom-left-radius:20px}
 .fs-c.br{bottom:-2px;right:-2px;border-left:0;border-top:0;border-bottom-right-radius:20px}
-.fs-sweep{position:absolute;left:8%;right:8%;top:50%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:sweep 2.2s ease-in-out infinite;opacity:.7}
-@keyframes sweep{0%,100%{transform:translateY(-38px);opacity:0}15%,85%{opacity:.7}50%{transform:translateY(38px)}}
-.fs-guide.hit{color:#34d399;transform:scale(1.04)}
-.fs-guide.hit .fs-sweep,.fullscan.busy .fs-sweep{display:none}
+/* only the four corners move: scaling the box would redraw its screen-wide shadow and change the area being read */
+.fs-guide.hit{color:#34d399}
+.hit .fs-c.tl{transform:translate(-6px,-6px)}.hit .fs-c.tr{transform:translate(6px,-6px)}.hit .fs-c.bl{transform:translate(-6px,6px)}.hit .fs-c.br{transform:translate(6px,6px)}
 .fs-guide.hit::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 0 3px rgba(52,211,153,.55),inset 0 0 40px rgba(52,211,153,.25);animation:hitglow .7s ease-out}
 @keyframes hitglow{from{opacity:1}to{opacity:0}}
 .fs-guide.steady{color:#facc15}
 .fs-guide.glare{color:#fb923c}
-.fs-guide span{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:13.5px;font-weight:600;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:7px 14px;border-radius:99px;letter-spacing:.01em}
-.fs-guide.glare span{background:rgba(154,52,18,.75);color:#fff}
+.fs-guide span{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:13.5px;font-weight:600;background:rgba(0,0,0,.62);padding:7px 14px;border-radius:99px;letter-spacing:.01em}
+.fs-guide.glare span{background:rgba(154,52,18,.85);color:#fff}
+.fullscan:has(.fs-ask:not([hidden])) .fs-guide span{visibility:hidden}
 .fs-tap{position:absolute;inset:0;z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .camtap{position:absolute;inset:0;z-index:1;cursor:pointer}
 .camwrap .shutter{z-index:2}
@@ -389,15 +390,15 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .fs-title{flex:1;min-width:0;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .fs-title h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
 .fs-title small{display:block;font-size:12px;opacity:.8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fs-ib{width:42px;height:42px;border-radius:99px;border:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.fs-ib{width:42px;height:42px;border-radius:99px;border:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
 .fs-chip{border:0;background:rgba(0,0,0,.5);color:#fff;border-radius:99px;padding:10px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
 .fs-extra{position:absolute;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top));z-index:5;background:var(--card);color:var(--ink);border-radius:18px;padding:4px 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 #sctype{padding-top:14px}
-.fs-flash{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-8px);background:rgba(17,24,39,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:10px 16px;border-radius:16px;font-size:14px;font-weight:600;z-index:6;opacity:0;transition:opacity .18s,transform .25s cubic-bezier(.3,1.5,.5,1);pointer-events:none;max-width:88%;text-align:center;line-height:1.35}
+.fs-flash{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-8px);background:rgba(17,24,39,.92);color:#fff;padding:10px 16px;border-radius:16px;font-size:14px;font-weight:600;z-index:6;opacity:0;transition:opacity .18s,transform .25s cubic-bezier(.3,1.5,.5,1);pointer-events:none;max-width:88%;text-align:center;line-height:1.35}
 .fs-flash.show{transform:translate(-50%,0)}
 .ptseg button{flex:1}.pthint{margin:6px 2px 0;font-size:12.5px;color:var(--mute)}
 .ptbox.need .ptseg{box-shadow:0 0 0 2px var(--neg);border-radius:12px}.ptbox.need .pthint{color:var(--neg);font-weight:600}
-.fs-zoom{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 14px);z-index:4;display:flex;gap:4px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:4px;border-radius:99px}
+.fs-zoom{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 14px);z-index:4;display:flex;gap:4px;background:rgba(0,0,0,.58);padding:4px;border-radius:99px}
 .fs-zoom button{border:0;background:transparent;color:#fff;font-weight:700;font-size:13px;min-width:38px;height:32px;border-radius:99px;cursor:pointer;display:grid;place-items:center;padding:0 8px}
 .fs-zoom button.on{background:rgba(255,255,255,.95);color:#111}
 .fs-zoom button[data-torch].on{background:#facc15;color:#111}
@@ -651,7 +652,7 @@ html.kbopen .sheet .actions.stick{bottom:-14px;margin-bottom:-14px;padding-botto
 .sk.h{height:44px}.sk.b{height:120px;border-radius:18px}.sk.r{height:68px}
 @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
-img.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;animation:freezeIn .12s ease-out}
+canvas.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;animation:freezeIn .12s ease-out}
 @keyframes freezeIn{from{filter:brightness(1.8)}to{filter:none}}
 .qbtn.wide{width:100%;flex-direction:row;gap:8px;margin:-6px 0 14px}
 .hero .hsub{margin-top:6px;font-size:12px;opacity:.8}
@@ -699,6 +700,7 @@ img.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;dis
 <div id="app"></div>
 <input type="file" id="csvin" accept=".csv,text/csv,text/plain" hidden>
 <script src="sound.js"></script>
+<script src="scan-feed.js?v=182"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -815,7 +817,11 @@ async function loadAll(){
   setTimeout(syncAll,0);
 }
 async function refreshRender(){try{await loadAll();const r=await syncSalePayouts();if(r&&r.changed)await loadAll()}catch(e){toast(errText(e))}render()}
+let scanSync=0;
 async function softRefresh(){
+  // while scanning not after every saved slab, that makes the scanner stutter: once every 15 s keeps up with the other phones
+  const scanning=()=>!!document.querySelector(".overlay.fullscan");
+  if(scanning()){ui.dirty=true;if(!scanSync)scanSync=setTimeout(()=>{scanSync=0;if(scanning())loadAll().catch(()=>{})},15000);return}
   try{await loadAll()}catch(e){return}
   if(document.querySelector(".overlay")){ui.dirty=true;return}
   const a=document.activeElement;
@@ -832,12 +838,14 @@ function errText(e){
   if(e&&e.code==="42501")return "You do not have access. Is your email on the members list?";
   return m||"Something went wrong";
 }
-async function api(p){
+// onErr(text): shows what went wrong itself, instead of the message on screen
+async function api(p,onErr){
+  const bad=e=>{(onErr||toast)(errText(e));return null};
   const w=writeInfo(p);
   if(w){prepWrite(p,w);if(isOffline())return queueWrite(p,w)}
   let r;
-  try{r=await (w?withTO(p):p)}catch(e){if(w&&isNetErr(e))return queueWrite(p,w);toast(errText(e));return null}
-  if(r&&r.error){if(w&&isNetErr(r.error))return queueWrite(p,w);toast(errText(r.error));return null}
+  try{r=await (w?withTO(p):p)}catch(e){if(w&&isNetErr(e))return queueWrite(p,w);return bad(e)}
+  if(r&&r.error){if(w&&isNetErr(r.error))return queueWrite(p,w);return bad(r.error)}
   return r||{};
 }
 
@@ -1041,7 +1049,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=181;
+const APP_VERSION=182;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1345,7 +1353,7 @@ async function enter(session){
     }else if(!ui.areaOk&&LP_AREAS[sa])ui.lpOnly=LP_AREAS[sa];
     ui.areaOk=true;sessionStorage.setItem(AREA_S,ui.lpOnly?(ui.lpOnly==="drop"?"dropoff":"lastpack"):"ledger");
     ui.denied="";me={name:m.data.name,email};
-    await loadAll();subscribe();render();setTimeout(drainUploads,1500);pushState().then(st=>{pushNudge=st;if(st=="on")pushRefresh();paintQueue()});
+    await loadAll();subscribe();render();setTimeout(drainUploads,1500);setTimeout(ScanFeed.warm,1800);pushState().then(st=>{pushNudge=st;if(st=="on")pushRefresh();paintQueue()});
   }catch(e){
     // offline fallback: show the last saved copy read-only
     if(isNetErr(e)&&loadCache((session.user.email||"").toLowerCase())){render();return}
@@ -2293,24 +2301,12 @@ function beep(ok){
     if(window.scanSound)window.scanSound(!!ok);
   }catch(e){}
 }
-let zxP=null;
-function loadZX(){
-  if(window.ZXing)return Promise.resolve();
-  if(!zxP)zxP=new Promise((res,rej)=>{const s=document.createElement("script");s.src="zxing.min.js";s.onload=res;s.onerror=()=>{zxP=null;rej(new Error("zx"))};document.head.appendChild(s)});
-  return zxP;
-}
-function zxHints(){
-  const H=new Map(),F=ZXing.BarcodeFormat;
-  H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.CODE_128,F.QR_CODE,F.CODE_39,F.DATA_MATRIX,F.ITF]);
-  H.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  return H;
-}
-const camHTML=id=>'<div class="camwrap" id="'+id+'w" hidden><video id="'+id+'" playsinline muted autoplay></video><div class="camtap" id="'+id+'tap"></div><div class="guide"></div><div class="camtip">Fit the front label in the box, then tap to read the cert and card name.</div><button type="button" class="shutter" id="'+id+'snap" aria-label="Scan"></button></div>';
+const camHTML=id=>'<div class="camwrap" id="'+id+'w" hidden><video id="'+id+'" playsinline muted autoplay></video><div class="camtap" id="'+id+'tap"></div><div class="guide"></div><div class="camtip">Point at the barcode on the label, or tap to read a photo of it</div><button type="button" class="shutter" id="'+id+'snap" aria-label="Scan"></button></div>';
 // iPhone Pro main lenses can't focus closer than ~15cm. Safari's "Back Triple Camera" / "Back Dual Wide Camera"
 // switch to the macro lens by themselves when a slab is close, like the Camera app does.
 async function backCameras(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&!/front|facetime|user/i.test(d.label))}catch(e){return []}}
 function pickScanCamera(list){for(const re of [/back triple camera/i,/back dual wide camera/i,/back dual camera/i]){const d=list.find(x=>re.test(x.label));if(d)return d}return null}
-async function startCamera(video,onCode,quiet,opt){
+async function startCamera(video,quiet,opt){
   stopCamera();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(!quiet)toast("Camera needs the app opened over https");return false}
   let stream;const dev=opt&&opt.deviceId,size={width:{ideal:3840},height:{ideal:2160}};
@@ -2321,32 +2317,8 @@ async function startCamera(video,onCode,quiet,opt){
     catch(e1){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false})}catch(e2){if(!quiet)toast("Could not start the camera. Allow camera access in Settings and try again.");return false}}}
   video.setAttribute("playsinline","");video.muted=true;video.srcObject=stream;
   try{await video.play()}catch(e){}
-  try{const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.focusMode&&cap.focusMode.includes("continuous"))await tr.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}
-  let last="",lastT=0,on=true,n=0;
-  const emit=t=>{const c=normalizeCert(t);if(!/^\d{7,10}$/.test(c))return;const now=Date.now();if(c===last&&now-lastT<2500)return;last=c;lastT=now;onCode(c)};
-  if(!onCode){camStop=()=>{stream.getTracks().forEach(t=>t.stop());video.srcObject=null};return true}
-  let det=null,reader=null;
-  if("BarcodeDetector" in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes("qr_code")||f.includes("code_128"))det=new BarcodeDetector({formats:["qr_code","code_128","code_39","data_matrix","itf"].filter(x=>f.includes(x))})}catch(e){}}
-  if(!det){try{await loadZX();reader=new ZXing.MultiFormatReader();reader.setHints(zxHints())}catch(e){}}
-  const cv=document.createElement("canvas"),ctx=cv.getContext("2d",{willReadFrequently:true});
-  const tick=async()=>{
-    if(!on)return;
-    try{
-      const W=video.videoWidth,H=video.videoHeight;
-      if(video.readyState>=2&&W){
-        if(det){const r=await det.detect(video);for(const x of r)emit(x.rawValue)}
-        else if(reader){
-          const m=n++%3,box=m===2?[0,0,W,H,1280]:[W*0.12,H*0.12,W*0.76,H*0.76,m===0?900:1400];
-          const k=Math.min(1,box[4]/Math.max(box[2],box[3]));cv.width=Math.round(box[2]*k);cv.height=Math.round(box[3]*k);
-          ctx.drawImage(video,box[0],box[1],box[2],box[3],0,0,cv.width,cv.height);
-          try{emit(reader.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText())}catch(e){}
-        }
-      }
-    }catch(e){}
-    if(on)setTimeout(tick,160);
-  };
-  tick();
-  camStop=()=>{on=false;stream.getTracks().forEach(t=>t.stop());video.srcObject=null};
+  try{const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.focusMode&&cap.focusMode.includes("continuous"))ScanFeed.set(tr,{focusMode:"continuous"}).catch(()=>{})}catch(e){}
+  camStop=()=>{stream.getTracks().forEach(t=>t.stop());video.srcObject=null};
   return true;
 }
 function captureFrame(video){
@@ -2356,79 +2328,38 @@ function captureFrame(video){
     cv.toBlob(b=>res(b),"image/jpeg",0.92);
   });
 }
+// a list where only new, changed or removed rows are touched, so a long scan list stays quick
+function listPaint(box,items,key,html,empty){
+  const old=box._rows||new Map(),now=new Map();if(!items.length){box.innerHTML=empty||"";box._rows=now;return}
+  if(!old.size)box.innerHTML="";let at=box.firstElementChild;
+  for(const x of items){const k=key(x),h=html(x);let o=old.get(k);
+    if(!o||o.h!==h){const t=document.createElement("template");t.innerHTML=h;const n=t.content.firstElementChild;if(o){if(at===o.n)at=n;o.n.replaceWith(n);o.n=n}else o={n};o.h=h}
+    if(o.n!==at)box.insertBefore(o.n,at);else at=at.nextElementSibling;now.set(k,o);old.delete(k)}
+  old.forEach(o=>o.n.remove());box._rows=now}
 function shutterFx(host){const d=document.createElement("div");d.className="shutterfx";host.appendChild(d);setTimeout(()=>d.remove(),350)}
-async function snapAndRead(video,wrap,guide){
-  wrap.classList.add("busy");const shot=await stillShot(video,guide||null);let c=null;
-  if(shot){const un=freezeOn(video,shot);try{c=await readShot(shot)}finally{setTimeout(un,c?350:0)}}
-  wrap.classList.remove("busy");return c;
-}
-// ---------- barcode reader: zxing-cpp in a background worker, with glare handling (scan-core.js) ----------
-// The old reader (zxing.min.js) is only used if the worker or WebAssembly cannot start.
-let scanWs=[],scanSeq=0,scanDead=false,scanErrs=0;const scanCb=new Map();
-// phones with 4+ cores get two readers working on different camera frames at the same time
-const SCAN_LANES=(navigator.hardwareConcurrency||2)>=4?2:1;
-function scanWorker(i){
-  i=i||0;if(scanWs[i]||scanDead)return scanWs[i]||null;
-  try{
-    const w=new Worker("scan-worker.js");
-    w.onmessage=e=>{const cb=scanCb.get(e.data.id);if(cb){scanCb.delete(e.data.id);cb(e.data)}};
-    w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();scanDead=true;scanWs.forEach(x=>{try{x.terminate()}catch(y){}});scanWs=[];scanCb.forEach(cb=>cb({err:"worker"}));scanCb.clear()};
-    scanWs[i]=w;
-  }catch(e){scanDead=true;scanWs=[]}
-  return scanWs[i]||null;
-}
-function workerRead(id,level,ms,lane){
-  const w=scanWorker(lane||0);if(!w)return Promise.resolve(null);
-  return new Promise(res=>{
-    const n=++scanSeq,t=setTimeout(()=>{scanCb.delete(n);res(null)},ms||6000);
-    scanCb.set(n,d=>{clearTimeout(t);if(d.err){if(++scanErrs>=3)scanDead=true;res(null);return}scanErrs=0;res(d.r)});
-    try{w.postMessage({id:n,w:id.width,h:id.height,buf:id.data.buffer,level},[id.data.buffer])}catch(e){clearTimeout(t);scanCb.delete(n);res(null)}
-  });
-}
+// a tap: the picture on screen right now is read first. If that one doesn't read (a reflection, a shake), the next camera pictures
+// are tried while a sharper photo is taken
+async function tapRead(video,guide){
+  const W=video.videoWidth,H=video.videoHeight,f=guideFrac(video,guide||null);if(!W||!f)return null;
+  const now={cv:scaledCanvas(video,0,0,W,H,3840),f};now.W=now.cv.width;now.H=now.cv.height;
+  const un=freezeOn(video,now);let c=await readShot(now,true).catch(()=>null),still=null,over=false;
+  if(c)return{c,shot:now,un};
+  stillShot(video,guide||null).catch(()=>0).then(s=>{if(over){if(s)freeCv(s.cv)}else still=s||0});
+  for(const end=Date.now()+1500;!c&&still===null&&Date.now()<end;){
+    const r=await ScanFeed.read(pixelsOf(scaledCanvas(video,f.x*W,f.y*H,f.w*W,f.h*H,1400)),"fast",3000).catch(()=>null);
+    if(r&&r.cert&&!r.weak)c=r.cert;else await pause(30)}
+  over=true;if(c||!still){if(still)freeCv(still.cv);return{c,shot:now,un}}
+  freeCv(now.cv);c=await readShot(still).catch(()=>null);return{c,shot:still,un}}
+// ---------- barcode reader: background readers (scan-core.js), fed by scan-feed.js ----------
 const pixelsOf=cv=>cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height);
 function scaledCanvas(src,sx,sy,sw,sh,max){const k=Math.min(1,max/Math.max(sw,sh)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(sw*k));cv.height=Math.max(1,Math.round(sh*k));cv.getContext("2d").drawImage(src,sx,sy,sw,sh,0,0,cv.width,cv.height);return cv}
-// read the cert from a picture with the new reader; whole picture first, then overlapping close-ups for a small label
+// read the cert from a picture; whole picture first, then overlapping close-ups for a small label
 async function readBarcodeFromImage(file){
-  if(!scanDead){
-    let bmp;try{bmp=window.createImageBitmap?await createImageBitmap(file):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}catch(e){bmp=null}
-    if(bmp){
-      const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;
-      let r=await workerRead(pixelsOf(scaledCanvas(bmp,0,0,W,H,2400)),"full",15000);if(r&&r.cert)return r.cert;
-      if(Math.max(W,H)>2400&&!scanDead){const tw=W*0.6,th=H*0.6;
-        for(const [x,y] of [[0,0],[W-tw,0],[0,H-th],[W-tw,H-th],[(W-tw)/2,(H-th)/2]]){r=await workerRead(pixelsOf(scaledCanvas(bmp,x,y,tw,th,2000)),"full",15000);if(r&&r.cert)return r.cert}}
-      if(!scanDead)return null;
-    }
-  }
-  return readBarcodeLegacy(file);
-}
-// the old reader, kept for phones where the new one cannot run
-async function readBarcodeLegacy(file){
-  let bmp;
-  try{bmp=window.createImageBitmap?await createImageBitmap(file):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}catch(e){return null}
-  const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;
-  const good=t=>{const c=normalizeCert(t);return /^\d{7,10}$/.test(c)?c:null};
-  if("BarcodeDetector" in window){
-    try{const det=new BarcodeDetector();const r=await det.detect(bmp);for(const x of r){const c=good(x.rawValue);if(c)return c}}catch(e){}
-  }
-  try{await loadZX()}catch(e){return null}
-  const reader=new ZXing.MultiFormatReader();reader.setHints(zxHints());
-  const cv=document.createElement("canvas"),ctx=cv.getContext("2d",{willReadFrequently:true});
-  const tryRegion=(sx,sy,sw,sh,scale)=>{
-    cv.width=Math.max(1,Math.round(sw*scale));cv.height=Math.max(1,Math.round(sh*scale));
-    ctx.drawImage(bmp,sx,sy,sw,sh,0,0,cv.width,cv.height);
-    try{const src=new ZXing.HTMLCanvasElementLuminanceSource(cv);const r=reader.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src)));return good(r.getText())}catch(e){return null}
-  };
-  const pause=()=>new Promise(r=>setTimeout(r,0));
-  for(const max of [1600,2400,1000]){const k=Math.min(1,max/Math.max(W,H));const c=tryRegion(0,0,W,H,k);if(c)return c;await pause()}
-  // small barcode: scan overlapping close-up sections at full resolution
-  for(const tile of [Math.round(Math.min(W,H)*0.45),Math.round(Math.min(W,H)*0.3)]){
-    const step=Math.round(tile/2);
-    for(let y=0;y<H;y+=step){for(let x=0;x<W;x+=step){
-      const sw=Math.min(tile,W-x),sh=Math.min(tile,H-y);if(sw<tile/2||sh<tile/2)continue;
-      const c=tryRegion(x,y,sw,sh,Math.min(1,1200/tile));if(c)return c;
-    }await pause()}
-  }
-  return null;
+  let bmp;try{bmp=window.createImageBitmap?await createImageBitmap(file):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}catch(e){return null}
+  const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight,look=async(x,y,w,h,max)=>{const r=await ScanFeed.read(pixelsOf(scaledCanvas(bmp,x,y,w,h,max)),"full",15000);return r&&r.cert||null};
+  let c=await look(0,0,W,H,2400);
+  if(!c&&Math.max(W,H)>2400){const tw=W*0.6,th=H*0.6;for(const [x,y] of [[0,0],[W-tw,0],[0,H-th],[W-tw,H-th],[(W-tw)/2,(H-th)/2]]){c=await look(x,y,tw,th,2000);if(c)break}}
+  if(bmp.close)bmp.close();return c;
 }
 // a slab still in stock in another week (not sold, not carried on, not accepted by a repacker) can't be added again
 function stockElsewhere(cert,w){if(!cert||!state)return null;for(const wk of [state.week,...state.history]){if(w&&wk.id===w.id)continue;const c=wk.cards.find(c=>c.cert===cert&&!c.sold&&!c.carried&&c.repack!=="accepted");if(c)return{c,w:wk}}return null}
@@ -2438,15 +2369,17 @@ const stockMsg=h=>"Cert "+h.c.cert+" is still in stock in "+(h.w===state.week?"t
 function newCardRow(o,weekId){return Object.assign({week_id:weekId||state.week.id},cardRow(Object.assign({date:todayISO(),cert:"",desc:"",owner:"Shared",mv:"",pct:state.settings.defaultPct,sold:false,soldPrice:"",soldDate:"",notes:""},o)))}
 // mode "sell": scanning picks cards that are already in the week, then opens Edit many to mark them sold
 function scanModal(mode,opt){
-  const collect=mode==="collect",find=mode==="find",pick=mode==="pick",send=mode==="send",sell=mode==="sell"||find||pick||send,picked=send?sendList():[],cxBusy=new Set(),tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
+  const collect=mode==="collect",find=mode==="find",pick=mode==="pick",send=mode==="send",sell=mode==="sell"||find||pick||send,picked=send?sendList():[],cxBusy=new Set(),cxAll=send?consignAll():null,tw=isPast()?VW():state.week,twName=tw===state.week?"this week":weekRange(tw);
+  // the same week as it is now: other phones may have added slabs since the scanner was opened
+  const twNow=()=>[state.week,...state.history].find(w=>w.id===tw.id)||tw;
   const session=[],pending=new Set();
   const owners=["Shared",...state.settings.partners];
-  const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><i class="fs-c tl"></i><i class="fs-c tr"></i><i class="fs-c bl"></i><i class="fs-c br"></i><b class="fs-sweep"></b><span>'+(autoSnapOn()?"Point at the barcode on the label":"Fit the label in the frame, then tap")+'</span></div>'+
+  const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><i class="fs-c tl"></i><i class="fs-c tr"></i><i class="fs-c bl"></i><i class="fs-c br"></i><span>'+(autoSnapOn()?"Point at the barcode on the label":"Fit the label in the frame, then tap")+'</span></div>'+
     '<div class="fs-msg" id="scmsg" hidden><p>The camera is off. Allow it for this site, or use From a photo or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
     '<div class="fs-flash" id="scflash"></div>'+
     '<div class="fs-ask" id="scask" hidden><p id="scaskq"></p><b id="scaskc"></b><div class="fs-askb"><button class="btn sec sm" id="scaskno" type="button">Not it</button><button class="btn sm" id="scaskok" type="button">Add it</button></div></div>'+
     '<div class="fs-top"><button class="fs-ib" '+(collect?'id="scx"':'data-act="close-modal"')+' type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><div class="fs-title"><h2>'+(collect?"Scan slabs into the lot":find?"Scan to find":send?"Scan for LastPack":pick?"Scan to select":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><small id="scsum"'+(sell?" hidden":"")+'></small></div><button class="fs-ib" id="scopt" type="button" aria-label="Scan settings"'+(sell?' style="visibility:hidden"':"")+'>'+ic("sliders",20)+"</button></div>"+
-    '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scdig"'+(digitsOn()?" checked":"")+'>If the barcode won\'t read, use the printed cert number (you check it)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Also read the card name from the label (slower; "run PSA" fills names)</label><div id="sccamw" hidden>'+field("Camera",'<select id="sccam"></select>')+'</div><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
+    '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scdig"'+(digitsOn()?" checked":"")+'>If the barcode won\'t read, use the printed cert number (you check it)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Also read the card name from the label (slower; "run PSA" fills names)</label><div id="sccamw" hidden>'+field("Camera",'<select id="sccam"></select>')+'</div><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><p class="tiny" id="scinfo" style="margin:10px 0 0"></p><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
     '<div class="fs-extra" id="sctype" hidden><div class="certrow"><input id="scin" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Type a cert number"><button class="btn" id="scadd" type="button">Add</button></div><p class="tiny">A Bluetooth or USB barcode scanner works without opening this.</p></div>'+
     '<input type="file" id="scph" accept="image/*" capture="environment" hidden>'+
     '<div class="fs-panel"><div class="fs-zoom" id="sczoom" hidden></div><div class="fs-grab"></div><div class="fs-head"><div class="fs-count"><b id="sccount">0</b><span id="scsub">scanned</span></div><button class="fs-snap" id="scvsnap" type="button" aria-label="Take a picture and read it"><i></i></button><div style="text-align:right">'+(send?'<button class="btn" data-act="close-modal" type="button">Done</button>':pick?'<button class="btn sec" id="scpend" type="button" disabled>Pending</button><button class="btn" id="scsell" type="button" disabled>Select</button>':sell?'<button class="btn" id="scsell" type="button" disabled>Sell</button>':collect?'<button class="btn" id="scdone" type="button">Done</button>':'<button class="btn" data-act="close-modal" type="button">Done</button>')+'</div></div>'+
@@ -2481,7 +2414,7 @@ function scanModal(mode,opt){
     $("#sccount",el).textContent=String(n);
     $("#scsub",el).textContent=(n===1?"slab":"slabs")+(collect?" in the lot":" added");
     const stTxt=x=>x.st==="collect"?"In the lot":x.st==="queued"?"Saved on the phone | uploads with signal":x.st==="busy"?"Saved | looking up PSA":x.st==="err"?"Saved":x.st==="ok"?"Saved | PSA added":"Saved",stCls=x=>x.st==="queued"?"wait":"ok";
-    $("#sclist",el).innerHTML=n?session.map(x=>'<div class="fs-row'+(x.fresh?" new":"")+'"><span class="fs-dot '+stCls(x)+'"></span><div class="main"><div class="fs-cert">'+esc(String(x.cert).replace(/(\d{4})(?=\d)/g,"$1 "))+'</div><div class="sub">'+(x.title?esc(x.title)+" | ":"")+esc(stTxt(x))+(x.owner&&x.owner!=="Lot"&&x.owner!=="Shared"?" | "+esc(x.owner):"")+'</div></div><button class="fs-del" type="button" data-del="'+esc(x.cert)+'" aria-label="Remove '+esc(x.cert)+'">'+ic("trash",17)+"</button></div>").join(""):'<p class="fs-empty">Point the camera at the barcode on a slab\'s label. It scans by itself and saves right away. Keep going: each new slab adds another.</p>';
+    listPaint($("#sclist",el),session,x=>x.cert,x=>'<div class="fs-row'+(x.fresh?" new":"")+'"><span class="fs-dot '+stCls(x)+'"></span><div class="main"><div class="fs-cert">'+esc(String(x.cert).replace(/(\d{4})(?=\d)/g,"$1 "))+'</div><div class="sub">'+(x.title?esc(x.title)+" | ":"")+esc(stTxt(x))+(x.owner&&x.owner!=="Lot"&&x.owner!=="Shared"?" | "+esc(x.owner):"")+'</div></div><button class="fs-del" type="button" data-del="'+esc(x.cert)+'" aria-label="Remove '+esc(x.cert)+'">'+ic("trash",17)+"</button></div>",'<p class="fs-empty">Point the camera at the barcode on a slab\'s label. It scans by itself and saves right away. Keep going: each new slab adds another.</p>');
     session.forEach(x=>{x.fresh=false});
   };
   let chain=Promise.resolve();
@@ -2495,7 +2428,9 @@ function scanModal(mode,opt){
   })};
   const keepBox=$("#sckeep",el);
   keepBox.addEventListener("change",e=>{try{localStorage.setItem("repack-keepphoto",e.target.checked?"1":"0")}catch(x){}});
-  const keep=(id,photo)=>{const done=()=>{if(photo instanceof HTMLCanvasElement)freeCv(photo)};if(id&&photo&&keepBox.checked&&!attachN(id))Promise.resolve(keepPhoto(id,photo)).then(done,done);else done()};
+  // photo: a picture, or a function that takes one. It is only taken when a photo is wanted, just after the beep, while the slab is still there
+  const later=photo=>typeof photo!=="function"?Promise.resolve(photo):!keepBox.checked?Promise.resolve(null):new Promise(res=>setTimeout(()=>{let p=null;try{p=photo()}catch(e){}res(p)},30));
+  const keep=async(id,photo)=>{const p=await photo,done=()=>{if(p instanceof HTMLCanvasElement)freeCv(p)};if(id&&p&&keepBox.checked&&!attachN(id))Promise.resolve(keepPhoto(id,p)).then(done,done);else done()};
   const add=async(raw,desc,photo,naming)=>{
     const cert=normalizeCert(raw);if(!cert||pending.has(cert))return;
     if(find){
@@ -2512,7 +2447,7 @@ function scanModal(mode,opt){
         // anything of ours still unsold: this week, or a slab from an earlier week that is still selling (carried); then the consigner portal
         const ours=sendStock(cert);
         if(ours)it={cert,desc:ours.c.desc||"",mv:+ours.c.mv||0,src:"ours",wk:ours.w===state.week?"This week":weekTag(ours.w),cat:catGuess(ours.c.desc)||"pokemon"};
-        else{const cx=await consignByCert(cert);if(cx)it={cert,desc:cx.desc,mv:cx.mv,src:"consign",who:cx.who,cat:cx.cat||catGuess(cx.desc)||"pokemon"}}
+        else{const all=await Promise.race([cxAll,pause(1500)]).catch(()=>null);if(!all||!all.has(cert))flash("Checking "+cert+"...");const cx=all&&all.get(cert)||await consignByCert(cert);if(cx)it={cert,desc:cx.desc,mv:cx.mv,src:"consign",who:cx.who,cat:cx.cat||catGuess(cx.desc)||"pokemon"}}
       }finally{cxBusy.delete(cert)}
       if(picked.some(c=>c.cert===cert))return;
       if(!it){const any=[state.week,...state.history].flatMap(w=>w.cards).find(c=>c.cert===cert);beep(false);flash(any?(any.sold?"Already sold: ":any.repack==="accepted"?"Already accepted by "+(any.repacker||"a repacker")+": ":"Not in stock: ")+(any.desc||cert):"Not in our inventory or consignments: "+cert,"warn");return}
@@ -2528,29 +2463,31 @@ function scanModal(mode,opt){
     if(collect){
       const it=session.find(x=>x.cert===cert);
       if(it){if(desc&&!it.title){it.title=desc;paint();flash("Name added to "+cert,"ok")}else if(!desc)flash("Already scanned "+cert);return}
-      const ex=tw.cards.find(c=>c.cert===cert);
+      const ex=twNow().cards.find(c=>c.cert===cert);
       if(ex){beep(false);flash("Already in "+twName+": "+(ex.desc||cert)+". Link it from Edit many.","warn");return}
       const se=stockElsewhere(cert,tw);if(se){beep(false);flash(stockMsg(se),"warn");return}
       session.unshift({cert,title:desc||"",owner:"Lot",st:"collect",fresh:true});beep(true);hit();flash(desc||!naming?"Added "+cert+" to the lot":"Added "+cert+". Hold still to read the name...","ok");paint();return;
     }
     const inSess=session.find(x=>x.cert===cert);
     if(inSess){if(desc&&!inSess.title&&inSess.queued){qUpdate(cert,{desc});inSess.title=desc;paint();flash("Name added to "+cert,"ok");return}if(desc&&!inSess.title&&inSess.id){if(await api(sb.from("cards").update({description:desc}).eq("id",inSess.id))){inSess.title=desc;paint();flash("Name added to "+cert,"ok");return}}flash("Already scanned "+cert);return}
-    const ex=tw.cards.find(c=>c.cert===cert);
-    if(ex)keep(ex.id,photo);
+    const ex=twNow().cards.find(c=>c.cert===cert);
+    if(ex&&keepBox.checked&&!attachN(ex.id))keep(ex.id,later(photo));
     if(ex){if(desc&&!ex.desc){if(await api(sb.from("cards").update({description:desc}).eq("id",ex.id))){ex.desc=desc;ui.dirty=true;beep(true);hit();flash("Name added to "+cert,"ok");return}}beep(false);flash("Already in "+twName+": "+cert,"warn");return}
     const qd=qList().find(x=>x.cert===cert);
     if(qd){if(desc&&!qd.desc){qUpdate(cert,{desc});beep(true);hit();flash("Name added to "+cert,"ok");return}beep(false);flash("Already saved offline: "+cert,"warn");return}
     const se=stockElsewhere(cert,tw);if(se){beep(false);flash(stockMsg(se),"warn");return}
-    const fields={cert,desc:desc||"",owner:own.value,pct:+pct.value||state.settings.defaultPct};
+    const fields={cert,desc:desc||"",owner:own.value,pct:+pct.value||state.settings.defaultPct},pic=later(photo);
     pending.add(cert);
-    // with no signal this is saved on the phone and uploads later
-    const r=await api(sb.from("cards").insert(newCardRow(Object.assign(tw===state.week?{}:{date:tw.end||tw.start},fields),tw.id)).select("id").single());
+    // one answer per slab: the beep comes when it is really saved. With no signal it is saved on the phone and uploads later
+    const no=t=>{const m="Not saved: "+cert+". "+t;if(el.isConnected)flash(m,"warn");else toast(m)};
+    const r=await api(sb.from("cards").insert(newCardRow(Object.assign(tw===state.week?{}:{date:tw.end||tw.start},fields),tw.id)).select("id").single(),no);
     pending.delete(cert);
-    if(!r){beep(false);return}
-    keep(r.data&&r.data.id,photo);
-    if(r.queued){const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:"queued",fresh:true};session.unshift(item);ui.dirty=true;beep(true);hit();flash("Saved offline: "+cert+". Uploads when you have signal.","warn");paint();return}
-    const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:"saved",fresh:true};
-    session.unshift(item);ui.dirty=true;beep(true);hit();flash(desc||!ocrBox.checked?"Added "+cert:naming?"Added "+cert+". Hold still to read the name...":"Added "+cert+". No name read, scan the front label to add it.","ok");paint();
+    if(!r){beep(false);pic.then(freeCv);return}
+    const item={cert,id:r.data&&r.data.id,owner:own.value,title:desc||"",st:r.queued?"queued":"saved",fresh:true};
+    keep(item.id,pic);session.unshift(item);ui.dirty=true;beep(true);hit();
+    if(r.queued){flash("Saved offline: "+cert+". Uploads when you have signal.","warn");paint();return}
+    flash(desc||!ocrBox.checked?"Added "+cert:naming?"Added "+cert+". Hold still to read the name...":"Added "+cert+". No name read, scan the front label to add it.","ok");paint();
+    if(!el.isConnected)softRefresh();
     if(psaBox.checked&&item.id)enrich(item);
   };
   const remove=async cert=>{
@@ -2559,9 +2496,11 @@ function scanModal(mode,opt){
     if(sell){const i=picked.findIndex(c=>c.cert===cert);if(i>=0){picked.splice(i,1);paint();flash("Removed "+cert)}return}
     const item=session.find(x=>x.cert===cert);if(!item)return;
     if(item.queued&&!item.id){qRemove(cert);session.splice(session.indexOf(item),1);paint();flash("Removed "+cert);return}
-    let paths=[];try{const q=await sb.from("attachments").select("path").eq("card_id",item.id);paths=((q&&q.data)||[]).map(a=>a.path)}catch(e){}
-    if(!await api(sb.from("cards").delete().eq("id",item.id)))return;
-    removeFiles(paths);session.splice(session.indexOf(item),1);ui.dirty=true;paint();flash("Removed "+cert);
+    // off the list right away; the server follows, and it comes back if that fails
+    const at=session.indexOf(item);session.splice(at,1);ui.dirty=true;paint();flash("Removed "+cert);pending.add(cert);
+    let paths=[];if(!isOffline())try{const q=await sb.from("attachments").select("path").eq("card_id",item.id);paths=((q&&q.data)||[]).map(a=>a.path)}catch(e){}
+    const ok=await api(sb.from("cards").delete().eq("id",item.id));pending.delete(cert);
+    if(ok)removeFiles(paths);else{session.splice(Math.min(at,session.length),0,item);if(el.isConnected){paint();beep(false);flash("Could not remove "+cert+". Try again.","warn")}}
   };
   $("#sclist",el).addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b)remove(b.dataset.del)});
   if(pick){
@@ -2575,7 +2514,8 @@ function scanModal(mode,opt){
   $("#scadd",el).addEventListener("click",submit);
   $("#sctypeb",el).addEventListener("click",()=>{$("#scopts",el).hidden=true;const t=$("#sctype",el);t.hidden=!t.hidden;if(!t.hidden)inp.focus();else inp.blur()});
   // options
-  $("#scopt",el).addEventListener("click",()=>{$("#sctype",el).hidden=true;const o=$("#scopts",el);o.hidden=!o.hidden});
+  $("#scopt",el).addEventListener("click",()=>{$("#sctype",el).hidden=true;const o=$("#scopts",el);o.hidden=!o.hidden;
+    const i=feed.info();$("#scinfo",el).textContent=i.n?"Scanner speed on this phone: "+Math.max(1,Math.round(i.read))+" ms a frame | "+i.size+" "+i.mode+(i.main>=1?" "+Math.round(i.main)+" ms":"")+(i.lanes>1?" | "+i.lanes+" readers":""):""});
   $("#scoptok",el).addEventListener("click",()=>{$("#scopts",el).hidden=true;optLabel()});
   [own,pct].forEach(x=>x.addEventListener("change",optLabel));
   psaBox.addEventListener("change",e=>{try{localStorage.setItem("repack-psa-auto",e.target.checked?"1":"0")}catch(x){}optLabel()});
@@ -2608,9 +2548,9 @@ function scanModal(mode,opt){
   let askT=0,askFor=null;
   const askEl=$("#scask",el);
   const askHide=()=>{askEl.hidden=true;askFor=null;clearTimeout(askT)};
-  const ask=(c,desc,photo)=>{
-    askFor={c,desc,photo};beep(false);
-    $("#scaskq",el).textContent="The barcode didn't read. The printed number looks like:";
+  const ask=(c,desc,photo,q)=>{
+    askFor={c,desc,photo:typeof photo==="function"?photo():photo};beep(false);
+    $("#scaskq",el).textContent=q||"The barcode didn't read. The printed number looks like:";
     $("#scaskc",el).textContent=c.replace(/(\d{4})(?=\d)/g,"$1 ");
     $("#scaskok",el).textContent="Add "+c;askEl.hidden=false;clearTimeout(askT);askT=setTimeout(askHide,15000);
   };
@@ -2618,7 +2558,7 @@ function scanModal(mode,opt){
   $("#scaskno",el).addEventListener("click",e=>{e.stopPropagation();askHide();live.votes.clear();live.hit=Date.now();flash("Skipped. Tilt the slab so the barcode has no glare, or tap Type a cert.")});
   const useOcr=(p,desc,photo)=>{if(!p)return false;if(p.sure){live.cert="";accept(p.c,desc,photo)}else ask(p.c,desc,photo);return true};
   // live state: the slab in view, cert reads waiting for a second agreeing read, and the glare tip
-  const live={cert:"",seen:0,hit:0,acc:0,naming:false,nameTry:0,votes:new Map(),glareN:0,glare:0,tip:"",cand:"",candT:0};
+  const live={cert:"",seen:0,hit:0,acc:0,naming:false,nameTry:0,votes:new Map(),glare:0,tip:""};
   const autoBox=$("#scauto",el),gtxt=$("#scguide span",el);
   const baseTip=()=>autoBox.checked?"Point at the barcode on the label":"Fit the label in the frame, then tap";
   const setTip=t=>{if(live.tip===t)return;live.tip=t;gtxt.textContent=t||baseTip();guide.classList.toggle("glare",!!t)};
@@ -2677,22 +2617,17 @@ function scanModal(mode,opt){
   const snap=async()=>{
     if(snapping)return;if(!vid.srcObject){flash("Camera is off. Use From a photo.","warn");return}
     if(!askEl.hidden)return;
-    snapping=true;
-    let shot=null,un=null,c=null,o=null,d=null;
+    snapping=true;let t=null,o=null,d=null;
     try{
-      shutterFx(el);flash("Got it. Reading label...");
-      shot=await stillShot(vid,guide);
-      if(!shot){flash("Camera is not ready yet. Tap again.","warn");return}
-      un=freezeOn(vid,shot);el.classList.add("busy");
-      const gcv=cropCanvas(shot.cv,shot.W,shot.H,shot.f,true);
-      const nameP=readName(Promise.resolve(gcv)).catch(()=>null);
-      c=await readShot(shot).catch(()=>null);
-      if(!c&&digBox.checked){[o,d]=await Promise.all([nameP,ocrDigits(gcv).catch(()=>null)])}else o=await nameP;
+      shutterFx(el);flash("Got it. Reading label...");el.classList.add("busy");
+      t=await tapRead(vid,guide);if(!t){flash("Camera is not ready yet. Tap again.","warn");return}
+      const digits=!t.c&&digBox.checked;
+      if(digits||ocrBox.checked){const gcv=cropCanvas(t.shot.cv,t.shot.W,t.shot.H,t.shot.f,true);[o,d]=await Promise.all([readName(gcv).catch(()=>null),digits?ocrDigits(gcv).catch(()=>null):null])}
     }catch(e){}
-    finally{snapping=false;el.classList.remove("busy");if(un)setTimeout(un,250)}
-    if(!el.isConnected||!shot)return;
-    if(c){live.cert="";accept(c,o&&o.desc,shot.cv)}
-    else if(!(digBox.checked&&useOcr(pickOcr(o&&o.cert,d),o&&o.desc,shot.cv))){beep(false);flash("No cert found. Fit the label in the box and tap again.","warn")}
+    finally{snapping=false;el.classList.remove("busy");if(t)setTimeout(t.un,200)}
+    if(!el.isConnected||!t)return;
+    if(t.c){live.cert="";accept(t.c,o&&o.desc,t.shot.cv)}
+    else if(!(digBox.checked&&useOcr(pickOcr(o&&o.cert,d),o&&o.desc,t.shot.cv))){beep(false);flash("No cert found. Fit the label in the box and tap again.","warn")}
   };
   $("#sctap",el).addEventListener("click",()=>snap());
   $("#scvsnap",el).addEventListener("click",()=>snap());
@@ -2700,61 +2635,32 @@ function scanModal(mode,opt){
   $(".fs-panel",el).addEventListener("click",e=>{if(e.target.closest("button,input,select,label,a,.fs-list"))return;snap()});
   // hands-free: every camera frame goes to the barcode reader in the background, and the first clear frame wins.
   // Glare usually covers part of the label; as the slab moves a little, a clear frame comes through.
-  const lcv=document.createElement("canvas"),lctx=lcv.getContext("2d",{willReadFrequently:true});
-  const lcvs=[lcv,document.createElement("canvas")],lctxs=[lctx,lcvs[1].getContext("2d",{willReadFrequently:true})];let grabN=0;
-  const grab=(max,lane)=>{const W=vid.videoWidth,H=vid.videoHeight,f=guideFrac(vid,guide);if(!W||!f||vid.readyState<2)return null;
-    const cv=lcvs[lane||0],cx=lctxs[lane||0];
-    let x=f.x*W,y=f.y*H,sw=f.w*W,sh=f.h*H;
-    // every other frame, when the camera gives more pixels than we read: the middle 60% of the box at full detail
-    if(sw>max*1.25&&(grabN++&1)){x+=sw*0.2;y+=sh*0.2;sw*=0.6;sh*=0.6}
-    const k=Math.min(1,max/sw);cv.width=Math.max(1,Math.round(sw*k));cv.height=Math.max(1,Math.round(sh*k));
-    cx.drawImage(vid,x,y,sw,sh,0,0,cv.width,cv.height);return cx.getImageData(0,0,cv.width,cv.height)};
-  const perf={n:0,grab:0,read:0,down:false,ev:0,calm:0};
   const track=()=>vid.srcObject&&vid.srcObject.getVideoTracks&&vid.srcObject.getVideoTracks()[0];
-  const tune=()=>{
-    const tr=track();if(!tr)return;
-    if(!perf.down&&perf.n>=12&&(perf.grab/perf.n>45||perf.read/perf.n>700)&&vid.videoWidth>2000){perf.down=true;tr.applyConstraints({width:{ideal:1920},height:{ideal:1080}}).catch(()=>{})}
-    let caps=null;try{caps=tr.getCapabilities&&tr.getCapabilities()}catch(e){}
-    const ec=caps&&caps.exposureCompensation;if(!ec||ec.min==null)return;
-    let want=perf.ev;
-    if(live.glareN>=5&&perf.ev>Math.max(ec.min,-2))want=Math.max(ec.min,-2,perf.ev-0.5);
-    else if(!live.glareN&&++perf.calm>40&&perf.ev<0){want=Math.min(0,perf.ev+0.5);perf.calm=0}
-    if(want!==perf.ev){perf.ev=want;tr.applyConstraints({advanced:[{exposureCompensation:want}]}).catch(()=>{})}
+  // adding: the shared rule in scan-feed.js (two frames must agree). selling/finding: a cert that matches a slab in the app is enough
+  const votes=ScanFeed.votes(sellMatch);
+  const onRead=(r,id)=>{
+    if(!el.isConnected||idle()||!autoBox.checked)return;
+    const now=Date.now(),c=r.cert;live.glare=r.glare||0;
+    if(!c){feed.rest(0);return}
+    live.hit=now;
+    // the slab just read is still lying there: look less often until something else shows up
+    if(c===live.cert&&now-live.seen<3000){feed.rest(60);accept(c);return}
+    feed.rest(0);const v=votes.add(r,id);
+    if(v&&v.cert)accept(v.cert,null,fullFrame);
+    else if(v&&!sell&&askEl.hidden)ask(v.ask,null,fullFrame,"Part of the barcode is covered. Is this the number?");
   };
-  let lastFt=-1;
-  const barLoop=async lane=>{
-    lane=lane||0;const again=ms=>setTimeout(()=>barLoop(lane),ms);
-    if(!el.isConnected)return;
-    if(idle()||!autoBox.checked){again(250);return}
-    const ft=vid.currentTime;if(ft===lastFt&&SCAN_LANES>1){again(8);return}lastFt=ft;
-    const g0=performance.now(),id=grab(1400,lane);if(!id){again(200);return}
-    const g1=performance.now(),r=await liveRead(id,lane);
-    if(perf.n<30){perf.n++;perf.grab+=g1-g0;perf.read+=performance.now()-g1}
-    if(perf.n%6===0||live.glareN>=5)tune();
-    if(!el.isConnected)return;
-    if(r&&r.cert&&!idle()&&autoBox.checked){
-      // adding: wait for the same cert on a second frame (about a tenth of a second later), so one bad frame can't add a wrong cert.
-      // selling/finding: a cert that matches a slab in the app is enough.
-      const now=Date.now(),c=r.cert;
-      if(c===live.cert&&now-live.seen<3000||sellMatch(c)||(live.cand===c&&ft!==live.candF&&now-live.candT<2500)){live.cand="";accept(c,null,fullFrame())}
-      else if(live.cand!==c){live.cand=c;live.candT=now;live.candF=ft}
-    }
-    else if(r){
-      // a lot of blown-out white in the box for a while: tell them to tilt the slab
-      live.glare=r.glare||0;live.glareN=live.glare>0.025?live.glareN+1:0;
-      const now=Date.now();
-      if(live.glareN>=5&&now-live.hit>1500&&now-live.acc>4000)setTip("Glare on the barcode | tilt the slab a little");else if(!live.glareN||now-live.acc<=4000)setTip("");
-    }
-    again(scanDead?350:(SCAN_LANES>1?4:15));
-  };
+  const feed=ScanFeed.open(vid,()=>guideFrac(vid,guide),onRead,{
+    idle:()=>idle()||!autoBox.checked,
+    // a lot of blown-out white in the box for a while: tell them to tilt the slab
+    onGlare:on=>{const now=Date.now();if(on&&now-live.acc>4000)setTip("Glare on the barcode | tilt the slab a little");else if(!on||now-live.acc<=4000)setTip("")}});
   // when the barcode will not read (glare across it), read the printed cert number instead, while the label is held steady
   let prevPx=null;
   const vote=c=>{
-    if(sellMatch(c)){accept(c,null,fullFrame());return}
+    if(sellMatch(c)){accept(c,null,fullFrame);return}
     if(sell)return;
     // the same number on two different frames before asking you to check it
     const now=Date.now();for(const [k,t] of live.votes)if(now-t>6000)live.votes.delete(k);
-    if(live.votes.has(c)){live.votes.clear();ask(c,null,fullFrame())}else live.votes.set(c,now);
+    if(live.votes.has(c)){live.votes.clear();ask(c,null,fullFrame)}else live.votes.set(c,now);
   };
   const ocrLoop=async()=>{
     if(!el.isConnected)return;
@@ -2766,13 +2672,14 @@ function scanModal(mode,opt){
     if(c&&!idle()&&askEl.hidden&&Date.now()-live.hit>3000&&c!==live.cert)vote(c);
     setTimeout(ocrLoop,Math.max(250,1000-(Date.now()-t0)));
   };
-  for(let i=0;i<SCAN_LANES;i++)scanWorker(i);
   // camera starts right away
   const camKey="repack-cam",zoomKey="repack-zoom",camSel=$("#sccam",el),zbox=$("#sczoom",el);
   const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
   let torchOn=false;
   // zoom so the slab can be held a hand's length away (past the lens's closest focus) and still fill the box, like Apple's own scanners
+  let zoomP=null;
   const setupZoom=()=>{
+    zoomP=null;
     const tr=track();zbox.hidden=true;zbox.innerHTML="";if(!tr)return;
     let caps={},st={};try{caps=tr.getCapabilities?tr.getCapabilities():{};st=tr.getSettings?tr.getSettings():{}}catch(e){}
     const z=caps.zoom,parts=[];
@@ -2780,14 +2687,14 @@ function scanModal(mode,opt){
       const base=Math.max(z.min||1,1),steps=[1,2,3].map(k=>Math.min(z.max,base*k)).filter((v,i,a)=>a.indexOf(v)===i);
       let want=+(lsGet(zoomKey)||2);if(!steps.some((v,i)=>i+1===want))want=Math.min(2,steps.length);
       const mark=i=>zbox.querySelectorAll("[data-z]").forEach(b=>b.classList.toggle("on",+b.dataset.z===i));
-      const apply=i=>{mark(i);tr.applyConstraints({advanced:[{zoom:steps[i-1]}]}).then(()=>{let z=null;try{z=tr.getSettings().zoom}catch(e){}if(z!=null){let k=0,bd=1e9;steps.forEach((v,j)=>{if(Math.abs(v-z)<bd){bd=Math.abs(v-z);k=j+1}});mark(k)}}).catch(()=>mark(1))};
+      const apply=i=>{mark(i);return ScanFeed.set(tr,{zoom:steps[i-1]}).then(()=>{let z=null;try{z=tr.getSettings().zoom}catch(e){}if(z!=null){let k=0,bd=1e9;steps.forEach((v,j)=>{if(Math.abs(v-z)<bd){bd=Math.abs(v-z);k=j+1}});mark(k)}}).catch(()=>mark(1))};
       steps.forEach((v,i)=>parts.push('<button type="button" data-z="'+(i+1)+'">'+(i+1)+"×</button>"));
-      zbox.innerHTML=parts.join("");zbox.hidden=false;apply(want);
-      zbox.onclick=e=>{const b=e.target.closest("[data-z]");if(b){e.stopPropagation();lsSet(zoomKey,b.dataset.z);apply(+b.dataset.z)}else{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});t.classList.toggle("on",torchOn)}}};
+      zbox.innerHTML=parts.join("");zbox.hidden=false;zoomP=apply(want);
+      zbox.onclick=e=>{const b=e.target.closest("[data-z]");if(b){e.stopPropagation();lsSet(zoomKey,b.dataset.z);apply(+b.dataset.z)}else{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;ScanFeed.set(tr,{torch:torchOn}).catch(()=>{});t.classList.toggle("on",torchOn)}}};
     }
     if(caps.torch){zbox.insertAdjacentHTML("beforeend",'<button type="button" data-torch="1" aria-label="Flashlight">'+ic("bolt",16)+"</button>");zbox.hidden=false;
-      if(!zbox.onclick)zbox.onclick=e=>{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});t.classList.toggle("on",torchOn)}};
-      if(torchOn)tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{})}
+      if(!zbox.onclick)zbox.onclick=e=>{const t=e.target.closest("[data-torch]");if(t){e.stopPropagation();torchOn=!torchOn;ScanFeed.set(tr,{torch:torchOn}).catch(()=>{});t.classList.toggle("on",torchOn)}};
+      if(torchOn)ScanFeed.set(tr,{torch:true}).catch(()=>{})}
   };
   const fillCams=async()=>{
     const list=await backCameras();if(list.length<2){$("#sccamw",el).hidden=true;return}
@@ -2796,32 +2703,34 @@ function scanModal(mode,opt){
   };
   camSel.addEventListener("change",()=>{lsSet(camKey,camSel.value||null);lsSet(camKey+"-auto",null);cam()});
   const cam=async()=>{
-    $("#scmsg",el).hidden=true;
+    $("#scmsg",el).hidden=true;vid.classList.add("wait");
     const saved=lsGet(camKey)||lsGet(camKey+"-auto");
-    let ok=await startCamera(vid,null,true,{deviceId:saved,onBadDevice:()=>{lsSet(camKey,null);lsSet(camKey+"-auto",null)}});
-    if(!ok){if(el.isConnected)$("#scmsg",el).hidden=false;return}
+    let ok=await startCamera(vid,true,{deviceId:saved,onBadDevice:()=>{lsSet(camKey,null);lsSet(camKey+"-auto",null)}});
+    if(!ok){vid.classList.remove("wait");if(el.isConnected)$("#scmsg",el).hidden=false;return}
     // first time on this phone: switch to the lens that focuses close, if there is one
     if(!saved){const best=pickScanCamera(await backCameras()),tr=track(),cur=tr&&tr.getSettings&&tr.getSettings().deviceId;
-      if(best&&best.deviceId&&best.deviceId!==cur&&el.isConnected){const ok2=await startCamera(vid,null,true,{deviceId:best.deviceId});if(ok2)lsSet(camKey+"-auto",best.deviceId);else await startCamera(vid,null,true)}}
+      if(best&&best.deviceId&&best.deviceId!==cur&&el.isConnected){const ok2=await startCamera(vid,true,{deviceId:best.deviceId});if(ok2)lsSet(camKey+"-auto",best.deviceId);else await startCamera(vid,true)}}
     if(!el.isConnected){stopCamera();return}
     setupZoom();fillCams();
+    // shown once the zoom is set, so the picture does not jump
+    Promise.race([zoomP,pause(450)]).catch(()=>{}).then(()=>pause(50)).then(()=>vid.classList.remove("wait"));
   };
   $("#scretry",el).addEventListener("click",cam);
   if(collect){const done=()=>{const list=session.slice().reverse().map(x=>({cert:x.cert,desc:x.title||""}));closeModal();opt&&opt.onDone&&opt.onDone(list)};$("#scdone",el).addEventListener("click",done);$("#scx",el).addEventListener("click",done)}
-  let wdT=-1,wdN=0,wdBusy=false;
+  let wdT="",wdN=0,wdBusy=false;
   const watchdog=async()=>{
     if(!el.isConnected)return;
     if(!document.hidden&&vid.srcObject&&!wdBusy){
       const tr=track();
       if(!tr||tr.readyState==="ended"||tr.muted&&++wdN>=4){wdBusy=true;wdN=0;await cam();wdBusy=false}
       else if(vid.paused){vid.play().catch(()=>{})}
-      else{const t=vid.currentTime;if(t===wdT){if(++wdN>=4){wdBusy=true;wdN=0;await cam();wdBusy=false}}else{wdN=0;wdT=t}}
+      else{const t=feed.frames();if(t===wdT){if(++wdN>=4){wdBusy=true;wdN=0;await cam();wdBusy=false}}else{wdN=0;wdT=t}}
     }
     setTimeout(watchdog,800);
   };
   const onVis=()=>{if(!el.isConnected){document.removeEventListener("visibilitychange",onVis);return}if(!document.hidden){wdN=0;setTimeout(()=>{if(el.isConnected&&vid.srcObject&&vid.paused)vid.play().catch(()=>{})},300)}};
   document.addEventListener("visibilitychange",onVis);
-  optLabel();paint();cam();for(let i=0;i<SCAN_LANES;i++)setTimeout(()=>barLoop(i),i*40);ocrLoop();setTimeout(watchdog,2500);
+  optLabel();paint();cam();ocrLoop();setTimeout(watchdog,2500);
 }
 
 // ---------- profile photos ----------
@@ -2992,32 +2901,18 @@ async function stillShot(video,guide){
   }
   return{cv:best,f,W:cw,H:chh};
 }
-const canvasBlob=(cv,q)=>new Promise(r=>cv.toBlob(b=>r(b),"image/jpeg",q||0.92));
 // hold the picture on screen while it is read, so the phone can move right away
 function freezeOn(video,shot){
-  const old=video.parentElement&&video.parentElement.querySelector("img.freeze");if(old)old.remove();
+  const old=video.parentElement&&video.parentElement.querySelector(".freeze");if(old)old.remove();
   // right after the video, so the scan box, buttons and panel stay on top of it
-  const im=document.createElement("img");im.className="freeze";im.alt="";im.src=shot.cv.toDataURL("image/jpeg",0.7);video.after(im);
-  return()=>im.remove();
+  const c=scaledCanvas(shot.cv,0,0,shot.W,shot.H,1280);c.className="freeze";video.after(c);
+  return()=>{c.remove();freeCv(c)}
 }
 // read the cert from a still: barcode or QR inside the scan box first, then the whole picture
-async function readShot(shot){
-  if(!scanDead){
-    const f=shot.f,crop=scaledCanvas(shot.cv,f.x*shot.W,f.y*shot.H,f.w*shot.W,f.h*shot.H,1600);
-    let r=await workerRead(pixelsOf(crop),"full",10000);if(r&&r.cert)return r.cert;
-    if(!scanDead){r=await workerRead(pixelsOf(scaledCanvas(shot.cv,0,0,shot.W,shot.H,1920)),"full",10000);if(r&&r.cert)return r.cert;if(!scanDead)return null}
-  }
-  const crop=cropCanvas(shot.cv,shot.W,shot.H,shot.f,false,1800);
-  let c=await readBarcodeLegacy(await canvasBlob(crop));
-  if(!c)c=await readBarcodeLegacy(await canvasBlob(shot.cv));
-  return c;
-}
-// live video: the background reader, or the old reader on this thread if the new one cannot run
-async function liveRead(id,lane){
-  if(!scanDead){const r=await workerRead(id,"fast",5000,lane);if(r||!scanDead)return r||{cert:null,glare:0}}
-  try{await loadZX()}catch(e){return null}
-  const g=new Uint8ClampedArray(id.width*id.height),d=id.data;for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
-  try{const rd=new ZXing.MultiFormatReader();rd.setHints(zxHints());const t=rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(g,id.width,id.height)))).getText();const c=normalizeCert(t);return{cert:/^\d{7,10}$/.test(c)?c:null,glare:0}}catch(e){return{cert:null,glare:0}}
+async function readShot(shot,boxOnly){
+  const f=shot.f;let r=await ScanFeed.read(pixelsOf(scaledCanvas(shot.cv,f.x*shot.W,f.y*shot.H,f.w*shot.W,f.h*shot.H,1600)),"full",10000);
+  if((!r||!r.cert)&&!boxOnly)r=await ScanFeed.read(pixelsOf(scaledCanvas(shot.cv,0,0,shot.W,shot.H,1920)),"full",10000);
+  return r&&r.cert||null;
 }
 async function imageCanvas(blob,max){
   const bmp=window.createImageBitmap?await createImageBitmap(blob):await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob)});
@@ -3409,20 +3304,29 @@ function cardModal(id,carry){
     let n=0;if(r.blobs.length&&!(c&&attachN(c.id))){await ph.add(r.blobs,true);n=r.blobs.length}
     st.className="psast ok";st.textContent="Found: "+r.title+(r.pop?" | Pop "+r.pop:"")+(n?" | "+n+" PSA photo"+(n>1?"s":"")+" added, saved when you tap Save":"");
   });
-  const camOff=()=>{stopCamera();$("#cvw",el).hidden=true;$("#camopts",el).hidden=true;$("#certcam",el).textContent="Scan"};
+  let feed=null;
+  const camOff=()=>{if(feed){feed.stop();feed=null}stopCamera();$("#cvw",el).hidden=true;$("#camopts",el).hidden=true;$("#certcam",el).textContent="Scan"};
   const gotCert=c=>{f.cert.value=c;camOff();beep(true)};
   $("#certcam",el).addEventListener("click",async()=>{
     const w=$("#cvw",el);
     if(!w.hidden){camOff();return}
     w.hidden=false;$("#camopts",el).hidden=false;$("#certcam",el).textContent="Close";
-    const ok=await startCamera($("#cv",el),null);
-    if(!ok)camOff();
+    const v=$("#cv",el),st=$("#psast",el),key="repack-cam",ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+    const ok=await startCamera(v,false,{deviceId:ls(key)||ls(key+"-auto"),onBadDevice:()=>{try{localStorage.removeItem(key);localStorage.removeItem(key+"-auto")}catch(e){}}});
+    if(!ok||w.hidden||!el.isConnected){camOff();return}
+    // same zoom as the big scanner, so the slab can be held a hand's length away
+    try{const tr=v.srcObject.getVideoTracks()[0],z=tr.getCapabilities&&tr.getCapabilities().zoom;if(z&&z.max>z.min)ScanFeed.set(tr,{zoom:Math.min(z.max,Math.max(z.min||1,1)*(+ls("repack-zoom")||2))}).catch(()=>{})}catch(e){}
+    // hands-free, with the same rule as the big scanner
+    const votes=ScanFeed.votes(),done=c=>{gotCert(c);st.className="psast ok";st.textContent="Read cert "+c};
+    feed=ScanFeed.open(v,()=>guideFrac(v,$("#cvw .guide",el)),(r,id)=>{const x=votes.add(r,id);if(!x)return;if(x.cert){done(x.cert);return}
+      st.className="psast";st.innerHTML="Part of the barcode is covered. Is it "+esc(x.ask.replace(/(\d{4})(?=\d)/g,"$1 "))+'? <button type="button" class="linkbtn">Yes, use it</button>';st.lastChild.addEventListener("click",()=>done(x.ask))},
+      {idle:()=>cvBusy});
   });
   let cvBusy=false;
   const fillName=o=>{if(o&&o.desc&&!f.desc.value.trim()){f.desc.value=o.desc;f.desc.dispatchEvent(new Event("input"));return true}return false};
   const cvSnap=async()=>{if(cvBusy)return;cvBusy=true;shutterFx($("#cvw",el));const st=$("#psast",el);st.className="psast";st.textContent="Reading...";
     const cvO=ocrOn()?guideCanvas($("#cv",el),$("#cvw .guide",el)):null;
-    let c=await snapAndRead($("#cv",el),$("#cvw",el)),o=null;
+    $("#cvw",el).classList.add("busy");const t=await tapRead($("#cv",el),$("#cvw .guide",el)).catch(()=>null);$("#cvw",el).classList.remove("busy");let c=t&&t.c,o=null;if(t){setTimeout(t.un,c?200:0);freeCv(t.shot.cv)}
     if(cvO){try{o=await ocrCanvas(cvO)}catch(e){}}
     cvBusy=false;if(!c&&o&&o.cert)c=o.cert;
     const named=fillName(o);
@@ -3650,12 +3554,18 @@ const sendCatList=()=>sendList().filter(c=>catOf(c)===sendCat());
 function sendList(){try{const l=JSON.parse(localStorage.getItem(SEND_KEY)||"[]");return Array.isArray(l)?l:[]}catch(e){return []}}
 function sendSave(l){try{localStorage.setItem(SEND_KEY,JSON.stringify(l))}catch(e){}}
 const sendSrc=c=>c.src==="consign"?"Consignment"+(c.who?" | "+c.who:""):"Ours | "+(c.wk||"");
+const CX_COLS="id,cert,card_name,grade_label,cl_green,estimate_value,qc_value,final_value,consigner_id,consign_rules(game)";
+const cxCard=(it,who)=>{const game=it.consign_rules&&it.consign_rules.game;
+  return{cert:it.cert,desc:[it.card_name,it.grade_label].filter(Boolean).join(" "),mv:+(it.final_value??it.qc_value??it.cl_green??it.estimate_value)||0,who,cat:game==="dbfw"?"dbz":game==="pokemon"?"pokemon":""}};
+// every consigned slab we hold, loaded once when the scanner opens, so a scan does not have to wait for the internet
+async function consignAll(){
+  try{const [a,b]=await Promise.all([withTO(sb.from("consign_items").select(CX_COLS).not("status","in","(draft,denied,paid)").order("seq",{ascending:true}).limit(1000)),withTO(sb.from("profiles").select("id,display_name,email"))]);
+    if(!a||a.error)return null;const who=new Map(((b&&b.data)||[]).map(p=>[p.id,p.display_name||p.email||""])),m=new Map();for(const it of a.data||[])m.set(it.cert,cxCard(it,who.get(it.consigner_id)||""));return m}catch(e){return null}}
 async function consignByCert(cert){
-  try{const r=await withTO(sb.from("consign_items").select("id,cert,card_name,grade_label,cl_green,estimate_value,qc_value,final_value,consigner_id,consign_rules(game)").eq("cert",cert).not("status","in","(draft,denied,paid)").order("seq",{ascending:false}).limit(1));
+  try{const r=await withTO(sb.from("consign_items").select(CX_COLS).eq("cert",cert).not("status","in","(draft,denied,paid)").order("seq",{ascending:false}).limit(1));
     const it=r&&!r.error&&(r.data||[])[0];if(!it)return null;
     let who="";try{const p=await withTO(sb.from("profiles").select("display_name,email").eq("id",it.consigner_id).maybeSingle());who=p&&p.data?(p.data.display_name||p.data.email||""):""}catch(e){}
-    const game=it.consign_rules&&it.consign_rules.game;
-    return{cert:it.cert,desc:[it.card_name,it.grade_label].filter(Boolean).join(" "),mv:+(it.final_value??it.qc_value??it.cl_green??it.estimate_value)||0,who,cat:game==="dbfw"?"dbz":game==="pokemon"?"pokemon":""}}catch(e){return null}}
+    return cxCard(it,who)}catch(e){return null}}
 function sendView(){
   const all=sendList(),cat=sendCat(),ours=all.filter(c=>c.src!=="consign"),cx=all.filter(c=>c.src==="consign");
   const nP=all.filter(c=>catOf(c)==="pokemon").length,nD=all.length-nP;

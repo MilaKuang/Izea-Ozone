@@ -1,13 +1,16 @@
-const CACHE = "repack-ledger-v181";
+// one number per release: here, APP_VERSION and the scan-feed.js?v= line in index.html and partner/index.html
+const V = "182", CACHE = "repack-ledger-v" + V;
 // the card name reader is large and rarely changes, so it lives in its own cache that app updates keep
 const OCR_CACHE = "repack-ocr-1";
-const ASSETS = ["./", "./index.html", "./zxing.min.js", "./scan-core.js", "./scan-worker.js", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./theme.css", "./theme.js", "./sound.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];
+const ASSETS = ["./", "./index.html", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./theme.css", "./theme.js", "./sound.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];
+// the barcode reader. Its address carries the version, so the kept copy is always the right one and is used without asking the network
+const SCAN = ["./scan-feed.js", "./scan-worker.js", "./scan-core.js"].map(u => new Request(u + "?v=" + V, { cache: "reload" }));
 // the barcode engine (versioned folder, never changes) is kept with the name reader so updates do not download it again
 const ENGINE = ["./scan/zxing-3.1.8/zxing-reader.js", "./scan/zxing-3.1.8/zxing_reader.wasm"];
 
 self.addEventListener("install", e => {
   e.waitUntil(Promise.all([
-    caches.open(CACHE).then(c => c.addAll(ASSETS)),
+    caches.open(CACHE).then(c => c.addAll(ASSETS.concat(SCAN))),
     caches.open(OCR_CACHE).then(c => Promise.all(ENGINE.map(u => c.match(u).then(hit => hit || c.add(u))))).catch(() => {})
   ]).then(() => self.skipWaiting()));
 });
@@ -21,9 +24,14 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   // card name reader: cache first, so it works with no signal once it has loaded one time
-  const path = new URL(e.request.url).pathname;
+  const { pathname: path, search } = new URL(e.request.url);
   if (path.includes("/ocr/") || path.includes("/scan/zxing-")) {
     e.respondWith(caches.open(OCR_CACHE).then(c => c.match(e.request.url).then(hit => hit || fetch(e.request.url).then(res => { if (res.ok) c.put(e.request.url, res.clone()); return res; }))));
+    return;
+  }
+  // barcode reader: also ready right away on a weak signal
+  if (/\/scan-\w+\.js$/.test(path) && search.startsWith("?v=")) {
+    e.respondWith(caches.match(e.request.url).then(hit => hit || fetch(e.request.url)));
     return;
   }
   // network first so updates arrive, cache fallback so it works offline
