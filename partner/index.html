@@ -629,7 +629,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION and sw.js CACHE on every release
-const APP_VERSION=179;
+const APP_VERSION=180;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -689,10 +689,13 @@ async function loadAll(){
   if(S.admin)q.push(sb.from("consign_settings").select("*").eq("id",1).maybeSingle(),sb.from("pricer").select("last_seen,worker").eq("id",1).maybeSingle(),
     allRows(()=>sb.from("consign_price_requests").select("id,cert,status,purpose,item_id,requested_at").in("status",["pending","working"]).order("id")),
     allRows(()=>sb.from("consign_sales").select("*").order("item_id")),
-    allRows(()=>sb.from("cards").select("id,cert").eq("sold",false).eq("carried",false).not("cert","is",null).order("id")));
+    allRows(()=>sb.from("cards").select("id,cert").eq("sold",false).eq("carried",false).not("cert","is",null).order("id")),
+    sb.from("settings").select("*").eq("id",1).maybeSingle());
   const r=await Promise.all(q);
   // the ledger list is only for the duplicate check, so it may fail quietly
   const led=S.admin?r[11]:null;if(led&&led.error)r[11]={data:[]};
+  // what each repacker pays us: members-only table, never written in this file
+  if(S.admin){if(r[12]&&r[12].error)r[12]={data:null};S.rates=(r[12]&&r[12].data&&r[12].data.repacker_rates)||null}
   const bad=r.find(x=>x&&x.error);if(bad)throw bad.error;
   S.rules=r[0].data||[];S.claims=r[1].data||[];S.items=r[2].data||[];S.payouts=r[3].data||[];S.profiles=r[4].data||[];
   S.msgs=(r[5].data||[]).reverse();S.reads=new Map((r[6].data||[]).map(x=>[x.consigner_id,x.read_at]));
@@ -901,13 +904,15 @@ function inRange(ts){
 }
 const rangeChips=()=>'<div class="chips" id="rng">'+RANGES.map(([k,l])=>'<button class="chip'+((S.rng||"all")===k?" on":"")+'" data-act="rng" data-k="'+k+'">'+l+"</button>").join("")+"</div>";
 // what the repackers usually pay us, for the expected profit on slabs not sold yet
-const repPct=()=>{const l=[...(S.sales||new Map()).values()].slice(-40);return l.length?sum(l,x=>+x.pct)/l.length:92};
+const rateOf=n=>{if(!S.admin)return 0;const r=S.rates||{},k=Object.keys(r).find(k=>k.toLowerCase()===String(n).toLowerCase());if(k&&+r[k]>0)return +r[k];try{return +localStorage.getItem("consign-rate-"+String(n).toLowerCase())||0}catch(e){return 0}};
+const saveRate=(n,v)=>{try{localStorage.setItem("consign-rate-"+String(n).toLowerCase(),v)}catch(e){}if(!S.rates||+S.rates[n]===+v)return;S.rates=Object.assign({},S.rates,{[n]:+v});sb.from("settings").update({repacker_rates:S.rates}).eq("id",1).then(()=>{},()=>{})};
+const repPct=()=>{const l=[...(S.sales||new Map()).values()].slice(-40);return l.length?sum(l,x=>+x.pct)/l.length||0:rateOf("LastPack")};
 function books(items){
   const passed=items.filter(i=>PASSED.includes(i.status)),sold=passed.filter(i=>saleOf(i));
   const paid=passed.filter(i=>i.status==="paid"),locked=passed.filter(i=>i.status==="locked"),waiting=passed.filter(i=>i.status==="qc_passed");
   const pipe=items.filter(i=>["submitted","approved","received"].includes(i.status));
   const repPaid=round2(sum(sold,i=>+saleOf(i).amount)),profit=round2(sum(sold,i=>+saleOf(i).amount-owedOf(i)));
-  const pct=repPct(),expected=round2(sum(passed.filter(i=>!saleOf(i)),i=>mktOf(i)*pct/100-owedOf(i)));
+  const pct=repPct(),expected=pct?round2(sum(passed.filter(i=>!saleOf(i)),i=>mktOf(i)*pct/100-owedOf(i))):0;
   return{n:passed.length,market:round2(sum(passed,mktOf)),paid:round2(sum(paid,owedOf)),owed:round2(sum(locked,owedOf)),waiting:round2(sum(waiting,owedOf)),
     soldN:sold.length,repPaid,profit,margin:repPaid?Math.round(profit/repPaid*1000)/10:null,expected,unsoldN:passed.length-sold.length,
     pipeN:pipe.length,pipe:round2(sum(pipe,i=>valOf(i).p||0)),
@@ -1647,7 +1652,7 @@ const markOf=it=>{if(!S.admin||S.viewAs)return null;const x=saleOf(it),ref=x?+x.
   if(!(ref>0)||v==null||!(ref-v>0.004))return null;return{ref,refK:x?x.repacker+" value":"Card Ladder",v,diff:round2(ref-v),pct:Math.round((ref-v)/ref*1000)/10}};
 const markLine=it=>{const m=markOf(it);return m?'<div class="st" style="color:var(--warn,#d8a03a)">Marked down '+money(m.diff)+" ("+m.pct+"%) from "+esc(m.refK)+" "+money(m.ref)+"</div>":""};
 // what consigners see as the source of a price: drop the admin's note on where it came from
-const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
+const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;if(/^(lastpack|triumph)$/i.test(t.trim()))return"Set when it sold";const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
 const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+" paid "+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"};
 
 // ---------- admin: overview ----------
@@ -2000,16 +2005,16 @@ const LPOK=["received","qc_passed"],LP_CATS=[["pokemon","Pokemon","pokemon"],["d
 const lpCat=i=>{const g=ruleOf(i.rule_id).game;return g==="dbfw"?"dbz":g==="pokemon"?"pokemon":/dragon ?ball/i.test(nameOf(i)+" "+(i.set_name||""))?"dbz":"pokemon"};
 const lpMkt=i=>+(i.final_value??i.qc_value??i.cl_green??i.estimate_value)||0;
 const lpDesc=i=>[i.card_name||nameOf(i),(i.grader||"PSA")+" "+gradeOf(i)].filter(Boolean).join(" ").trim();
-const lpRate=()=>{try{return +localStorage.getItem("consign-rate-lastpack")||92}catch(e){return 92}};
+const lpRate=()=>rateOf("LastPack");
 const lpSent=()=>{try{return JSON.parse(localStorage.getItem(LP_SENT)||"{}")||{}}catch(e){return{}}};
 function lpMark(l){try{const m=lpSent(),d=todayISO();l.forEach(i=>{m[i.cert]=d});const k=Object.keys(m);k.slice(0,Math.max(0,k.length-8000)).forEach(c=>delete m[c]);localStorage.setItem(LP_SENT,JSON.stringify(m))}catch(e){}}
 function lpInvoice(l,cat){
   const r=lpRate(),at=n=>round2(n*r/100),pad=(t,n)=>(t+" ".repeat(n)).slice(0,Math.max(n,t.length+1)),tot=round2(sum(l,lpMkt)),by=new Map();
   l.forEach(i=>{const k=profOf(i.consigner_id).display_name;by.has(k)?by.get(k).push(i):by.set(k,[i])});
   return["LASTPACK SLABS | "+cat.toUpperCase(),"Date: "+shortD(todayISO())+", "+todayISO().slice(0,4),"Slabs: "+l.length,"",
-    ...l.map((i,n)=>(n+1)+". "+lpDesc(i)+"\n   Cert "+i.cert+" | Consignment ("+profOf(i.consigner_id).display_name+")\n   Market "+money(lpMkt(i))+" | At "+r+"% "+money(at(lpMkt(i)))),"","----------------------------------------",
-    pad("Total market",24)+money(tot),pad("Sale at "+r+"%",24)+money(at(tot)),"",...[...by].map(([k,v])=>{const m=round2(sum(v,lpMkt));return pad(k+" ("+v.length+")",24)+money(m)+" market | "+money(at(m))}),
-    "","Market is the QC price, or the Card Ladder value before QC. Sale assumes LastPack pays "+r+"% of market."].join("\n")+"\n";
+    ...l.map((i,n)=>(n+1)+". "+lpDesc(i)+"\n   Cert "+i.cert+" | Consignment ("+profOf(i.consigner_id).display_name+")\n   Market "+money(lpMkt(i))+(r?" | At "+r+"% "+money(at(lpMkt(i))):"")),"","----------------------------------------",
+    pad("Total market",24)+money(tot),...(r?[pad("Sale at "+r+"%",24)+money(at(tot))]:[]),"",...[...by].map(([k,v])=>{const m=round2(sum(v,lpMkt));return pad(k+" ("+v.length+")",24)+money(m)+" market"+(r?" | "+money(at(m)):"")}),
+    "","Market is the QC price, or the Card Ladder value before QC. "+(r?"Sale assumes LastPack pays "+r+"% of market.":"")].join("\n")+"\n";
 }
 // one share on a phone, one download each on a computer. False when the share was cancelled
 async function saveFiles(list){
@@ -2029,7 +2034,7 @@ function lpSheet(sel){
     '<div class="actions" style="flex-direction:column"><button class="btn block" id="lpg"></button><button class="btn sec block" id="lpa">Add to the Send to LastPack list</button></div><p class="tiny" style="margin:8px 2px 0">The list is the one in Menu > Send to LastPack on this phone. Use it to send these together with your own slabs.</p><button class="btn sec block" style="margin-top:14px" data-close>Cancel</button>');
   const x=$("#lpx",el),list=()=>x&&x.checked?all.filter(i=>!sent[i.cert]):all,cats=l=>LP_CATS.map(([k,n,f])=>({k,n,f,l:l.filter(i=>lpCat(i)===k)})).filter(c=>c.l.length);
   const paint=()=>{const l=list(),c=cats(l),m=round2(sum(l,lpMkt));$("#lph",el).textContent=plural(l.length,"slab")+(c.length>1?" in two files, since LastPack takes Pokemon and Dragon Ball separately.":" with one cert per line, the way LastPack takes them.");
-    $("#lpc",el).innerHTML=c.map(v=>"<div><span>"+v.n+"<small>"+plural(v.l.length,"slab")+'</small></span><b class="num">'+money(sum(v.l,lpMkt))+"</b></div>").join("")+'<div class="tot"><span>At '+lpRate()+'%<small>what LastPack should pay</small></span><b class="num">'+money(round2(m*lpRate()/100))+"</b></div>";
+    $("#lpc",el).innerHTML=c.map(v=>"<div><span>"+v.n+"<small>"+plural(v.l.length,"slab")+'</small></span><b class="num">'+money(sum(v.l,lpMkt))+"</b></div>").join("")+(lpRate()?'<div class="tot"><span>At '+lpRate()+'%<small>what LastPack should pay</small></span><b class="num">'+money(round2(m*lpRate()/100))+"</b></div>":"");
     $("#lpg",el).innerHTML=ic("download",18)+(c.length>1?"Get both CSVs":"Get the CSV");$("#lpg",el).disabled=$("#lpa",el).disabled=!l.length};
   if(x)x.addEventListener("change",paint);paint();
   const done=(l,t)=>{lpMark(l);closeSheet(el);selOff();redraw();toast(t)};
@@ -2162,7 +2167,7 @@ function valueSheet(it){
   const el=sheet('<h2>Consigner value</h2><p class="hint">'+esc(nameOf(it))+" | cert "+esc(it.cert)+'. This is what the consigner is paid on. They only ever see this number, never the values below.</p>'+
     (refs.length?'<div class="kv">'+refs.map(r=>"<span>"+esc(r[0])+'</span><b class="num">'+money(r[1])+"</b>").join("")+"</div>":"")+
     '<label for="cvv">Consigner value</label><input id="cvv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><div class="calc" id="cvc" style="margin-top:10px"></div><div class="actions"><button class="btn" id="cvgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
-  const upd=()=>{const v=+$("#cvv",el).value,ref=x?+x.value:(it.cl_green!=null?+it.cl_green:null),pay=round2(v*pct/100),inn=x?+x.amount:(ref?round2(ref*rp/100):null);
+  const upd=()=>{const v=+$("#cvv",el).value,ref=x?+x.value:(it.cl_green!=null?+it.cl_green:null),pay=round2(v*pct/100),inn=x?+x.amount:(ref&&rp?round2(ref*rp/100):null);
     $("#cvc",el).innerHTML=v>0?'<div><span>Consigner gets ('+pct+'%)</span><b class="num">'+money(pay)+"</b></div>"+(ref?'<div><span>Marked down</span><b class="num">'+money(round2(ref-v))+" ("+(Math.round((ref-v)/ref*1000)/10)+"%)</b></div>":"")+(inn!=null?'<div class="tot"><span>Our profit'+(x?"":" (if "+rp+"% of Card Ladder)")+'</span><b class="num">'+money(round2(inn-pay))+"</b></div>":""):""};
   $("#cvv",el).addEventListener("input",upd);upd();
   $("#cvgo",el).addEventListener("click",async()=>{const v=round2($("#cvv",el).value);if(!(v>0)){toast("Enter a value");return}
@@ -2466,7 +2471,7 @@ function readRepacker(text){
 }
 function importRepacker(text,fname){
   const f=readRepacker(text);if(!f||!f.rows.length){toast("That file has no cert column. Use LastPack's consignment claims CSV or Triumph's export");return}
-  const key="consign-rate-"+f.repacker.toLowerCase();let rate=+localStorage.getItem(key)||f.rate||(f.repacker==="LastPack"?92:90);
+  let rate=f.rate||rateOf(f.repacker)||"";
   const byCert=new Map(S.items.filter(i=>i.cert&&["approved","received","qc_passed","locked"].includes(i.status)).map(i=>[i.cert,i]));
   const hits=[],skipped={notOurs:0,status:0,already:0,noValue:0};
   f.rows.forEach(r=>{const it=byCert.get(r.cert);if(!it){if(S.items.some(i=>i.cert===r.cert&&saleOf(i)))skipped.already++;else skipped.notOurs++;return}
@@ -2474,9 +2479,9 @@ function importRepacker(text,fname){
   const el=sheet('<h2>'+esc(f.repacker)+' CSV</h2><p class="hint">'+esc(fname)+" | "+plural(f.rows.length,"row")+'</p><label for="rr">'+esc(f.repacker)+' pays us (% of their value)</label><input id="rr" inputmode="decimal" value="'+rate+'"><div id="rsum"></div>'+
     '<p class="tiny">'+[skipped.notOurs?plural(skipped.notOurs,"cert")+" are not consigned slabs (left alone)":"",skipped.status?plural(skipped.status,"row")+" not accepted yet":"",skipped.already?plural(skipped.already,"slab")+" already recorded":"",skipped.noValue?plural(skipped.noValue,"row")+" with no value":""].filter(Boolean).join(" | ")+'</p><div class="actions"><button class="btn" id="rgo" '+(hits.length?"":"disabled")+'>'+ic("lock",20)+"Lock "+plural(hits.length,"slab")+'</button><button class="btn sec" data-close>Cancel</button></div>');
   const paint=()=>{rate=+$("#rr",el).value||0;const us=sum(hits,h=>h.r.value*rate/100),them=sum(hits,h=>h.r.value*h.it.pay_pct/100);
-    $("#rsum",el).innerHTML=hits.length?'<div class="box" style="margin-top:12px">'+hits.map(({it,r})=>'<div class="arow"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(profOf(it.consigner_id).display_name)+" | cert "+esc(it.cert)+" | value "+money(r.value)+'</div></div><div class="amt"><b class="num">'+money(r.value*rate/100-r.value*it.pay_pct/100)+"</b><small>profit</small></div></div>").join("")+'</div><div class="calc"><div><span>'+esc(f.repacker)+' pays us</span><b class="num">'+money(us)+'</b></div><div><span>Consigners get</span><b class="num">'+money(them)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(us-them)+"</b></div></div>":'<div class="empty" style="margin-top:12px"><b>No consigned slabs to lock</b>Nothing in this file matches a consigned slab waiting on a sale.</div>'};
+    $("#rsum",el).innerHTML=hits.length?'<div class="box" style="margin-top:12px">'+hits.map(({it,r})=>'<div class="arow"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(profOf(it.consigner_id).display_name)+" | cert "+esc(it.cert)+" | value "+money(r.value)+'</div></div><div class="amt"><b class="num">'+(rate>0?money(r.value*rate/100-r.value*it.pay_pct/100):"")+"</b><small>"+(rate>0?"profit":"")+"</small></div></div>").join("")+'</div>'+(rate>0?'<div class="calc"><div><span>'+esc(f.repacker)+' pays us</span><b class="num">'+money(us)+'</b></div><div><span>Consigners get</span><b class="num">'+money(them)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(us-them)+"</b></div></div>":'<p class="hint">Enter the % above to see the totals.</p>'):'<div class="empty" style="margin-top:12px"><b>No consigned slabs to lock</b>Nothing in this file matches a consigned slab waiting on a sale.</div>'};
   $("#rr",el).addEventListener("input",paint);paint();
-  $("#rgo",el).addEventListener("click",async()=>{if(!(rate>0&&rate<=100)){toast("Enter a % between 1 and 100");return}localStorage.setItem(key,rate);
+  $("#rgo",el).addEventListener("click",async()=>{if(!(rate>0&&rate<=100)){toast("Enter a % between 1 and 100");return}saveRate(f.repacker,rate);
     const b=$("#rgo",el);b.disabled=true;b.innerHTML='<span class="spin"></span> Locking';let ok=0,fail=[];
     await pool(hits,5,async({it,r})=>{const x=await sb.rpc("consign_record_sale",{p_item:it.id,p_repacker:f.repacker,p_value:r.value,p_pct:rate,p_date:r.date,p_file:fname});if(x.error)fail.push(errText(x.error));else ok++;b.innerHTML='<span class="spin"></span> Locking '+(ok+fail.length)+" of "+hits.length});
     closeSheet(el);await loadAll();S.tab="payouts";S.pv="pay";render();toast(plural(ok,"slab")+" locked"+(fail.length?" | "+fail.length+" failed: "+fail[0]:"")+". Consigners were notified")});

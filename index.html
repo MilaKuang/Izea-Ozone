@@ -211,6 +211,37 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .cfrow p{margin:4px 0 8px;font-size:14px;line-height:1.4}
 .cfact{display:flex;gap:8px}.cfact .btn{flex:1}
 .qlist{max-height:180px;overflow-y:auto;margin:6px 0 10px}
+/* drop off from LastPack */
+.dstart{text-align:center;max-width:400px;margin:9vh auto 0;display:grid;gap:12px;justify-items:center}.dstart h2{margin:6px 0 0;font-size:23px;font-weight:800;letter-spacing:-.02em}.dstart p{margin:0 0 8px;color:var(--ink2);font-size:15px;line-height:1.5}.dstart small{color:var(--mute);font-size:13px}
+.dci{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--acc-soft-ink);flex:none}.dstart .dci{width:64px;height:64px;border-radius:20px}
+.dhero{margin-bottom:12px}.dhr{display:flex;justify-content:space-between;align-items:center;gap:6px 10px}.dhb{flex-wrap:wrap;margin-top:2px}.dhero{padding-bottom:12px!important}.dhero .big{margin:0!important}.dhero .dhf{margin-top:6px!important}.dhero button{font:inherit;font-size:13px;font-weight:650;color:#fff;background:rgba(255,255,255,.13);border:0;border-radius:9px;padding:7px 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:34px}.dhero small{margin:0;overflow-wrap:anywhere}
+.dtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.dtabs button{font:inherit;text-align:left;background:var(--card);border:0;box-shadow:0 0 0 1px var(--line) inset;border-radius:var(--r-md,14px);padding:11px 12px;color:var(--ink2);cursor:pointer;min-width:0}.dtabs span{display:block;font-size:13px;font-weight:650}.dtabs b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.2}.dtabs small{font-size:12px;color:var(--mute)}.dtabs small.hot{color:var(--warn-ink);font-weight:650}
+.dtabs [aria-selected=true]{background:var(--ink);box-shadow:none;color:var(--bg)}.dtabs [aria-selected=true] b,.dtabs [aria-selected=true] small{color:inherit}.dtabs [aria-selected=true] small{opacity:.75}
+.dcheck{display:flex;align-items:center;gap:12px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;border-radius:var(--r-md,14px);padding:11px 12px;margin:0 0 12px}.dcheck>div{flex:1;min-width:0}.dcheck b{display:block;font-size:14.5px}.dcheck small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4;margin-top:1px}.dcheck .btn{flex:none}.dcheck.need{background:var(--warn);box-shadow:none}.dcheck.need b,.dcheck.need small{color:var(--warn-ink)}.dcheck.need .dci{background:transparent;color:var(--warn-ink);width:26px}.dcheck.run .dci{animation:dpulse 1.4s ease-in-out infinite}@keyframes dpulse{50%{opacity:.35}}
+.dcon{display:block;width:100%;font:inherit;text-align:left;color:var(--ink);background:var(--card);border:0;box-shadow:0 0 0 1px var(--line) inset,var(--shadow);border-radius:var(--r-lg,20px);padding:14px;margin:0 0 10px;cursor:pointer}.dcon:active{transform:scale(.99)}.dch{display:flex;align-items:center;gap:12px}.dch>.ic{color:var(--mute);flex:none}.dch .dn{flex:1}.dch .dn>b{font-size:16.5px;font-weight:750}.dav{width:42px;height:42px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:17px;background:var(--chip);color:var(--ink2);flex:none}
+.dst{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;font-weight:600;color:var(--ink2);margin-top:2px}.dst span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:6px;background:var(--line2)}.dst .k-todo::before,.dprog .k-todo{background:var(--acc2-ink)}.dst .k-wait::before,.dprog .k-wait{background:#e0a126}.dst .k-done::before,.dprog .k-done{background:var(--acc)}
+.dprog{display:flex;gap:3px;height:6px;margin:12px 0}.dprog i{flex:1 1 0;border-radius:99px;background:var(--line2);min-width:6px}
+.dfig{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:10px}.dfig.two{grid-template-columns:1fr 1fr}.dfig>*>span{display:block;font-size:12.5px;color:var(--mute)}.dfig b{display:block;font-size:15.5px;font-weight:750;font-variant-numeric:tabular-nums}.dfig.big b{font-size:19px;letter-spacing:-.02em}.dfig:empty{display:none}
+.dsum{background:var(--card);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);border-radius:var(--r-lg,20px);padding:15px 15px 3px;margin:4px 0 12px}
+.dslab{background:var(--card);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);border-radius:var(--r-lg,20px);margin:0 0 10px;overflow:hidden}.dslab.open{box-shadow:0 0 0 1.5px var(--ink2) inset,var(--shadow2)}.dh{display:flex;align-items:flex-start;gap:12px;width:100%;font:inherit;text-align:left;color:var(--ink);background:none;border:0;padding:12px 14px 10px 12px;cursor:pointer}
+.dpic{position:relative;flex:none;width:44px;height:66px;border-radius:7px;background:var(--chip);color:var(--mute);display:grid;place-items:center;overflow:hidden}.dpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.dpic img:not([src]){display:none}.dpic i{position:absolute;left:0;right:0;bottom:0;background:rgba(23,32,51,.86);color:#fff;font-style:normal;font-size:11px;font-weight:800;text-align:center;line-height:17px}
+.dn{flex:1;min-width:0}.dn>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;font-weight:650;line-height:1.3}.dn>small{display:block;font-size:12.5px;color:var(--mute);margin-top:3px}.dn em{font-style:normal;font-weight:650}.dn .badge{margin-top:6px}
+.dv{flex:none;text-align:right;max-width:42%}.dv b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dv small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}.dv .amb,.dv .mut{font-size:13.5px;letter-spacing:0;font-weight:700}.dv .amb{color:var(--warn-ink)}.dv .mut{color:var(--mute)}
+.dbars{padding:0 14px 13px 12px;display:grid;gap:4px}.dbr{display:grid;grid-template-columns:62px minmax(0,1fr) 74px;gap:8px;align-items:center;font-size:12.5px}.dbr>span:first-child{color:var(--ink2);font-weight:600;white-space:nowrap}.dbr>b{text-align:right;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.dbt{position:relative;height:21px;display:block}.dbt i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--line2)}.dbt em{position:absolute;left:0;top:0;line-height:21px;padding:0 8px;font-style:normal;font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink2)}
+.b-l .dbt i{background:var(--ink2)}.b-l:not(.out) .dbt em{color:var(--bg)}.b-p .dbt i{background:var(--acc)}.b-p:not(.out) .dbt em{color:var(--acc-ink)}.b-p>span:first-child,.b-p>b{color:var(--ink);font-weight:800}.b-p>b{font-size:14.5px}.b-p.wait .dbt,.b-p.no .dbt{border-radius:5px;box-shadow:0 0 0 1.5px var(--line2) inset}.b-p.wait .dbt{box-shadow:none;background:var(--warn)}.b-p.wait .dbt em{color:var(--warn-ink)}.b-p.wait .dbt i,.b-p.no .dbt i{display:none}
+.dsum .dbars{padding:0;gap:6px;margin-bottom:14px}.dsum .dbr{grid-template-columns:66px minmax(0,1fr) 82px}.dsum .dbt{height:26px}.dsum .dbt em{line-height:26px;font-size:12.5px}.dsum .dbr>b{font-size:15px}.dsum .hint{margin:-6px 0 12px}
+.dtap{margin:14px 0 6px;font-size:13px;color:var(--mute);font-weight:600}.dundo{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;font-size:13.5px;padding:9px 0 0;cursor:pointer}.dx .dfig{margin-top:16px}
+.dps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.dp{background:var(--card2,var(--bg));border:0;border-radius:9px;padding:7px 9px;min-width:0;font:inherit;color:var(--ink);text-align:left}button.dp{cursor:pointer;box-shadow:0 0 0 1px var(--line2) inset;min-height:46px}button.dp:focus-visible{outline:2.5px solid var(--acc);outline-offset:1px}.dp b{display:block}.dp small{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dp i{font-style:normal;color:var(--mute);font-weight:600}.dp b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.dp.win{background:var(--acc);color:var(--acc-ink)}.dp.win small{color:inherit;opacity:.85}.dp.over b{color:var(--mute);font-weight:600}.dp.win{box-shadow:none}
+.dx{border-top:1px solid var(--line);padding:14px}.dx h4{margin:18px 0 6px;font-size:14px;font-weight:700}.dwhy{margin:0;font-size:14px;line-height:1.45;color:var(--ink2)}.dwhy.amb{color:var(--warn-ink);background:var(--warn);border-radius:10px;padding:9px 11px}
+.dedit{display:block;margin:14px 0 0;font-size:13px}.dedit>span{display:flex;align-items:center;gap:4px;margin-top:5px;border-radius:12px;box-shadow:0 0 0 1px var(--line2) inset;padding:0 14px;background:var(--card)}.dedit>span:focus-within{box-shadow:0 0 0 1.5px var(--acc) inset,var(--focus)}.dedit i{font-style:normal;font-size:20px;font-weight:700;color:var(--mute)}.dedit input,.dedit input:focus{border:0;box-shadow:none;background:none;outline:none;padding:11px 0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--ink);width:100%;margin:0}
+.dsl{list-style:none;margin:0;padding:0}.dsl li{display:grid;grid-template-columns:18px minmax(0,1fr) auto 24px;gap:8px;align-items:center;padding:8px 0;font-size:14.5px;border-top:1px solid var(--line)}.dsl li:first-child,.dsl .dline+li{border-top:0}.dsl small{display:block;font-size:12.5px;color:var(--mute);font-weight:500}.dsl em{font-style:normal;font-weight:700;color:var(--pos)}.dsl b{text-align:right;font-variant-numeric:tabular-nums}.dsl a{color:var(--mute);display:grid;place-items:center;height:34px}.dtick{color:var(--pos);display:grid;place-items:center}.dsl .late{opacity:.5}.dsl .dline{display:flex;justify-content:space-between;background:var(--ink);color:var(--bg);border:0;border-radius:9px;padding:7px 11px;margin:4px 0;font-size:13px;font-weight:650}
+.dlist{list-style:none;margin:0;padding:0 14px 0 12px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);border-radius:var(--r-lg,20px)}.dlist li{display:flex;gap:12px;align-items:flex-start;padding:12px 0}.dlist li+li{border-top:1px solid var(--line)}.dlist .dv b{font-size:15.5px}.dwk{margin:0 0 20px}.dwh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 8px}.dwh h3{margin:0;font-size:16px;font-weight:750}.dwh b{font-size:15px;font-variant-numeric:tabular-nums}.dwh .lk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:6px 4px}.dsub{margin:14px 4px 8px;font-size:13.5px;color:var(--mute);font-weight:600}
+.dload{height:128px;border-radius:var(--r-lg,20px);background:var(--card);margin:0 0 10px;animation:dpulse 1.4s ease-in-out infinite}
+.drules{margin:16px 4px 0;font-size:14px}.drules summary{cursor:pointer;font-weight:650;color:var(--ink2);padding:6px 0}.drules ul{margin:4px 0 0;padding:0;list-style:none;color:var(--ink2);line-height:1.5}.drules li+li{margin-top:6px}.drules li b{display:block}
+.dbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-top:1px solid var(--line);padding:11px 16px calc(11px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -18px rgba(9,13,22,.5);z-index:5}.dbar>div{min-width:0}.dbar b{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dbar small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbar .btn{flex:none;min-height:48px;padding:10px 18px}
+.dask{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}.dask li{display:flex;gap:10px;font-size:14.5px;line-height:1.45;color:var(--ink2)}.dask .ic{flex:none;margin-top:2px;color:var(--mute)}.dask .neg,.dask .neg .ic{color:var(--neg)}.dask .amb,.dask .amb .ic{color:var(--warn-ink)}
+@media(min-width:660px){.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.dgrid>*{margin:0!important}.dgrid>.dslab.open,.dgrid>:not(.dslab):not(.dcon){grid-column:1/-1}.dgrid>.dslab.open .dx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.dslab.open .dx>:not(h4):not(.dsl):not(.hint){grid-column:1}.dslab.open .dx>h4{grid-column:2;grid-row:1;margin-top:0}.dslab.open .dx>.dsl,.dslab.open .dx>h4+.hint{grid-column:2;grid-row:2/span 4}.dslab.open .dx>.dsl+.hint{grid-column:2}}
+.dcon:focus-visible,.dh:focus-visible,.dtabs button:focus-visible{outline:2.5px solid var(--acc);outline-offset:-2px}
 .sdmiss{margin:8px 0;font-size:14px}.sdmiss summary{cursor:pointer;font-weight:600;color:var(--ink2)}
 .qrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
 .qrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -764,7 +795,7 @@ function buildState(raw){
   const attach=new Map();raw.at.forEach(a=>{const k=a.card_id||a.spend_id||a.payout_id||a.lot_id;if(!attach.has(k))attach.set(k,[]);attach.get(k).push({id:a.id,path:a.path,caption:a.caption,at:a.created_at})});
   const rank=a=>/\/psa-front-/.test(a.path)?0:/\/psa-back-/.test(a.path)?1:2;attach.forEach(l=>l.sort((x,y)=>rank(x)-rank(y)));
   const st=raw.st;
-  return{hasRecent:!!(raw.cd&&raw.cd[0]&&("cl_recent" in raw.cd[0])),hasBank:!!(raw.f&&raw.f.bank),hasPayLink:!!(raw.f&&raw.f.paylink),hasPaidTo:!!(raw.f&&raw.f.paidto),hasSingles:!!(raw.f&&raw.f.singles),hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
+  return{hasRecent:!!(raw.cd&&raw.cd[0]&&("cl_recent" in raw.cd[0])),hasBank:!!(raw.f&&raw.f.bank),hasPayLink:!!(raw.f&&raw.f.paylink),hasPaidTo:!!(raw.f&&raw.f.paidto),hasSingles:!!(raw.f&&raw.f.singles),hasLots:!!(raw.f&&raw.f.lots),hasTrades:!!(raw.f&&raw.f.trades),hasPricer:!!raw.f.pricer,hasCarried:raw.f.carried,hasCost:false,hasLoan:raw.f.loan,hasRepack:raw.f.repack,hasRepacker:raw.f.repacker,hasRepackerList:!!(st&&"repackers" in st),members:raw.mb,attach,settings:{rates:st.repacker_rates&&typeof st.repacker_rates==="object"?st.repacker_rates:null,partners:st.partners,resetDay:st.reset_day,defaultPct:+st.default_pct,repackers:(Array.isArray(st.repackers)&&st.repackers.length?st.repackers:["Triumph","LastPack"])},week:mk(open),history,audit:raw.au};
 }
 // rebuild what the app shows: the server copy with this phone's not-yet-uploaded changes on top
 function rebuild(){VIEW=applyOutbox(RAW);state=buildState(VIEW)}
@@ -788,6 +819,7 @@ async function softRefresh(){
   if(a&&a.id==="q"&&$("#cardlist")){paintList();return}
   if(a&&a.id==="bq"&&$("#buylist")){paintBuys();return}
   if(a&&a.id==="pq"&&$("#paylist")){paintPays();return}
+  if(ui.lpOnly==="drop"&&a&&(a.id==="dropq"||a.dataset&&a.dataset.dv))return;
   render();
 }
 function errText(e){
@@ -916,7 +948,7 @@ function applyOutbox(raw){
   const v=Object.assign({},raw,{cd:raw.cd.map(r=>Object.assign({},r)),sp:raw.sp.map(r=>Object.assign({},r)),po:raw.po.map(r=>Object.assign({},r)),lo:(raw.lo||[]).map(r=>Object.assign({},r))});
   obList().forEach(op=>{
     const rows=v[OB_TABLES[op.t]];if(!rows)return;const stamp={updated_by:op.by,updated_at:op.at};
-    if(op.m==="POST"){(Array.isArray(op.body)?op.body:[op.body]).forEach(r=>{if(!r||rows.some(x=>x.id===r.id))return;if(op.t==="cards"&&r.cert&&rows.some(x=>x.week_id===r.week_id&&x.cert===r.cert))return;rows.push(Object.assign(op.t==="lots"?{label:"",note:"",kind:"sale",cash:0,paid_by:null,spend_id:null,created_by:op.by,created_at:op.at}:{description:"",owner:"Shared",consignor_pct:90,sold:false,notes:"",created_by:op.by,created_at:op.at},r,stamp))})}
+    if(op.m==="POST"){(Array.isArray(op.body)?op.body:[op.body]).forEach(r=>{if(!r||rows.some(x=>x.id===r.id))return;if(op.t==="cards"&&r.cert&&rows.some(x=>x.week_id===r.week_id&&x.cert===r.cert))return;rows.push(Object.assign(op.t==="lots"?{label:"",note:"",kind:"sale",cash:0,paid_by:null,spend_id:null,created_by:op.by,created_at:op.at}:{description:"",owner:"Shared",consignor_pct:raw.st?+raw.st.default_pct:0,sold:false,notes:"",created_by:op.by,created_at:op.at},r,stamp))})}
     else if(op.m==="PATCH")rows.forEach(r=>{if(op.ids.includes(r.id))Object.assign(r,op.body,stamp)});
     else if(op.m==="DELETE")for(let i=rows.length-1;i>=0;i--)if(op.ids.includes(rows[i].id))rows.splice(i,1);
   });
@@ -1006,7 +1038,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=179;
+const APP_VERSION=180;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1165,22 +1197,36 @@ async function exportFiles(list){
   try{if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==="AbortError")return}}}catch(e){}
   for(const x of list){await exportFile(x.name,x.text,x.mime);await new Promise(r=>setTimeout(r,400))}
 }
-// the slip that goes with a LastPack CSV: every slab, then market and the sale at 92%
-const LP_RATE=92;
+// what each repacker pays us (% of their price). Admins only: it lives in the settings table and this phone's memory, and is
+// never written in the code, because anyone who opens the site can read the code
+const rateKey=n=>"repack-rate-"+String(n).toLowerCase();
+function rateOf(n){
+  const r=(state&&state.settings.rates)||{},k=Object.keys(r).find(k=>k.toLowerCase()===String(n).toLowerCase());
+  if(k&&+r[k]>0)return +r[k];
+  try{return +localStorage.getItem(rateKey(n))||(/last/i.test(n)&&+localStorage.getItem("repack-lp-rate"))||0}catch(e){return 0}
+}
+async function saveRate(n,v){
+  try{localStorage.setItem(rateKey(n),String(v))}catch(e){}
+  const old=state.settings.rates;if(!old)return;if(+old[n]===+v)return;
+  state.settings.rates=Object.assign({},old,{[n]:+v});
+  try{await withTO(sb.from("settings").update({repacker_rates:state.settings.rates}).eq("id",1))}catch(e){}
+}
+// the slip that goes with a LastPack CSV: every slab, then market and what LastPack should pay
 function sendInvoice(l,catLabel){
+  const R=rateOf("LastPack");
   const m=n=>money(+n||0),pad=(t,n)=>(t+" ".repeat(n)).slice(0,n);
   const ours=l.filter(c=>c.src!=="consign"),cx=l.filter(c=>c.src==="consign"),tot=sum(l,c=>c.mv);
-  const at=n=>round2((+n||0)*LP_RATE/100);
-  const line=(c,i)=>(i+1)+". "+(c.desc||"(no name)")+"\n   Cert "+c.cert+" | "+(c.src==="consign"?"Consignment"+(c.who?" ("+c.who+")":""):"Ours"+(c.wk?" ("+c.wk+")":""))+"\n   Market "+m(c.mv)+" | At "+LP_RATE+"% "+m(at(c.mv));
+  const at=n=>round2((+n||0)*R/100);
+  const line=(c,i)=>(i+1)+". "+(c.desc||"(no name)")+"\n   Cert "+c.cert+" | "+(c.src==="consign"?"Consignment"+(c.who?" ("+c.who+")":""):"Ours"+(c.wk?" ("+c.wk+")":""))+"\n   Market "+m(c.mv)+(R?" | At "+R+"% "+m(at(c.mv)):"");
   const byWho={};cx.forEach(c=>{const k=c.who||"Consigner";byWho[k]=(byWho[k]||[]).concat(c)});
   return ["LASTPACK SLABS"+(catLabel?" | "+catLabel.toUpperCase():""),"Date: "+fmtDate(todayISO()),"Slabs: "+l.length,"",
     ...l.slice().reverse().map(line),"",
     "----------------------------------------",
     pad("Total market",24)+m(tot),
-    pad("Sale at "+LP_RATE+"%",24)+m(at(tot)),"",
-    pad("Ours ("+ours.length+")",24)+m(sum(ours,c=>c.mv))+" market | "+m(at(sum(ours,c=>c.mv))),
-    ...Object.entries(byWho).map(([k,v])=>pad(k+" ("+v.length+")",24)+m(sum(v,c=>c.mv))+" market | "+m(at(sum(v,c=>c.mv)))),
-    "","Market is the CL value in the app when scanned. Sale assumes LastPack pays "+LP_RATE+"% of market."].join("\n")+"\n";
+    ...(R?[pad("Sale at "+R+"%",24)+m(at(tot))]:[]),"",
+    pad("Ours ("+ours.length+")",24)+m(sum(ours,c=>c.mv))+" market"+(R?" | "+m(at(sum(ours,c=>c.mv))):""),
+    ...Object.entries(byWho).map(([k,v])=>pad(k+" ("+v.length+")",24)+m(sum(v,c=>c.mv))+" market"+(R?" | "+m(at(sum(v,c=>c.mv))):"")),
+    "","Market is the CL value in the app when scanned. "+(R?"Sale assumes LastPack pays "+R+"% of market.":"")].join("\n")+"\n";
 }
 const stampCols=o=>[o.createdBy||"",o.createdAt?fmtTime(o.createdAt):"",o.updatedBy||"",o.updatedAt?fmtTime(o.updatedAt):""];
 const CARD_HEAD=["Week","Date Purchased","PSA Cert #","Item Description","Owner","Market Value","Consignor %","Consignor Payout","Status","Repacker","Repacker Status","Sold Price / Trade Value","Cash Received","% of Market","Received In Trade For (Cert)","Sold Date","Sold In Lot","Type","Condition","Notes","Photos","Added By","Added At","Last Edited By","Last Edited At"];
@@ -1257,17 +1303,20 @@ function renderNewPassword(){
 }
 // ---------- area chooser for admins: Repack Ledger or Consigner portal ----------
 const AREA_S="repack-area",AREA_L="repack-area-default";
+// single-page areas: which page each one opens
+const LP_AREAS={lastpack:"send",dropoff:"drop"};
 function renderAreas(session,name){
   $("#app").innerHTML='<div class="areas"><img class="wlogo" src="icon-192.png" alt="" style="width:56px;height:56px;border-radius:14px;margin-bottom:18px"><h1>Hi '+esc(name)+'</h1><p class="hint">Where do you want to go?</p>'+
     '<button class="area" type="button" data-go="ledger"><span class="aic">'+ic("cards",24)+'</span><span><b>Repack Ledger</b><small>Slabs, buys, sales and the weekly split</small></span><span class="go">'+ic("open",20)+'</span></button>'+
     '<button class="area consign" type="button" data-go="consign"><span class="aic">'+ic("users",24)+'</span><span><b>Consigner portal</b><small>Review claims, QC, lock and pay consigners</small></span><span class="go">'+ic("open",20)+'</span></button>'+
     '<button class="area" type="button" data-go="lastpack"><span class="aic">'+ic("send",24)+'</span><span><b>Send to LastPack</b><small>Scan ours and consigners\' slabs into one CSV</small></span><span class="go">'+ic("open",20)+'</span></button>'+
+    '<button class="area" type="button" data-go="dropoff"><span class="aic">'+ic("download",24)+'</span><span><b>Drop off from LastPack</b><small>One CSV marks our slabs sold and prices each consigner\'s</small></span><span class="go">'+ic("open",20)+'</span></button>'+
     '<label class="remember"><input type="checkbox" id="areamem">Always open my choice on this phone</label>'+
     '<button class="out" type="button" data-act="sign-out">Sign out</button></div>';
   $("#app").querySelectorAll(".area").forEach(b=>b.addEventListener("click",()=>{
     const go=b.dataset.go;if($("#areamem").checked)localStorage.setItem(AREA_L,go);
     if(go==="consign"){location.href="partner/";return}
-    ui.lpOnly=go==="lastpack";sessionStorage.setItem(AREA_S,go);ui.areaOk=true;enter(session);
+    ui.lpOnly=LP_AREAS[go]||"";sessionStorage.setItem(AREA_S,go);ui.areaOk=true;enter(session);
   }));
 }
 async function enter(session){
@@ -1284,13 +1333,13 @@ async function enter(session){
     // Menu (in both apps) opens the start screen, whatever this phone remembers
     if(!ui.areaOk&&/[?&]menu=1/.test(location.search)){try{history.replaceState(null,"",location.pathname)}catch(x){}renderAreas(session,m.data.name);return}
     const sa=sessionStorage.getItem(AREA_S);
-    if(!ui.areaOk&&!/[?&]ledger=1/.test(location.search)&&sa!=="ledger"&&sa!=="lastpack"){
+    if(!ui.areaOk&&!/[?&]ledger=1/.test(location.search)&&sa!=="ledger"&&!LP_AREAS[sa]){
       const pref=localStorage.getItem(AREA_L);
       if(pref==="consign"){location.replace("partner/");return}
-      if(pref==="lastpack")ui.lpOnly=true;
+      if(LP_AREAS[pref])ui.lpOnly=LP_AREAS[pref];
       else if(pref!=="ledger"){renderAreas(session,m.data.name);return}
-    }else if(!ui.areaOk&&sa==="lastpack")ui.lpOnly=true;
-    ui.areaOk=true;sessionStorage.setItem(AREA_S,ui.lpOnly?"lastpack":"ledger");
+    }else if(!ui.areaOk&&LP_AREAS[sa])ui.lpOnly=LP_AREAS[sa];
+    ui.areaOk=true;sessionStorage.setItem(AREA_S,ui.lpOnly?(ui.lpOnly==="drop"?"dropoff":"lastpack"):"ledger");
     ui.denied="";me={name:m.data.name,email};
     await loadAll();subscribe();render();setTimeout(drainUploads,1500);pushState().then(st=>{pushNudge=st;if(st=="on")pushRefresh();paintQueue()});
   }catch(e){
@@ -1456,25 +1505,26 @@ function render(){
   if(ui.recovery){renderNewPassword();return}
   if(!me){renderLogin();return}
   if(!state){$("#app").innerHTML='<div class="skel" aria-label="Loading"><div class="sk h"></div><div class="sk b"></div><div class="sk r"></div><div class="sk r"></div><div class="sk r"></div><p class="hint" style="text-align:center">Loading...</p></div>';return}
-  const prev=$("#scroller"),key=ui.hist?"h:"+ui.hist:ui.tab+(ui.vw?":"+ui.vw:"");
+  const prev=$("#scroller"),key=ui.hist?"h:"+ui.hist:ui.lpOnly==="drop"?"drop:"+(D().cid||D().tab):ui.tab+(ui.vw?":"+ui.vw:"");
   // remember where each screen was scrolled to; iPhones can drop a single scrollTop set after a redraw
   if(!ui.pos)ui.pos={};
   const top=ui.top?0:(ui.pos[key]||0);ui.top=false;
   let title="Repack Ledger",sub=me.name,body="",back="";
   if(ui.hist){const h=state.history.find(x=>x.id===ui.hist);if(h){title=h.label;sub=fmtDate(h.start)+" - "+fmtDate(h.end);body=histDetail(h);back='<button class="icon" data-act="back" aria-label="Back">'+ic("back",18)+"</button>"}else ui.hist=null}
   if(ui.vw&&!state.history.some(h=>h.id===ui.vw))ui.vw=null;
-  if(ui.lpOnly){ui.hist=null;ui.tab="send";title="Send to LastPack";}
-  if(!ui.hist){body=(["cards","money","summary"].includes(ui.tab)?weekBar():"")+{cards:cardsView,money:moneyView,summary:summaryView,send:sendView,history:historyView,activity:activityView}[ui.tab]()}
+  if(ui.lpOnly){ui.hist=null;ui.tab=ui.lpOnly;title=ui.lpOnly==="drop"?"Drop off":"Send to LastPack";if(ui.lpOnly==="drop"&&D().cid&&D().items){title=dropWho(D().cid);sub="Drop off from LastPack";back='<button class="icon" data-act="drop-back" aria-label="Back">'+ic("back",18)+"</button>"}if(ui.lpOnly==="drop"&&D().rows.length&&!D().items&&!D().asked){D().asked=true;setTimeout(()=>dropLoad(true),0)}}
+  if(!ui.hist){body=(["cards","money","summary"].includes(ui.tab)?weekBar():"")+{cards:cardsView,money:moneyView,summary:summaryView,send:sendView,drop:dropView,history:historyView,activity:activityView}[ui.tab]()}
   const tabs=[["cards","Cards"],["money","Money"],["summary","Summary"],["history","History"],["activity","Activity"]];
   document.documentElement.classList.add("shell");document.body.classList.add("shell");$("#app").classList.add("shell");
-  $("#app").innerHTML='<header><div class="hl">'+(back||'<img class="logo" src="icon-192.png" alt="">')+'<div class="ht"><h1>'+esc(title)+"</h1><p>"+esc(sub)+'</p></div></div><div class="hr"><div id="presence">'+presenceHTML()+'</div><button class="btn sec sm hmenu" data-act="go-menu" aria-label="Menu: Ledger, Consigner portal or Send to LastPack">'+ic("menu",18)+'Menu</button><button class="avatar" data-act="settings" aria-label="Account and settings">'+avatarHTML(me.name,38)+"</button></div></header>"+
+  $("#app").innerHTML='<header><div class="hl">'+(back||'<img class="logo" src="icon-192.png" alt="">')+'<div class="ht"><h1>'+esc(title)+"</h1><p>"+esc(sub)+'</p></div></div><div class="hr"><div id="presence">'+presenceHTML()+'</div>'+(ui.lpOnly==="drop"&&back?"":'<button class="btn sec sm hmenu" data-act="go-menu" aria-label="Menu: Ledger, Consigner portal, Send to or Drop off from LastPack">'+ic("menu",18)+'Menu</button>')+'<button class="avatar" data-act="settings" aria-label="Account and settings">'+avatarHTML(me.name,38)+"</button></div></header>"+
   '<div id="scroller">'+(ui.offline?'<div class="banner"><span>No signal. You can keep working: changes are saved on this phone and upload when signal is back.</span></div>':"")+(ui.lpOnly?"":dueBanner())+"<main>"+body+"</main></div>"+(ui.sel&&!ui.hist&&ui.tab==="cards"?selBar():"")+
-  (ui.lpOnly?"":"<nav>"+tabs.map(t=>'<button data-act="tab" data-id="'+t[0]+'" class="'+(!ui.hist&&ui.tab===t[0]||ui.hist&&t[0]==="history"?"on":"")+'"><span class="nb">'+ic(t[0],22)+"</span>"+t[1]+"</button>").join("")+"</nav>");
+  (ui.lpOnly?(ui.lpOnly==="drop"?dropBar():""):"<nav>"+tabs.map(t=>'<button data-act="tab" data-id="'+t[0]+'" class="'+(!ui.hist&&ui.tab===t[0]||ui.hist&&t[0]==="history"?"on":"")+'"><span class="nb">'+ic(t[0],22)+"</span>"+t[1]+"</button>").join("")+"</nav>");
   const sc=$("#scroller");
   if(sc){sc.dataset.key=key;ui.pos[key]=top;sc.addEventListener("scroll",()=>{ui.pos[key]=sc.scrollTop},{passive:true});
     if(top){const put=()=>{if(sc.isConnected&&Math.abs(sc.scrollTop-ui.pos[key])>2&&ui.pos[key]===top)sc.scrollTop=top};sc.scrollTop=top;requestAnimationFrame(put);setTimeout(put,80);setTimeout(put,300)}}
   // the picked filter is never half off the edge
   document.querySelectorAll("#scroller .chips .chip.on").forEach(b=>{const r=b.parentNode;if(b.offsetLeft+b.offsetWidth>r.offsetLeft+r.clientWidth)r.scrollLeft=b.offsetLeft-r.offsetLeft-(r.clientWidth-b.offsetWidth)/2});
+  if(ui.tab==="drop")dropPics($("#app"));
   hydrateThumbs($("#app"));trackMe();
 }
 // the Cards tab shows slabs as photo tiles
@@ -3305,7 +3355,7 @@ function cardModal(id,carry){
     (state.hasRepacker?(()=>{const reps=[...state.settings.repackers];if(d.repacker&&!reps.includes(d.repacker))reps.push(d.repacker);const cur=d.repacker||reps[0];return '<div id="rpwho"'+(d.repack?"":' style="display:none"')+">"+field("Which repacker",'<div class="seg" data-for="repacker">'+reps.map(n=>'<button type="button" data-v="'+esc(n)+'" data-h="">'+esc(n)+"</button>").join("")+'</div><select name="repacker" class="hidesel">'+reps.map(n=>"<option"+(n===cur?" selected":"")+">"+esc(n)+"</option>").join("")+"</select>")+"</div>"})():""):"")+
     field("Customer sale",'<div class="seg" data-for="disp">'+[["stock","Not sold","Still ours (or with a repacker)."],["sold","Sold","Sold to a customer for cash."],["traded","Traded","Traded to a customer."]].map(o=>'<button type="button" data-v="'+o[0]+'" data-h="'+o[2]+'">'+o[1]+"</button>").join("")+'</div><div class="seghint"></div><select name="disp" class="hidesel"><option value="stock"'+sel("stock")+'>Not sold to a customer</option><option value="sold"'+sel("sold")+'>Sold to a customer for cash</option><option value="traded"'+sel("traded")+'>Traded to a customer</option></select>')+
     '<div id="outbox" style="display:'+(dsp==="stock"?"none":"block")+'">'+
-      '<div id="soldf" style="display:'+(dsp==="sold"?"block":"none")+'"><div class="two"><div>'+field("Sale price ($)",'<input name="soldPrice" type="number" step="0.01" inputmode="decimal" value="'+esc(dsp==="sold"?d.soldPrice:"")+'">')+"</div><div>"+field("% of market value",'<input name="soldPctMk" type="number" step="any" inputmode="decimal" value="'+esc(pctMk)+'">')+'</div></div><div class="chips">'+[88,90,92,94].map(q=>'<button type="button" class="chip" data-pp="'+q+'">'+q+'%</button>').join("")+"</div></div>"+
+      '<div id="soldf" style="display:'+(dsp==="sold"?"block":"none")+'"><div class="two"><div>'+field("Sale price ($)",'<input name="soldPrice" type="number" step="0.01" inputmode="decimal" value="'+esc(dsp==="sold"?d.soldPrice:"")+'">')+"</div><div>"+field("% of market value",'<input name="soldPctMk" type="number" step="any" inputmode="decimal" value="'+esc(pctMk)+'">')+'</div></div><div class="chips">'+commonPcts().map(q=>'<button type="button" class="chip" data-pp="'+q+'">'+q+'%</button>').join("")+"</div></div>"+
       '<div id="tradef" style="display:'+(dsp==="traded"?"block":"none")+'"><div class="two"><div>'+field("Trade value of this card ($)",'<input name="tradeValue" type="number" step="0.01" inputmode="decimal" value="'+esc(dsp==="traded"?d.soldPrice:"")+'">')+"</div><div>"+field("Cash we received ($)",'<input name="tradeCash" type="number" step="0.01" inputmode="decimal" value="'+esc(d.tradeCash)+'">')+"</div></div>"+recvHTML+"</div>"+
       field("Date",'<input type="date" name="soldDate" value="'+esc(d.soldDate)+'">')+ptField("cpt")+splitHTML+
     "</div>"+"</div>"+
@@ -3613,11 +3663,322 @@ function sendView(){
     '<div class="quick inline"><button class="qbtn" data-act="send-scan">'+ic("scan")+'Scan slabs</button><button class="qbtn" data-act="send-csv" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("download")+esc(n)+' CSV</button>'+(nP&&nD?'<button class="qbtn" data-act="send-csv" data-id="all">'+ic("download")+"Both CSVs</button>":"")+'<button class="qbtn" data-act="send-clear" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("trash")+"Clear</button></div>"+
     (l.length?'<div class="list">'+rows+"</div>":emptyBox("send",all.length?"No "+n+" slabs on the list yet. Scanned slabs go on their own list automatically.":"Scan Pokémon and Dragon Ball slabs together. Each one goes on its own list (ours from any week and consigners' slabs both count). Use the toggle to switch lists, and each list gets its own CSV for LastPack."));
 }
+// ---------- Drop off from LastPack: one claims CSV, matched to our ledger and to every consigner ----------
+// The file and any prices typed here stay on this phone until another file is picked. Nothing is saved until a button is tapped.
+const DROP_KEY="repack-drop",DROP_BIG=250;
+const D=()=>ui.drop||(ui.drop=(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(DROP_KEY)||"null")}catch(e){}const o=Object.assign({file:"",rows:[],edits:{},tab:"cons"},d||{},{items:null,sales:new Map(),row:"",cid:"",f:"",q:"",more:0,preq:0,busy:false,err:""});Object.defineProperty(o,"rate",{get:()=>rateOf("LastPack")});return o})());
+function dropSave(){const d=D();try{localStorage.setItem(DROP_KEY,JSON.stringify({file:d.file,at:d.at,rows:d.rows,edits:d.edits,tab:d.tab}))}catch(e){toast("This phone is out of storage, so the file won't be here next time")}}
+const localDay=v=>{const d=new Date(v);return !v||isNaN(d)?"":isoOf(d)};
+// one row per cert; "claim" is the number left of the sale value: the CL green on the day LastPack took the slab.
+// On "override" rows LastPack set that number itself, so it isn't CL green there; the app's own Card Ladder lookup is used instead
+function dropRows(text){
+  const rows=parseCSV(text),H=(rows[0]||[]).map(h=>String(h).trim().toLowerCase()),g=(r,k)=>{const i=H.indexOf(k);return i>=0&&i<r.length?String(r[i]).trim():""};
+  const seen=new Set(),out=[];
+  rows.slice(1).forEach(r=>{const cert=normalizeCert(g(r,"cert"));if(!cert||seen.has(cert))return;seen.add(cert);
+    out.push({cert,name:g(r,"card"),grade:g(r,"grade").replace(/^g/i,"PSA "),claim:parseMoney(g(r,"claim_value")),value:parseMoney(g(r,"value")||g(r,"claim_value")),date:localDay(g(r,"submitted_at"))||todayISO(),over:g(r,"price_source").toLowerCase()==="override",status:(g(r,"status")||"received").toLowerCase()})});
+  return out;
+}
+// under $250: CL green. $250 and up: the lowest of the last 3 sales on or before the day LastPack took it. Never above LastPack's price.
+function dropCalc(r,it){
+  const csv=!r.over&&r.claim>0,cl=csv?r.claim:(+it.cl_green||0),all=(Array.isArray(it.cl_recent)?it.cl_recent:[]).filter(x=>x&&+x.price>0&&x.date).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  const past=all.filter(x=>x.date<=r.date),used=past.slice(0,3),big=(cl||r.value)>=DROP_BIG;
+  // the saved sales must have been looked up on or after that day, and reach back far enough to hold 3 from before it
+  const fresh=!!it.cl_at&&localDay(it.cl_at)>=r.date,cut=past.length<3&&all.length>=5;
+  const o={cl,csv,all,used,big,low:used.length?Math.min(...used.map(x=>+x.price)):null,wait:false,why:""};
+  let v=null,basis="";
+  if(!big){v=cl||null;basis="Card Ladder green";if(!cl){o.wait=true;o.why="LastPack set this price, and we have no CL green to compare"}}
+  else if(fresh&&used.length&&!cut){v=o.low;basis="Lowest of last "+used.length+" sale"+(used.length>1?"s":"")}
+  else{o.wait=true;o.why=!it.cl_at||!all.length?"no sales saved yet":!fresh?"sales are from "+shortD(localDay(it.cl_at))+", before LastPack took it":!used.length||cut?"not enough sales saved from before "+shortD(r.date):"";v=cl||null;basis="Card Ladder green"}
+  if(v==null||v>r.value){v=r.value;basis="LastPack"}
+  return Object.assign(o,{v:round2(v),basis});
+}
+// A later price check can replace a slab's estimate, so if the estimate is newer than the day LastPack took it, the last CL run
+// from before that day is used instead (worked out the same way the portal does)
+function dropOrig(r,it){
+  const day=it.estimate_at?localDay(it.estimate_at):"",est=+it.estimate_value||0;
+  if(est>0&&(!day||day<=r.date))return{v:est,day,src:String(it.estimate_source||"").split("|")[0].trim()};
+  const h=((D().hist&&D().hist.get(it.cert))||[]).filter(q=>localDay(q.finished_at)<=r.date).pop();
+  if(h){const l=(Array.isArray(h.sales)?h.sales:[]).slice(0,3).map(Number).filter(n=>n>0),low=!/^dbfw/.test(it.rule_id||"")&&+h.cl_green>=DROP_BIG&&l.length;return{v:low?Math.min(...l):+h.cl_green,day:localDay(h.finished_at),src:low?"Card Ladder: lowest of last "+l.length+" sales":"Card Ladder green value"}}
+  return est>0?{v:est,day,src:String(it.estimate_source||"").split("|")[0].trim(),late:true}:null;
+}
+const LIVE=["approved","received","qc_passed"];
+// every consigner slab in the file, with the numbers it will save
+function dropCons(){
+  const d=D(),by=new Map();(d.items||[]).forEach(i=>{if(!by.has(i.cert))by.set(i.cert,[]);by.get(i.cert).push(i)});
+  const out=[];
+  d.rows.forEach(r=>{const l=by.get(r.cert);if(!l)return;
+    // a slab can come back in a later claim: the one LastPack took is the one already sold that day, else the live one
+    const it=l.find(i=>{const s=d.sales.get(i.id);return s&&s.sold_date===r.date})||l.find(i=>LIVE.includes(i.status)||i.status==="locked")||l.find(i=>i.status==="paid")||l[0];
+    const live=LIVE.includes(it.status),done=it.status==="locked"||it.status==="paid",c=dropCalc(r,it),e=d.edits[it.id],ed=live&&e>0,over=ed&&e>r.value,sale=d.sales.get(it.id)||null;
+    const v=done?+it.final_value:ed?Math.min(+e,r.value):c.v,pay=done?+it.final_payout:round2(v*(+it.pay_pct)/100),inn=sale?+sale.amount:round2(r.value*d.rate/100);
+    out.push({r,it,c,o:dropOrig(r,it),live,done,sale,ed,over,v,pay,inn,profit:round2(inn-pay),ready:live&&r.status==="received"&&r.value>0&&(ed||!c.wait),basis:ed&&+e<=r.value?"":over?"LastPack":c.basis})});
+  return out;
+}
+function dropOurs(){
+  const d=D(),all=[state.week,...state.history],m=lpMatch(d.rows.map(r=>({cert:r.cert,value:r.value,name:r.name,grade:r.grade,date:r.date,status:r.status})),all);
+  const pay=v=>round2(v*d.rate/100);
+  return{hits:m.filter(x=>x.kind==="hit"),fix:m.filter(x=>x.kind==="already"&&x.c.saleType!=="traded"&&x.value>0&&(Math.abs((+x.c.soldPrice||0)-pay(x.value))>=0.01||Math.abs((+x.c.mv||0)-x.value)>=0.01)),already:m.filter(x=>x.kind==="already"),pay};
+}
+async function dropLoad(quiet){
+  const d=D();if(!d.rows.length)return;
+  const chunk=(l,n)=>{const o=[];for(let i=0;i<l.length;i+=n)o.push(l.slice(i,i+n));return o};
+  const all=async q=>{const rs=await Promise.all(q);const bad=rs.find(r=>r.error);if(bad)throw bad.error;return rs.flatMap(r=>r.data||[])};
+  try{
+    const certs=d.rows.map(r=>r.cert);
+    const items=await all(chunk(certs,100).map(c=>withTO(sb.from("consign_items").select("id,cert,status,card_name,grader,grade,consigner_id,claim_id,pay_pct,rule_id,estimate_value,estimate_at,estimate_source,qc_value,final_value,final_payout,cl_green,cl_recent,cl_at,seq,image_url,photo_path").in("cert",c).neq("status","draft").order("seq",{ascending:false}),20000)));
+    const ids=items.map(i=>i.id),who=[...new Set(items.map(i=>i.consigner_id))];
+    const [sales,prof,preq,hist]=await Promise.all([
+      all(chunk(ids,80).map(c=>withTO(sb.from("consign_sales").select("item_id,repacker,value,pct,amount,sold_date").in("item_id",c),20000))),
+      who.length?all([withTO(sb.from("profiles").select("id,display_name,email").in("id",who))]):[],
+      all(chunk(items.map(i=>i.cert),100).map(c=>withTO(sb.from("consign_price_requests").select("id,cert").in("cert",c).in("status",["pending","working"])))),
+      all(chunk([...new Set(items.map(i=>i.cert))],60).map(c=>withTO(sb.from("consign_price_requests").select("cert,cl_green,sales,finished_at").in("cert",c).eq("status","done").order("finished_at",{ascending:true}),20000)))]);
+    d.hist=new Map();hist.forEach(h=>{if(+h.cl_green>0&&h.finished_at)(d.hist.get(h.cert)||d.hist.set(h.cert,[]).get(h.cert)).push(h)});
+    d.items=items;d.sales=new Map(sales.map(s=>[s.item_id,s]));d.who=new Map(prof.map(p=>[p.id,p.display_name||p.email||"Consigner"]));d.preq=new Set(preq.map(x=>x.cert)).size;d.err="";
+  }catch(e){d.err=errText(e);if(!quiet)toast(d.err)}
+  if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.dataset&&a.dataset.dv)))render()}
+  clearTimeout(d.t);if(d.preq)d.t=setTimeout(()=>{if(ui.tab==="drop"&&!document.hidden)dropLoad(true)},20000);
+}
+function dropFile(text,name){
+  if(!isLastPack(text)){toast("That isn't LastPack's claims file. Export \"my consignment claims\" from LastPack");return}
+  const rows=dropRows(text);if(!rows.length){toast("That file has no certs");return}
+  const d=D();d.file=name;d.at=new Date().toISOString();d.rows=rows;d.items=null;d.edits={};d.row=d.cid=d.f=d.q="";d.more=0;dropSave();ui.top=true;render();dropLoad();
+}
+const dropTidy=t=>String(t||"").replace(/^(\d{4}) (Pokemon|Dragon Ball Super Card Game( Fusion World)?) /i,"$1 ").replace(/\b(Illustration|Special Art|Art|Ultra|Hyper|Secret) Rare\b/gi,m=>({"illustration rare":"IR","special art rare":"SAR","art rare":"AR"})[m.toLowerCase()]||m);
+const dropName=x=>x.it.card_name||dropTidy(x.r.name)||"(no name yet)";
+const dropWho=id=>(D().who&&D().who.get(id))||"Consigner";
+const DST={submitted:"Not approved yet",denied:"Denied",qc_failed:"Failed QC",locked:"Locked",paid:"Paid"};
+const dropDay=iso=>shortD(iso)+(iso.slice(0,4)!==todayISO().slice(0,4)?", "+iso.slice(0,4):"");
+// slab photo: PSA's picture, else the one taken while scanning (private, so it needs a signed link)
+const dropPic=(it,g)=>'<span class="dpic">'+(it.image_url?'<img src="'+esc(it.image_url)+'" alt="" loading="lazy">':it.photo_path?'<img data-cpath="'+esc(it.photo_path)+'" alt="">':"")+ic("cards",20)+(g?"<i>"+esc(g)+"</i>":"")+"</span>";
+async function dropPics(box){
+  const l=[...box.querySelectorAll("img[data-cpath]:not([src])")],c=D().urls||(D().urls=new Map()),need=[...new Set(l.map(i=>i.dataset.cpath))].filter(p=>!c.has(p));
+  try{if(need.length){const r=await sb.storage.from("consign-photos").createSignedUrls(need,3600);(r.data||[]).forEach(x=>{if(x.signedUrl)c.set(x.path,x.signedUrl)})}}catch(e){}
+  l.forEach(i=>{if(c.get(i.dataset.cpath))i.src=c.get(i.dataset.cpath)});
+}
+// original value, LastPack's price and the value we pay on, drawn to the same scale
+function dropBars(rows){
+  const mx=Math.max(...rows.map(r=>r.v||0),0.01);
+  return rows.map(r=>{const w=r.v?Math.max(3,Math.round(r.v/mx*1000)/10):0;return '<div class="dbr '+r.k+(w<62?" out":"")+'"><span>'+r.l+'</span><span class="dbt"><i style="width:'+w+'%"></i><em style="'+(w<62?"left:"+w+"%":"")+'">'+esc(r.t)+"</em></span><b>"+(r.v?money(r.v):r.n||"None")+"</b></div>"}).join("");
+}
+const dropHow=x=>x.done?DST[x.it.status]:x.over?"Stopped at LastPack's":x.ed?"You set it":x.basis==="LastPack"?"LastPack's price":x.basis==="Card Ladder green"?"CL green":x.basis.replace("last ","");
+function dropCompare(x){
+  const {r,o}=x,no=!x.done&&(!x.live||r.status!=="received"),wait=!no&&!x.done&&x.c.wait&&!x.ed;
+  return dropBars([{k:"b-o",l:"Original",v:o&&o.v,t:o?(o.day?shortD(o.day):""):"No CL run saved"},{k:"b-l",l:"LastPack",v:r.value,t:(r.over?"Override, ":"")+shortD(r.date)},
+    no||wait?{k:"b-p "+(wait?"wait":"no"),l:"We pay on",v:0,t:wait?"Needs a price":x.live?"Not received yet":DST[x.it.status]||x.it.status,n:" "}:{k:"b-p",l:"We pay on",v:x.v,t:dropHow(x)}]);
+}
+const dropGap=x=>{const {r,o}=x,d=o?round2(r.value-o.v):0,p=round2(r.value-x.v),n=x.done||x.live&&!(x.c.wait&&!x.ed);
+  return (o?"LastPack took it "+(d?"for "+money(Math.abs(d))+(d<0?" less":" more")+" than":"at")+" the original value"+(o.src?" ("+o.src.replace(/^Card Ladder:? ?/,"CL ").replace("CL green value","CL green")+")":"")+". ":"")+(n?(p>0?"We pay on "+money(p)+" less than LastPack's price.":p<0?"We pay on "+money(-p)+" more than LastPack's price.":"We pay on LastPack's price."):"")};
+// the prices a value can come from. Tap one to use it; any above LastPack's price is crossed out
+function dropPrices(x){
+  const {r,c}=x,edit=x.live&&r.status==="received",low=c.wait&&c.big?null:c.low,set=edit&&!(c.wait&&!x.ed);let used=false;
+  const cell=(l,v,auto)=>{const over=v>r.value,win=set&&!used&&v>0&&(x.ed?round2(v)===x.v:auto);if(win)used=true;const h="<small>"+l+"</small><b>"+(v>0?(over?"<s>"+money(v)+"</s>":money(v)):"<i>None</i>")+"</b>",k="dp"+(win?" win":over?" over":"");
+    return edit&&v>0&&!over?'<button type="button" class="'+k+'" data-act="drop-use" data-id="'+x.it.id+'" data-v="'+v+'" aria-pressed="'+win+'">'+h+"</button>":'<span class="'+k+'">'+h+"</span>"};
+  const a=cell("Lowest of 3",low,/^Lowest/.test(x.basis)),b=cell("CL green",c.cl,x.basis==="Card Ladder green"),e=cell(r.over?"Override":"LastPack",r.value,x.basis==="LastPack");
+  return e+b+a;
+}
+function dropWhy(x){
+  const {r,c}=x,up="up to "+shortD(r.date);
+  if(x.done)return "This payout is "+(x.it.status==="paid"?"paid":"locked")+", so it doesn't change.";
+  if(!x.live)return DST[x.it.status]+". It can't be locked from here.";
+  if(r.status!=="received")return "LastPack has this one as "+r.status+", not received yet.";
+  if(x.over)return "LastPack took it at "+money(r.value)+", so it can't go higher.";
+  if(x.ed)return "You set this value.";
+  if(c.wait)return "Needs a price check: "+c.why+". Or type a value.";
+  if(x.basis==="LastPack"){const v=c.big?c.low:c.cl;return v?(c.big?"The lowest of the last 3 sales is ":"CL green is ")+money(v)+", above LastPack's price, so it stops at "+money(r.value)+".":"Uses LastPack's price."}
+  return c.big?(c.used.length<3?"Lowest of the "+plural(c.used.length,"sale")+" "+up+".":"Lowest of the last 3 sales "+up+"."):"Under $"+DROP_BIG+", so it uses CL green.";
+}
+const dropVal=x=>x.live&&x.r.status!=="received"?'<b class="mut">Not received</b>':x.live&&x.c.wait&&!x.ed?'<b class="amb">Needs a price</b>':x.live||x.done?"<b>"+money(x.pay)+"</b><small>payout</small>":'<b class="mut">'+esc(DST[x.it.status]||x.it.status)+"</b>";
+const dropFig=(l,v,cls)=>'<div><span>'+l+'</span><b'+(cls?' class="'+cls+'"':"")+">"+v+"</b></div>";
+const dropMoney=x=>x.live&&x.c.wait&&!x.ed?"":dropFig("Pays us "+(x.sale?+x.sale.pct:D().rate)+"%",money(x.inn))+dropFig("They get "+(+x.it.pay_pct)+"%",money(x.pay))+dropFig("Our profit",money(x.profit),x.profit<0?"neg":"pos");
+// sales newest first, with a line where LastPack took the slab: only sales below the line count
+function dropSales(x){
+  const {r,c}=x;if(!c.all.length)return '<p class="hint">No recent sales saved yet. Check prices to get them.</p>';
+  const PL={EBAY:"eBay",PWCC:"PWCC",MYSLABS:"MySlabs"},pl=s=>{const k=String(s.platform||"").trim();return PL[k.toUpperCase()]||k.charAt(0).toUpperCase()+k.slice(1).toLowerCase()};
+  const last=c.used.length?c.all.indexOf(c.used[c.used.length-1])+1:0,l=c.all.slice(0,Math.max(6,last)),uses=c.big&&!c.wait,lowS=uses?c.used.reduce((a,b)=>+b.price<+a.price?b:a):null;
+  const line='<li class="dline"><span>LastPack took it '+dropDay(r.date)+"</span><b>"+money(r.value)+"</b></li>";let cut=false,h="";
+  l.forEach(s=>{if(!cut&&s.date<=r.date){h+=line;cut=true}const df=round2(+s.price-r.value),u=uses&&c.used.includes(s);
+    h+='<li class="'+(!cut?"late":u?"use":"")+'"><span class="dtick">'+(u?ic("check",14):"")+"</span><span>"+dropDay(s.date)+"<small>"+esc([pl(s),s.type].filter(Boolean).join(" | "))+(s===lowS?" | <em>lowest</em>":"")+"</small></span><b>"+money(+s.price)+"<small>"+(df?(df>0?"+":"-")+money(Math.abs(df)):"same")+"</small></b>"+(/^https:\/\//.test(s.url||"")?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener" aria-label="View this sale">'+ic("open",16)+"</a>":"<i></i>")+"</li>"});
+  return '<ul class="dsl">'+h+(cut?"":line)+"</ul>";
+}
+function dropRowHTML(x){
+  const {r,it,c}=x,id=it.id,op=D().row===id,edit=x.live&&r.status==="received",st=x.done?'<span class="badge sold">'+DST[it.status]+"</span>":"";
+  const fresh=it.cl_at&&+it.cl_green>0&&c.csv&&Math.abs(+it.cl_green-c.cl)>=0.01?"CL green was "+money(c.cl)+" in LastPack's file and "+money(+it.cl_green)+" when we checked "+shortD(localDay(it.cl_at))+".":it.cl_at?"Card Ladder checked "+shortD(localDay(it.cl_at))+".":"";
+  return '<article class="dslab'+(op?" open":"")+(x.done?" done":"")+'" data-row="'+id+'"><button type="button" class="dh" data-act="drop-row" data-id="'+id+'" aria-expanded="'+op+'">'+dropPic(it,it.grade!=null?String(+it.grade):(r.grade||"").replace(/\D+/,""))+
+    '<span class="dn"><b>'+esc(dropName(x))+"</b><small>"+esc(it.cert)+" | "+shortD(r.date)+"</small>"+st+'</span><span class="dv" id="dv-'+id+'">'+dropVal(x)+'</span></button><div class="dbars" id="dp-'+id+'">'+dropCompare(x)+"</div>"+
+    (op?'<div class="dx"><p class="dwhy'+(edit&&c.wait&&!x.ed?" amb":"")+'" id="dw-'+id+'">'+esc(dropWhy(x))+'</p><p class="hint" id="dg-'+id+'">'+esc(dropGap(x))+"</p>"+
+      (edit?'<label class="dedit">Consigner value<span><i>$</i><input data-dv="'+id+'" inputmode="decimal" autocomplete="off" '+(c.wait&&!x.ed?'value="" placeholder="0.00"':'value="'+x.v.toFixed(2)+'"')+'></span></label><p class="dtap">Or tap a price to use it</p>':"<p class=\"dtap\">Prices</p>")+'<div class="dps" id="dk-'+id+'">'+dropPrices(x)+"</div>"+(edit?'<button type="button" class="lk dundo" id="du-'+id+'" data-act="drop-auto" data-id="'+id+'"'+(x.ed?"":" hidden")+">Undo, use the automatic value</button>":"")+
+      (x.done||edit?'<div class="dfig" id="dm-'+id+'">'+dropMoney(x)+"</div>":"")+
+      '<h4>Recent sales</h4>'+dropSales(x)+(fresh?'<p class="hint">'+esc(fresh)+"</p>":"")+"</div>":"")+"</article>";
+}
+function dropGroups(){
+  const g=new Map();dropCons().forEach(x=>{const k=x.it.consigner_id;if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
+  return [...g.entries()].map(([id,l])=>({id,name:dropWho(id),l,todo:l.filter(x=>x.ready),wait:l.filter(x=>x.live&&x.r.status==="received"&&!x.ready),rec:l.filter(x=>x.it.status==="locked"&&!x.sale&&x.r.status==="received")})).sort((a,b)=>(b.todo.length+b.wait.length)-(a.todo.length+a.wait.length)||a.name.localeCompare(b.name));
+}
+const dropIn=g=>g.l.filter(x=>x.r.status==="received"&&(x.live||x.done));
+// what a consigner's slabs add up to; slabs still waiting on a price aren't counted in their payout yet
+const dropFigs=g=>{const l=dropIn(g),k=l.filter(x=>x.done||x.ready),pr=round2(sum(k,x=>x.profit));return dropFig("LastPack price",money(sum(l,x=>x.r.value)))+dropFig("They get",money(sum(k,x=>x.pay)))+dropFig("Our profit",money(pr),pr<0?"neg":"pos")};
+function dropTotals(g){
+  const k=dropIn(g).filter(x=>x.done||x.ready),l=k.filter(x=>x.o),pr=round2(sum(k,x=>x.profit)),no=k.length-l.length;
+  return (l.length?'<div class="dbars">'+dropBars([{k:"b-o",l:"Original",v:round2(sum(l,x=>x.o.v)),t:"When we ran CL"},{k:"b-l",l:"LastPack",v:round2(sum(l,x=>x.r.value)),t:"What they took"},{k:"b-p",l:"We pay on",v:round2(sum(l,x=>x.v)),t:"Payouts based on"}])+"</div>":"")+
+    (no?'<p class="hint">'+plural(no,"slab")+(no===1?" has":" have")+" no original value saved, so "+(no===1?"it isn't":"they aren't")+" in the bars.</p>":"")+'<div class="dfig big two">'+dropFig("They get",money(sum(k,x=>x.pay)))+dropFig("Our profit",money(pr),pr<0?"neg":"pos")+"</div>";
+}
+const dropKinds=g=>{const dn=g.l.filter(x=>x.done);return[["todo","Ready",g.todo],["wait","Needs a price",g.wait],["done","Locked",dn],["else","Not ready",g.l.filter(x=>!x.done&&!g.todo.includes(x)&&!g.wait.includes(x))]].filter(k=>k[2].length)};
+const dropProg=g=>'<span class="dprog" aria-hidden="true">'+dropKinds(g).map(k=>'<i class="k-'+k[0]+'" style="flex-grow:'+k[2].length+'"></i>').join("")+"</span>";
+const dropState=g=>dropKinds(g).filter(k=>k[0]!=="done"||!(g.todo.length||g.wait.length)).map(k=>'<span class="k-'+k[0]+'">'+k[2].length+" "+({todo:"ready to lock",wait:k[2].length===1?"needs a price":"need a price",done:"locked",else:"not ready"})[k[0]]+"</span>").join("");
+const dropQ=(...t)=>{const q=D().q.trim().toLowerCase();return !q||q.split(/\s+/).every(w=>t.join(" ").toLowerCase().includes(w))};
+const dropLimit=(l,n,html,list)=>{const m=n+D().more,h=l.slice(0,m).map(html).join("");return (list?'<ul class="dlist">'+h+"</ul>":h)+(l.length>m?'<button type="button" class="btn sec block" data-act="drop-more" style="margin-top:10px">Show '+Math.min(60,l.length-m)+" more</button>":"")};
+const dropFind=ph=>'<div class="searchw">'+ic("search",18)+'<input class="search" id="dropq" type="search" placeholder="'+ph+'" value="'+esc(D().q)+'" autocomplete="off"></div>';
+function dropCheckCard(){
+  const d=D(),l=dropCheckList();if(!l.length)return "";
+  const need=l.filter(x=>x.c.wait&&!x.ed).length,at=l.map(x=>x.it.cl_at).filter(Boolean).sort()[0];
+  if(d.preq)return '<div class="dcheck run"><span class="dci">'+ic("ladder",20)+"</span><div><b>Checking "+plural(d.preq,"price")+"</b><small>Runs when the pricer computer is on, or tell Claude to run CL. This page updates by itself.</small></div></div>";
+  return '<div class="dcheck'+(need?" need":"")+'"><span class="dci">'+ic(need?"alert":"check",20)+"</span><div><b>"+(need?need+(need===1?" slab needs a price":" slabs need a price"):"Prices are ready")+"</b><small>"+(need?"Checks all "+l.length+" unlocked slabs":at?"Checked "+shortD(localDay(at)):"")+'</small></div><button type="button" class="btn sm'+(need?"":" sec")+'" data-act="drop-check">'+(need?"Check prices":"Check again")+"</button></div>";
+}
+const dropRules=()=>'<details class="drules"><summary>How values are set</summary><ul><li><b>Under $'+DROP_BIG+"</b> CL green.</li><li><b>$"+DROP_BIG+" and up</b> The lowest of the last 3 sales up to the day LastPack took it.</li><li><b>Always</b> Never above LastPack's price, overrides included.</li></ul></details>";
+// the part under the search box, redrawn alone while typing in it
+function dropList(){
+  const d=D();
+  if(d.tab==="ours"){
+    const o=dropOurs(),wk=new Map();[...o.hits.map(x=>["hit",x]),...o.fix.map(x=>["fix",x])].filter(([k,x])=>dropQ(x.c.desc||x.name,x.cert)).forEach(([k,x])=>{if(!wk.has(x.w))wk.set(x.w,{hit:[],fix:[]});wk.get(x.w)[k].push(x)});
+    const row=(x,k)=>{const a=attachN(x.c.id)?attachList(x.c.id)[0]:null,was=+x.c.mv||0,dp=was>0?Math.round((x.value-was)/was*100):0;
+      return '<li><span class="dpic">'+(a?'<img data-path="'+esc(a.path)+'" alt="" loading="lazy">':"")+ic("cards",20)+(gradeOf(x.c)!=null?"<i>"+gradeOf(x.c)+"</i>":"")+'</span><span class="dn"><b>'+esc(x.c.desc||x.name)+"</b><small>"+esc(x.cert)+(x.fixCert?" (was "+esc(x.fixCert)+")":"")+" | "+shortD(x.date)+"</small>"+(dp?"<small>Market was $"+Math.round(was).toLocaleString("en-US")+' <em class="'+(dp<0?"neg":"pos")+'">'+(dp>0?"+":"")+dp+"%</em></small>":"")+'</span><span class="dv"><b>'+money(o.pay(x.value))+"</b><small>"+(k==="fix"?"was "+money(+x.c.soldPrice||0):d.rate+"% of "+money(x.value))+"</small></span></li>"};
+    if(!wk.size)return emptyBox("check",d.q?"Nothing here matches that search.":"Every one of our slabs in this file is already sold at LastPack's price.");
+    return [...wk.entries()].map(([w,l])=>'<section class="dwk"><div class="dwh"><h3>'+esc(w===state.week?"This week":weekRange(w))+"</h3>"+(l.hit.length?"<b>"+money(sum(l.hit,x=>o.pay(x.value)))+"</b>":"")+"</div>"+(l.hit.length?'<ul class="dlist">'+l.hit.map(x=>row(x,"hit")).join("")+"</ul>":"")+(l.fix.length?'<p class="dsub">Already sold, price changes</p><ul class="dlist">'+l.fix.map(x=>row(x,"fix")).join("")+"</ul>":"")+"</section>").join("");
+  }
+  if(d.tab==="miss"){
+    const l=dropMiss().filter(r=>dropQ(r.name,r.cert)),conf=d.rows.filter(r=>r.status!=="received").length;
+    return '<p class="hint">These certs aren\'t in our ledger or the consigner portal, so nothing happens to them.'+(conf?" Another "+conf+" "+(conf===1?"isn't":"aren't")+" marked received by LastPack yet.":"")+"</p>"+
+      (l.length?dropLimit(l,40,r=>'<li><span class="dn"><b>'+esc(dropTidy(r.name))+"</b><small>"+esc(r.grade)+" | "+esc(r.cert)+" | "+shortD(r.date)+'</small></span><span class="dv"><b>'+money(r.value)+"</b></span></li>",true):emptyBox("search","Nothing here matches that search."));
+  }
+  if(!d.items)return d.err?emptyBox("alert",esc(d.err))+'<button class="btn sec block" data-act="drop-reload" type="button">Try again</button>':'<div class="dload"></div><div class="dload"></div><div class="dload"></div>';
+  const gs=dropGroups();
+  // searching looks through every consigner's slabs at once
+  if(!d.cid&&d.q.trim()){const l=gs.flatMap(g=>g.l.filter(x=>dropQ(g.name,dropName(x),x.r.name,x.it.cert)).map(x=>({g,x})));let who="";
+    return l.length?dropLimit(l,40,({g,x})=>{const h=g.id!==who?'<div class="dwh"><h3>'+esc(g.name)+'</h3><button type="button" class="lk" data-act="drop-open" data-id="'+g.id+'">Open</button></div>':"";who=g.id;return h+dropRowHTML(x)}):emptyBox("search","No consigner slab matches that search.")}
+  if(d.cid){
+    const g=gs.find(g=>g.id===d.cid);if(!g)return "";
+    const ks=dropKinds(g);if(d.f&&!ks.some(k=>k[0]===d.f))d.f="";
+    const rank=x=>g.wait.includes(x)?0:g.todo.includes(x)?1:x.done?3:2,l=(d.f?ks.find(k=>k[0]===d.f)[2]:g.l).filter(x=>dropQ(dropName(x),x.r.name,x.it.cert)).slice().sort((a,b)=>rank(a)-rank(b)||b.r.value-a.r.value);
+    return l.length?dropLimit(l,60,dropRowHTML):emptyBox("search","No slab here matches that search.");
+  }
+  if(!gs.length)return emptyBox("users","No consigner slabs in this file.");
+  return gs.map(g=>'<button type="button" class="dcon" data-act="drop-open" data-id="'+g.id+'"><span class="dch"><span class="dav">'+esc(g.name.slice(0,1).toUpperCase())+'</span><span class="dn"><b>'+esc(g.name)+'</b><span class="dst">'+dropState(g)+"</span></span>"+ic("open",18)+"</span>"+dropProg(g)+'<span class="dfig">'+dropFigs(g).replace(/div/g,"span")+"</span></button>").join("")+
+    dropRules()+'<button type="button" class="btn sec block" data-act="drop-csv" style="margin-top:12px">'+ic("download",18)+'Export all with our profit</button><p class="hint" style="text-align:center">For us only. Don\'t send this one to consigners.</p>';
+}
+function dropMiss(){const d=D(),o=dropOurs(),k=new Set([...o.hits,...o.already].map(x=>x.cert));(d.items||[]).forEach(i=>k.add(i.cert));return d.rows.filter(r=>r.status==="received"&&!k.has(r.cert))}
+function dropView(){
+  const d=D();
+  if(!d.rows.length)return '<div class="dstart"><span class="dci">'+ic("download",26)+'</span><h2>Load LastPack\'s file</h2><p>Export "my consignment claims" from LastPack. Each cert is matched to our ledger and to every consigner.</p><button class="btn block" data-act="drop-pick" type="button">'+ic("upload",18)+'Choose CSV</button><small>Nothing is saved until you confirm it.</small></div>';
+  if(!d.rate)return '<div class="dstart"><span class="dci">'+ic("lock",26)+'</span><h2>What does LastPack pay us?</h2><p>Enter the % once. It\'s saved for admins only and never shown to consigners.</p><button class="btn block" data-act="drop-rate" type="button">Enter the %</button></div>';
+  const g=d.cid&&d.items?dropGroups().find(g=>g.id===d.cid):null;
+  if(g){const ks=dropKinds(g);
+    return '<div class="dsum"><div id="dropsum">'+dropTotals(g)+"</div>"+dropProg(g)+'</div><div class="chips" id="dropchips">'+dropChips(g)+"</div>"+(g.wait.length?dropCheckCard():"")+(g.l.length>8?dropFind("Search name or cert"):"")+'<div id="droplist" class="dgrid">'+dropList()+'</div><button type="button" class="btn sec block" data-act="drop-csv" data-id="'+g.id+'" style="margin-top:12px">'+ic("download",18)+"Payout list for "+esc(g.name)+'</button><p class="hint" style="text-align:center">Safe to send. Only their locked slabs, values and payouts.</p>';
+  }
+  const rec=d.rows.filter(r=>r.status==="received"),v=sum(rec,r=>r.value),o=dropOurs(),gs=d.items?dropGroups():null,todo=o.hits.length+o.fix.length,ct=gs?sum(gs,g=>g.todo.length+g.wait.length):0;
+  const tab=(k,n,c,s,hot)=>'<button type="button" role="tab" aria-selected="'+(d.tab===k)+'" data-act="drop-tab" data-id="'+k+'"><span>'+n+"</span><b>"+c+"</b><small"+(hot?' class="hot"':"")+">"+s+"</small></button>";
+  return '<div class="hero dhero"><div class="dhr"><span>LastPack pays us</span><button type="button" data-act="drop-pick">'+ic("upload",15)+'New file</button></div><div class="dhr dhb"><b class="big">'+money(v*d.rate/100)+'</b><button type="button" data-act="drop-rate" aria-label="Change what LastPack pays">'+d.rate+"% of "+money(v)+ic("edit",13)+'</button></div><small class="dhf">'+plural(rec.length,"slab")+" | "+esc(d.file)+"</small></div>"+
+    '<div class="dtabs" role="tablist">'+tab("ours","Ours",o.hits.length+o.already.length,todo?todo+" to update":"All done",todo)+tab("cons","Consigners",gs?sum(gs,g=>g.l.length):"...",gs?ct?ct+" to do":"All done":"Matching",ct)+tab("miss","Not found",gs?dropMiss().length:"...","No match")+"</div>"+
+    (d.tab==="cons"&&d.items?dropCheckCard():"")+dropFind("Search name or cert")+'<div id="droplist"'+(d.tab==="cons"?' class="dgrid"':"")+">"+dropList()+"</div>";
+}
+const dropChips=g=>{const d=D(),c=(k,l,n)=>'<button type="button" class="chip'+(d.f===k?" on":"")+'" data-act="drop-f" data-id="'+k+'">'+l+"<i>"+n+"</i></button>";return c("","All",g.l.length)+dropKinds(g).map(k=>c(k[0],k[1],k[2].length)).join("")};
+// the action for this screen stays at the bottom
+function dropBar(){
+  const d=D();if(!d.rows.length||!d.rate)return "";
+  const bar=(big,small,act,id,label,sec)=>'<div class="dbar" id="dropbar"><div><b>'+big+"</b><small>"+small+'</small></div><button type="button" class="btn'+(sec?" sec":"")+'" data-act="'+act+'" data-id="'+id+'"'+(d.busy?" disabled":"")+">"+(d.busy?"Saving...":label)+"</button></div>";
+  if(d.cid&&d.items){
+    const gs=dropGroups(),g=gs.find(g=>g.id===d.cid);if(!g)return "";
+    if(g.todo.length)return bar(money(sum(g.todo,x=>x.pay)),"to "+esc(g.name),"drop-lock",g.id,ic("lock",17)+"Lock "+plural(g.todo.length,"slab"));
+    if(g.rec.length)return bar(plural(g.rec.length,"slab"),"locked before this file","drop-lock",g.id,"Record price");
+    const nx=gs.find(x=>x.id!==g.id&&(x.todo.length||x.wait.length));
+    return nx&&!g.wait.length?bar("All locked","Next: "+esc(nx.name),"drop-open",nx.id,"Next consigner"):"";
+  }
+  if(d.tab==="ours"){const o=dropOurs(),n=o.hits.length,f=o.fix.length;
+    if(n)return bar(money(sum(o.hits,x=>o.pay(x.value))),"from LastPack","drop-ours","",ic("check",17)+"Mark "+plural(n,"slab")+" sold");
+    if(f)return bar(plural(f,"price"),f===1?"doesn't match LastPack":"don't match LastPack","drop-ours","","Update "+(f===1?"it":"them"))}
+  return "";
+}
+const dropCheckList=()=>dropCons().filter(x=>x.live&&x.r.status==="received");
+// typing a value only redraws that slab's numbers and its consigner's totals, so the keyboard stays up
+function dropEdit(id,val){
+  const d=D(),n=parseMoney(val);if(n>0)d.edits[id]=round2(n);else delete d.edits[id];dropSave();dropPaint(id);
+}
+function dropPaint(id){
+  const g=dropGroups().find(g=>g.l.some(x=>x.it.id===id));if(!g)return;const x=g.l.find(x=>x.it.id===id),put=(k,h)=>{const e=document.getElementById(k);if(e)e.innerHTML=h};
+  put("dv-"+id,dropVal(x));put("dp-"+id,dropCompare(x));put("dm-"+id,dropMoney(x));put("dk-"+id,dropPrices(x));put("dg-"+id,esc(dropGap(x)));const ub=document.getElementById("du-"+id);if(ub)ub.hidden=!x.ed;
+  const w=document.getElementById("dw-"+id);if(w){w.textContent=dropWhy(x);w.classList.toggle("amb",x.c.wait&&!x.ed)}
+  if(D().cid===g.id){put("dropsum",dropTotals(g));put("dropchips",dropChips(g));const p=document.querySelector(".dsum .dprog");if(p)p.outerHTML=dropProg(g)}
+  dropBarPaint();
+}
+function dropBarPaint(){const b=document.getElementById("dropbar"),h=dropBar();if(b)b.outerHTML=h;else if(h&&$("#scroller"))$("#scroller").insertAdjacentHTML("afterend",h)}
+const dropSet=(id,v)=>{const x=dropCons().find(x=>x.it.id===id);if(!x)return;if(v==null||(!x.c.wait&&round2(v)===x.c.v))delete D().edits[id];else D().edits[id]=round2(v);dropSave();const i=document.querySelector('[data-dv="'+id+'"]'),n=dropCons().find(x=>x.it.id===id);if(i)i.value=n.c.wait&&!n.ed?"":n.v.toFixed(2);dropPaint(id)};
+function dropRedraw(){const l=$("#droplist");if(!l)return render();l.innerHTML=dropList();hydrateThumbs(l);dropPics(l)}
+// rate: rarely changes, so it lives behind the number it affects
+function dropRate(){
+  const d=D(),el=modal('<h2>What LastPack pays</h2><p class="hint">The % of their price they pay us. Only admins can see it.</p>'+field("LastPack pays (%)",'<input id="droprate" inputmode="decimal" value="'+(d.rate||"")+'">')+'<div class="actions"><button class="btn" id="droprgo" type="button">Save</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
+  $("#droprgo",el).addEventListener("click",()=>{const n=parseMoney($("#droprate",el).value);if(!(n>0&&n<=100)){toast("Enter a % between 1 and 100");return}saveRate("LastPack",n);closeModal();render()});
+}
+function dropLock(id){
+  const d=D(),g=dropGroups().find(g=>g.id===id);if(!g||d.busy)return;
+  if(!(d.rate>0&&d.rate<=100)){toast("Enter LastPack's % between 1 and 100");return}
+  const n=g.todo.length,loss=g.todo.filter(x=>x.profit<0).length,li=(i,t,c)=>'<li'+(c?' class="'+c+'"':"")+">"+ic(i,17)+"<span>"+t+"</span></li>";
+  const el=modal("<h2>"+(n?"Lock "+plural(n,"slab")+" for "+esc(g.name)+"?":"Record LastPack's price on "+plural(g.rec.length,"slab")+"?")+"</h2>"+
+    (n?'<div class="dfig big">'+dropFig("Pays us "+d.rate+"%",money(sum(g.todo,x=>x.inn)))+dropFig("They get",money(sum(g.todo,x=>x.pay)))+dropFig("Our profit",money(sum(g.todo,x=>x.profit)),sum(g.todo,x=>x.profit)<0?"neg":"pos")+"</div>":"")+
+    '<ul class="dask">'+(n?li("lock",(n===1?"The payout locks":"Each payout locks")+", and "+esc(g.name)+" gets a Sold notification"+(n===1?"":" for each slab")+"."):"")+(loss?li("alert","We lose money on "+plural(loss,"slab")+".","neg"):"")+(g.rec.length?li("check",plural(g.rec.length,"slab")+" locked earlier "+(g.rec.length===1?"gets":"get")+" LastPack's price recorded. "+(g.rec.length===1?"Its payout doesn't":"Their payouts don't")+" change."):"")+(g.wait.length?li("ladder",plural(g.wait.length,"slab")+(g.wait.length===1?" stays":" stay")+" here until "+(g.wait.length===1?"it has":"they have")+" a price.","amb"):"")+"</ul>"+
+    '<div class="actions"><button class="btn" id="dropok" type="button">'+(n?"Lock "+plural(n,"slab"):"Record price")+'</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
+  $("#dropok",el).addEventListener("click",()=>{closeModal();dropLockGo(g)});
+}
+async function dropLockGo(g){
+  const d=D();if(d.busy)return;const n=g.todo.length;
+  d.busy=true;render();let ok=0;const bad=[],jobs=[...g.todo,...g.rec];
+  for(let k=0;k<jobs.length;k+=5)await Promise.all(jobs.slice(k,k+5).map(async x=>{
+    let r;try{r=await withTO(sb.rpc("consign_dropoff",{p_item:x.it.id,p_value:x.r.value,p_pct:d.rate,p_date:x.r.date,p_file:d.file,p_consigner_value:x.live?x.v:null,p_basis:x.basis}),20000)}catch(e){r={error:e}}
+    if(r.error)bad.push(/consign_dropoff/.test(errText(r.error))&&/find|exist/i.test(errText(r.error))?"Run consign-18.sql in Supabase first":errText(r.error));else ok++}));
+  d.busy=false;d.row="";await dropLoad(true);render();toast(ok?(n?"Locked "+plural(Math.min(ok,n),"slab")+" for "+g.name:"Saved"):"Nothing was saved"+(bad.length?" | "+bad.length+" failed: "+bad[0]:""));
+}
+function dropOursSave(){
+  const d=D(),o=dropOurs(),n=o.hits.length,f=o.fix.length;if(d.busy||!(n||f))return;
+  const el=modal("<h2>"+(n?"Mark "+plural(n,"slab")+" sold?":"Update "+plural(f,"price")+"?")+"</h2>"+(n?'<div class="dfig big two">'+dropFig("LastPack price",money(sum(o.hits,x=>x.value)))+dropFig("Pays us "+d.rate+"%",money(sum(o.hits,x=>o.pay(x.value))),"pos")+'</div><p class="hint">Each one is sold in its own week, on the day LastPack took it.</p>'+(state.hasPaidTo?field("Who LastPack paid",'<div class="ptbox" id="droppt"></div>'):""):'<p class="hint">These are already marked sold. Their sale price and market value change to match LastPack.</p>')+
+    (n&&f?'<label class="chk"><input type="checkbox" id="dropfix" checked><span>Also update '+plural(f,"price")+" on slabs already sold</span></label>":"")+
+    '<div class="actions"><button class="btn" id="dropok" type="button">'+(n?"Mark "+plural(n,"slab")+" sold":"Update "+plural(f,"price"))+'</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
+  const pt=$("#droppt",el)?paidToPicker($("#droppt",el),(()=>{try{return localStorage.getItem("repack-lp-paid")||"Ozone"}catch(e){return "Ozone"}})()):null;
+  $("#dropok",el).addEventListener("click",async()=>{
+    if(pt&&!pt.get()){pt.need();return}
+    const paid=pt?pt.get():"",fx=$("#dropfix",el),fix=n&&!(fx&&fx.checked)?[]:o.fix;if(paid)try{localStorage.setItem("repack-lp-paid",paid)}catch(e){}
+    closeModal();d.busy=true;dropBarPaint();const r=await lpSave(o.hits,fix,d.rate,paid);d.busy=false;await refreshRender();toast("Saved "+plural(r.ok,"slab")+(r.ok<r.n?" | "+(r.n-r.ok)+" could not be saved":""));
+  });
+}
+// asks the pricer for fresh Card Ladder numbers and sales on every slab here that isn't locked
+async function dropCheck(){
+  const d=D(),l=dropCheckList();if(!l.length)return;
+  try{
+    const have=new Set();for(let k=0;k<l.length;k+=100){const r=await withTO(sb.from("consign_price_requests").select("cert").eq("purpose","qc").in("status",["pending","working"]).in("cert",l.slice(k,k+100).map(x=>x.it.cert)));if(r.error)throw r.error;r.data.forEach(x=>have.add(x.cert))}
+    const add=l.filter(x=>!have.has(x.it.cert)).map(x=>({cert:x.it.cert,purpose:"qc",item_id:x.it.id}));
+    for(let k=0;k<add.length;k+=100){const r=await withTO(sb.from("consign_price_requests").insert(add.slice(k,k+100)));if(r.error)throw r.error}
+    toast(plural(l.length,"price check")+" queued. They run when the pricer computer is on, or tell Claude to run CL");
+  }catch(e){toast(errText(e))}
+  dropLoad(true);
+}
+const dropCsvText=rows=>rows.map(r=>r.map(v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")).join("\r\n")+"\r\n";
+// for us only: LastPack's prices and our profit
+function dropCSV(){
+  const rows=[["Consigner","Cert","Card","Grade","Original Value","Original Date","LastPack Date","LastPack Price","LastPack Pays Us","CL Green","Low Of Last 3","Sales Used","Consigner Value","Based On","Pay %","Consigner Payout","Our Profit","Status"]];
+  dropGroups().forEach(g=>g.l.forEach(x=>rows.push([g.name,x.it.cert,dropName(x),x.r.grade,x.o?x.o.v:"",x.o?x.o.day:"",x.r.date,x.r.value,x.inn,x.c.cl||"",x.c.low==null?"":x.c.low,x.c.used.map(s=>s.date+" $"+s.price).join(" | "),x.live||x.done?x.v:"",x.done?"Locked":!x.live?"":x.over?"LastPack":x.ed?"Set by hand":x.c.wait?"Needs a price check":x.basis,+x.it.pay_pct,x.live||x.done?x.pay:"",x.live||x.done?x.profit:"",x.r.status!=="received"?"LastPack: "+x.r.status:x.done?DST[x.it.status]:x.live?"Not locked":DST[x.it.status]||x.it.status])));
+  exportFile("ADMIN-ONLY-lastpack-dropoff-"+fileTag()+".csv",dropCsvText(rows));
+}
+// safe to send to the consigner: what they're paid on, nothing about LastPack's price or our profit
+function dropCsvFor(id){
+  const g=dropGroups().find(g=>g.id===id);if(!g)return;const l=g.l.filter(x=>x.done);if(!l.length){toast("Nothing is locked for "+g.name+" yet");return}
+  const rows=[["Card","Cert","Grade","Value","Pay %","Your payout","Status"]];l.forEach(x=>rows.push([dropName(x),x.it.cert,x.r.grade,x.v.toFixed(2),(+x.it.pay_pct)+"%",x.pay.toFixed(2),DST[x.it.status]]));
+  rows.push(["Total","","",sum(l,x=>x.v).toFixed(2),"",sum(l,x=>x.pay).toFixed(2),""]);
+  exportFile((g.name.replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"consigner")+"-payouts-"+fileTag()+".csv",dropCsvText(rows));
+}
 function selBar(){
   const all=VW().cards.filter(c=>ui.sel.has(c.id)),cs=all.filter(c=>!c.sold);
   return '<div class="selbar"><div><b>'+all.length+' selected</b><div class="sub">'+money(sum(cs,c=>c.mv))+' market</div></div><div class="selbtns"><button class="btn sm" data-act="sel-edit"'+(all.length?"":" disabled")+'>'+ic("edit",16)+'Edit</button><button class="btn sec sm" data-act="sel-export" aria-label="Export certs to CSV"'+(all.length?"":" disabled")+' style="padding:6px 11px">CSV</button>'+(state.hasTrades?'<button class="btn sec sm" data-act="sel-trade" aria-label="Trade"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("swap",18)+"</button>":"")+'<button class="btn sec sm" data-act="sel-del" aria-label="Delete selected"'+(all.length?"":" disabled")+' style="padding:6px 9px">'+ic("trash",18)+'</button><button class="btn sec sm" data-act="sel-cancel" aria-label="Done selecting" style="padding:6px 9px">'+ic("plus",18).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+"</button></div></div>";
 }
 // edit many cards at once: sold or not, sale %, repacker status, consignor %, owner. Blank means leave as is.
+// the 4 percentages used most on our slabs
+function commonPcts(){const n=new Map();[state.week,...state.history].forEach(w=>w.cards.forEach(c=>{if(+c.pct>0&&+c.pct<100)n.set(+c.pct,(n.get(+c.pct)||0)+1)}));const l=[...n].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]).sort((a,b)=>a-b);return l.length?l:[+state.settings.defaultPct||100]}
 function bulkEditModal(opt){
   const P=state.settings.partners,cards=VW().cards.filter(c=>ui.sel&&ui.sel.has(c.id));
   if(!cards.length){toast("Select at least one card");return}
@@ -3629,7 +3990,7 @@ function bulkEditModal(opt){
   const seg=(name,opts)=>'<div class="seg'+(opts.length>3?" wrap":"")+'" data-for="'+name+'">'+opts.map(o=>'<button type="button" data-v="'+esc(o[0])+'" data-h="'+esc(o[2]||"")+'">'+esc(o[1])+"</button>").join("")+'</div><div class="seghint"></div><select name="'+name+'" class="hidesel">'+opts.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+"</option>").join("")+"</select>";
   const el=modal("<h2>Edit "+plural(cards.length,"card")+'</h2><p class="hint">Market value of these cards: <b>'+money(totMv)+"</b>. Anything left on No change stays as it is.</p><form id=\"bef\">"+
     '<div class="sech"><h3>Sold</h3></div><div class="formbox">'+seg("sold",[["","No change","Leave sold and unsold as they are."],["no","Not sold","Marks them back in stock and clears the sale."],["yes","Sold","Sold to a customer at a % of market."]])+
-    '<div id="besale" hidden><div class="chips">'+[88,90,92,94].map(q=>'<button type="button" class="chip" data-bp="'+q+'">'+q+"%</button>").join("")+'</div><div class="two"><div>'+field("Sold at % of market",'<input name="pct" type="number" step="any" inputmode="decimal" value="90">')+"</div><div>"+field("Or total for the lot ($)",'<input name="total" type="number" step="0.01" inputmode="decimal">')+'</div></div><div class="preview" id="besum"></div>'+field("Sold date",'<input type="date" name="date" value="'+todayISO()+'">')+ptField("bept")+
+    '<div id="besale" hidden><div class="chips">'+commonPcts().map(q=>'<button type="button" class="chip" data-bp="'+q+'">'+q+"%</button>").join("")+'</div><div class="two"><div>'+field("Sold at % of market",'<input name="pct" type="number" step="any" inputmode="decimal" value="'+(+state.settings.defaultPct||"")+'">')+"</div><div>"+field("Or total for the lot ($)",'<input name="total" type="number" step="0.01" inputmode="decimal">')+'</div></div><div class="preview" id="besum"></div>'+field("Sold date",'<input type="date" name="date" value="'+todayISO()+'">')+ptField("bept")+
     (canLot?'<label class="lotopt'+(lotOn0?" on":"")+'" id="lotopt"><input type="checkbox" name="glot"'+(lotOn0?" checked":"")+'><span><b>'+(curLot?"Keep as one lot":"Sold together as one lot")+"</b><small>Boxes these "+cards.length+' slabs together in Sold with one total and photos of the lot.</small></span></label><div id="lotf"'+(lotOn0?"":" hidden")+">"+field("Lot name",'<input name="glabel" maxlength="60" autocomplete="off" placeholder="e.g. Kevin | card show" value="'+esc(curLot?curLot.label:"")+'">')+photoHTML("Photos of the lot")+"</div>":"")+
     "</div></div>"+
     (state.hasRepack?'<div class="sech"><h3>Repacker status</h3></div><div class="formbox">'+seg("repack",[["*","No change","Leave as is."],["","Not sent","Clear the status."],["pending","Pending","Sent, waiting for approval."],["accepted","Accepted","Technically sold. The repacker owes the payout."],["rejected","Rejected","The repacker did not take it."]])+(state.hasRepacker?'<div id="bewho" hidden>'+field("Which repacker",seg("repacker",reps.map(n=>[n,n,""])))+"</div>":"")+"</div>":"")+
@@ -3801,7 +4162,7 @@ function settingsModal(){
     e.preventDefault();const f=e.target;const n0=f.p0.value.trim(),n1=f.p1.value.trim();
     if(!n0||!n1||n0.toLowerCase()===n1.toLowerCase()||/^shared$/i.test(n0)||/^shared$/i.test(n1)){toast("Partner names must be different and not Shared");return}
     busy(f,true);
-    const r=await api(sb.rpc("save_settings",{p_partners:[n0,n1],p_reset_day:+f.day.value,p_default_pct:+f.pct.value||90}));
+    const r=await api(sb.rpc("save_settings",{p_partners:[n0,n1],p_reset_day:+f.day.value,p_default_pct:+f.pct.value||state.settings.defaultPct}));
     if(!r){busy(f,false);return}
     if(f.rps){const list=[...new Set(f.rps.value.split(",").map(x=>x.trim()).filter(Boolean))];if(list.length&&list.join("|")!==s.repackers.join("|"))await api(sb.from("settings").update({repackers:list}).eq("id",1))}
     closeModal();await refreshRender();toast("Settings saved");
@@ -4076,33 +4437,47 @@ async function importTriumphStatus(text){
 // Only claims with status "received" are slabs LastPack has: each is marked sold at value x LastPack's rate.
 // Any other status (confirmed, pending, rejected...) is skipped. The section is just which repack it went into.
 const isLastPack=text=>{const h=(String(text).split(/\r?\n/)[0]||"").toLowerCase();return /\bsection\b/.test(h)&&/\bcert\b/.test(h)&&/\bvalue\b/.test(h)&&/submitted_at|claim_value/.test(h)};
+// finds each LastPack row's slab in any week: "hit" is unsold, "already" is sold, "missing" isn't ours, "other" isn't received yet
+function lpMatch(list,all){
+  const words=t=>new Set(String(t||"").toLowerCase().match(/[a-z]{4,}/g)||[]),by=new Map();
+  all.forEach(w=>w.cards.forEach(c=>{const k=String(c.cert||"");if(k&&!by.has(k))by.set(k,{c,w})}));
+  return list.map(item=>{
+    if(item.status.toLowerCase()!=="received")return Object.assign(item,{kind:"other",why:item.status});
+    let f=by.get(item.cert);
+    // a cert the scanner misread: the app has part of it (e.g. 871237 for 79871237) on the same card
+    if(!f){
+      const cand=[];all.forEach(w=>w.cards.forEach(c=>{const a=String(c.cert||"");if(!c.sold&&a.length>=6&&a!==item.cert&&item.cert.includes(a)){const wa=words(c.desc),wb=words(item.name);if([...wa].some(x=>wb.has(x)))cand.push({c,w})}}));
+      if(cand.length===1){f=cand[0];item.fixCert=String(f.c.cert)}
+    }
+    return Object.assign(item,f?{c:f.c,w:f.w,kind:f.c.sold?"already":"hit"}:{kind:"missing"});
+  });
+}
+// marks hits sold at LastPack's value x rate and sets their market value to it; "fix" only corrects prices on slabs already sold
+async function lpSave(hits,fix,rate,paidTo){
+  const pay=v=>round2(v*rate/100),rpName=(state.settings.repackers||[]).find(n=>/last/i.test(n))||"LastPack";
+  const rp=h=>state.hasRepack?Object.assign({repack_status:"accepted",repack_date:h.date},state.hasRepacker?{repacker:rpName}:{}):{};
+  const jobs=hits.map(h=>({id:h.c.id,patch:Object.assign({sold:true,sale_type:"sold",sold_price:pay(h.value),sold_date:h.date,trade_cash:null,market_value:h.value,consignor_pct:rate},h.fixCert?{cert:h.cert}:{},!String(h.c.desc||"").trim()&&h.name?{description:h.name+(h.grade?" "+h.grade:"")}:{},rp(h),paidTo?{paid_to:paidTo}:{})}));
+  fix.forEach(a=>jobs.push({id:a.c.id,patch:Object.assign({sold_price:pay(a.value),market_value:a.value,consignor_pct:rate},rp(a))}));
+  let ok=0;
+  for(let k=0;k<jobs.length;k+=8){const rs=await Promise.all(jobs.slice(k,k+8).map(j=>api(sb.from("cards").update(j.patch).eq("id",j.id))));ok+=rs.filter(Boolean).length}
+  return{ok,n:jobs.length};
+}
 async function importLastPack(text){
   const rows=parseCSV(text);if(rows.length<2){toast("That file looks empty");return}
   const H=rows[0].map(h=>String(h).trim().toLowerCase()),col=k=>H.indexOf(k),g=(r,i)=>i>=0&&i<r.length?String(r[i]).trim():"";
   const iC=col("cert"),iSec=col("section"),iV=col("value")>=0?col("value"):col("claim_value"),iN=col("card"),iG=col("grade"),iD=col("submitted_at"),iSt=col("status");
   const rpName=(state.settings.repackers||[]).find(n=>/last/i.test(n))||"LastPack";
   const all=[state.week,...state.history];
-  const localDay=v=>{const d=new Date(v);return isNaN(d)?"":isoOf(d)};
   // only rows LastPack dated inside the week being viewed (this week runs from its start to today)
   const W=VW(),from=W.start,to=W===state.week||!W.end?todayISO():W.end,wkName=W===state.week?"this week ("+shortD(from)+" - "+shortD(to)+")":weekRange(W);
-  const words=t=>new Set(String(t||"").toLowerCase().match(/[a-z]{4,}/g)||[]);
-  const seen=new Set(),items=[];
+  const seen=new Set(),list=[];
   rows.slice(1).forEach(r=>{
     const cert=normalizeCert(g(r,iC));if(!cert||seen.has(cert))return;seen.add(cert);
     const date=localDay(g(r,iD));
-    const item={cert,value:parseMoney(g(r,iV)),name:g(r,iN),grade:g(r,iG).replace(/^g/i,"PSA "),date:date||todayISO(),section:g(r,iSec),inRange:!!date&&date>=from&&date<=to};
-    if(iSt>=0&&g(r,iSt).toLowerCase()!=="received"){item.kind="other";item.why=g(r,iSt)||"no status";items.push(item);return}
-    let found=null,wk=null;
-    for(const w of all){const c=w.cards.find(x=>x.cert===cert);if(c){found=c;wk=w;break}}
-    // a cert the scanner misread: the app has part of it (e.g. 871237 for 79871237) on the same card
-    if(!found){
-      const cand=[];all.forEach(w=>w.cards.forEach(c=>{const a=String(c.cert||"");if(!c.sold&&a.length>=6&&a!==cert&&cert.includes(a)){const wa=words(c.desc),wb=words(item.name);if([...wa].some(x=>wb.has(x)))cand.push({c,w})}}));
-      if(cand.length===1){found=cand[0].c;wk=cand[0].w;item.fixCert=String(found.cert)}
-    }
-    if(!found){item.kind="missing";items.push(item);return}
-    items.push(Object.assign(item,{c:found,w:wk,kind:found.sold?"already":"hit"}));
+    list.push({cert,value:parseMoney(g(r,iV)),name:g(r,iN),grade:g(r,iG).replace(/^g/i,"PSA "),date:date||todayISO(),section:g(r,iSec),status:iSt>=0?g(r,iSt)||"no status":"received",inRange:!!date&&date>=from&&date<=to});
   });
-  let rate=(()=>{try{return +localStorage.getItem("repack-lp-rate")||92}catch(e){return 92}})(),allDates=true;
+  const items=lpMatch(list,all);
+  let rate=rateOf("LastPack")||"",allDates=true;
   const pay=v=>round2(v*rate/100);
   const pick=k=>items.filter(x=>x.kind===k&&(allDates||x.inRange));
   const outside=()=>items.filter(x=>!x.inRange).length;
@@ -4137,13 +4512,9 @@ async function importLastPack(text){
     if(!(rate>0&&rate<=100)){toast("Enter LastPack's % between 1 and 100");return}
     if(lpt&&pick("hit").length&&!lpt.get()){lpt.need();toast("Pick who LastPack paid");return}
     if(lpt)try{localStorage.setItem("repack-lp-paid",lpt.get())}catch(e){}
-    try{localStorage.setItem("repack-lp-rate",String(rate))}catch(e){}
+    saveRate("LastPack",+rate);
     el.querySelectorAll("button").forEach(b=>b.disabled=true);$("#lpgo",el).textContent="Saving...";
-    const rp=h=>state.hasRepack?Object.assign({repack_status:"accepted",repack_date:h.date},state.hasRepacker?{repacker:rpName}:{}):{};
-    const jobs=pick("hit").map(h=>({id:h.c.id,patch:Object.assign({sold:true,sale_type:"sold",sold_price:pay(h.value),sold_date:h.date,trade_cash:null,market_value:h.value,consignor_pct:rate},h.fixCert?{cert:h.cert}:{},!String(h.c.desc||"").trim()&&h.name?{description:h.name+(h.grade?" "+h.grade:"")}:{},rp(h),lpt?{paid_to:lpt.get()}:{})}));
-    if($("#lpfix",el).checked)fixable().forEach(a=>jobs.push({id:a.c.id,patch:Object.assign({sold_price:pay(a.value),market_value:a.value,consignor_pct:rate},rp(a))}));
-    let ok=0;
-    for(let k=0;k<jobs.length;k+=8){const rs=await Promise.all(jobs.slice(k,k+8).map(j=>api(sb.from("cards").update(j.patch).eq("id",j.id))));ok+=rs.filter(Boolean).length}
+    const res=await lpSave(pick("hit"),$("#lpfix",el).checked?fixable():[],rate,lpt?lpt.get():""),ok=res.ok,jobs={length:res.n};
     closeModal();await refreshRender();toast("Saved "+plural(ok,"slab")+(ok<jobs.length?" | "+(jobs.length-ok)+" could not be saved":""));
   });
 }
@@ -4178,7 +4549,7 @@ async function importSoldCSV(text){
   const other=hits.filter(h=>h.w.id!==VW().id);
   const el=modal('<h2>What sold</h2><div class="counts"><div><b>'+hits.length+'</b><span>to mark sold</span></div><div><b>'+already.length+'</b><span>already sold</span></div><div><b>'+missing.length+'</b><span>not found</span></div></div>'+
     (other.length?'<p class="hint">'+plural(other.length,"slab")+" "+(other.length===1?"is":"are")+" from "+[...new Set(other.map(h=>h.w.id===state.week.id?"this week":weekTag(h.w)))].join(", ")+" and "+(other.length===1?"counts":"count")+" toward "+(other.length===1?"its":"their")+" own week.</p>":"")+
-    (needFill.length?'<p class="hint"><b>'+(hasPrice?plural(needFill.length,"slab")+" in the file "+(needFill.length===1?"has":"have")+" no sale price.":"The file has no sale prices.")+'</b> Set '+(needFill.length===1?"it":"them")+' at a % of market or a total ('+money(fillMv)+' market).</p><div class="two"><div>'+field("Sold at % of market",'<input name="spct" type="number" step="any" inputmode="decimal" value="90">')+'</div><div>'+field("Or total ($)",'<input name="stot" type="number" step="0.01" inputmode="decimal" placeholder="Optional">')+"</div></div>":"")+
+    (needFill.length?'<p class="hint"><b>'+(hasPrice?plural(needFill.length,"slab")+" in the file "+(needFill.length===1?"has":"have")+" no sale price.":"The file has no sale prices.")+'</b> Set '+(needFill.length===1?"it":"them")+' at a % of market or a total ('+money(fillMv)+' market).</p><div class="two"><div>'+field("Sold at % of market",'<input name="spct" type="number" step="any" inputmode="decimal" value="'+(+state.settings.defaultPct||"")+'">')+'</div><div>'+field("Or total ($)",'<input name="stot" type="number" step="0.01" inputmode="decimal" placeholder="Optional">')+"</div></div>":"")+
     (iD<0?field("Sold date",'<input name="sdate" type="date" value="'+todayISO()+'">'):"")+
     '<div class="preview" id="sdsum"></div>'+(state.hasPaidTo&&hits.length?field("Who took the money",'<div class="ptbox" id="sdpt"></div>'):"")+
     (fixable.length?'<label class="chk"><input type="checkbox" id="sdfix">Also update the sale price on '+plural(fixable.length,"slab")+" already marked sold</label>":"")+
@@ -4411,9 +4782,24 @@ const actions={
     const el=modal('<h2>More</h2><div class="menu">'+(isPast()?"":row("pick-scan","scan","Scan to select","Scan slabs to pick them, then change them together"))+row("sel-mode","tag","Edit many","Tap cards to pick them, then change them together")+row("bulk","layers","Batch certs","Paste or type a list of cert numbers")+row("import-csv","upload","Import CSV","From Collectr, LastPack or a list of certs")+'</div><div class="actions"><button class="btn sec" data-act="close-modal" type="button">Close</button></div>');
     el.addEventListener("click",e=>{if(e.target.closest(".mi"))closeModal()},true)},
   "send-scan"(){scanModal("send")},
+  "drop-pick"(){ui.importMode="drop";$("#csvin").value="";$("#csvin").click()},
+  "drop-tab"(id){const d=D();d.tab=id;d.q="";d.more=0;dropSave();render()},
+  "drop-open"(id){const d=D();d.cid=id;d.f=d.q=d.row="";d.more=0;if(ui.pos)ui.pos["drop:"+id]=0;render()},
+  "drop-back"(){const d=D();d.cid=d.f=d.q=d.row="";d.more=0;render()},
+  "drop-f"(id){const d=D();d.f=id;d.more=0;const g=dropGroups().find(g=>g.id===d.cid);if(g&&$("#dropchips"))$("#dropchips").innerHTML=dropChips(g);dropRedraw()},
+  "drop-row"(id){const d=D(),was=d.row;d.row=was===id?"":id;[was,d.row].filter(Boolean).forEach(k=>{const e=document.querySelector('.dslab[data-row="'+k+'"]'),x=dropCons().find(x=>x.it.id===k);if(e&&x)e.outerHTML=dropRowHTML(x)});const n=document.querySelector(".dslab.open"),b=document.querySelector('.dslab[data-row="'+id+'"] .dh');if(b)b.focus({preventScroll:true});if(n){dropPics(n);n.scrollIntoView({block:"nearest",behavior:"smooth"})}else if(was)dropPics($("#droplist"))},
+  "drop-more"(){D().more+=60;dropRedraw()},
+  "drop-rate"(){dropRate()},
+  "drop-use"(id,t){dropSet(id,+t.dataset.v)},
+  "drop-auto"(id){dropSet(id,null)},
+  "drop-lock"(id){dropLock(id)},
+  "drop-ours"(){dropOursSave()},
+  "drop-check"(){dropCheck()},
+  "drop-csv"(id){id?dropCsvFor(id):dropCSV()},
+  "drop-reload"(){D().err="";render();dropLoad()},
   "check-update"(){checkUpdate()},
   "go-menu"(){location.href="index.html?menu=1"},
-  "lp-exit"(){try{sessionStorage.removeItem(AREA_S);if(localStorage.getItem(AREA_L)==="lastpack")localStorage.removeItem(AREA_L)}catch(e){}location.reload()},
+  "lp-exit"(){try{sessionStorage.removeItem(AREA_S);if(LP_AREAS[localStorage.getItem(AREA_L)])localStorage.removeItem(AREA_L)}catch(e){}location.reload()},
   "send-csv"(k){const ks=k==="all"||!k?SEND_CATS.map(x=>x[0]):[k],t=fileTag(),files=[],done=[];
     ks.forEach(kk=>{const l=sendList().filter(c=>catOf(c)===kk);if(!l.length)return;const nm=kk==="dbz"?"dragonball":"pokemon";
       files.push({name:"lastpack-"+nm+"-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-"+nm+"-invoice-"+t+".txt",text:sendInvoice(l,catName(kk))});done.push(plural(l.length,catName(kk)+" cert"))});
@@ -4478,10 +4864,10 @@ function startQuickSelect(id){
   render();
 }
 document.addEventListener("click",e=>{if(lpSuppress&&e.target.closest("[data-act]")){lpSuppress=false;e.preventDefault();return}const t=e.target.closest("[data-act]");if(!t)return;const fn=actions[t.dataset.act];if(fn){e.preventDefault();fn(t.dataset.id,t,e)}});
-document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}else if(e.target.id==="pq"){(ui.pf=ui.pf||{q:"",sort:"new"}).q=e.target.value;paintPays()}});
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.dv){dropEdit(e.target.dataset.dv,e.target.value);return}if(e.target.id==="dropq"){D().q=e.target.value;D().more=0;dropRedraw();return}if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}else if(e.target.id==="pq"){(ui.pf=ui.pf||{q:"",sort:"new"}).q=e.target.value;paintPays()}});
 function paintBuys(){const box=$("#buylist");if(!box)return render();const w=VW(),cur=(ui.mf||{}).spend||"",list=w.spend,pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;box.innerHTML=buysList(pick)}
-document.addEventListener("change",e=>{const id=e.target.id;if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
-$("#csvin").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const mode=ui.importMode;const r=new FileReader();r.onload=()=>mode==="collectr"||(mode==="new"&&isCollectr(String(r.result)))?importCollectr(String(r.result),f.name):mode!=="new"&&isLastPack(String(r.result))?importLastPack(String(r.result)):mode==="sold"?importSoldCSV(String(r.result)):mode==="triumph"?importTriumphStatus(String(r.result)):importCSVText(String(r.result));r.readAsText(f)});
+document.addEventListener("change",e=>{const id=e.target.id;if(e.target.dataset&&e.target.dataset.dv){const k=e.target.dataset.dv,x=dropCons().find(x=>x.it.id===k);if(x){if(x.over){D().edits[k]=x.r.value;dropSave();toast("LastPack took it at "+money(x.r.value)+", so it can't go higher")}e.target.value=x.c.wait&&!x.ed?"":x.v.toFixed(2)}return}if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
+$("#csvin").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const mode=ui.importMode;const r=new FileReader();r.onload=()=>mode==="drop"?dropFile(String(r.result),f.name):mode==="collectr"||(mode==="new"&&isCollectr(String(r.result)))?importCollectr(String(r.result),f.name):mode!=="new"&&isLastPack(String(r.result))?importLastPack(String(r.result)):mode==="sold"?importSoldCSV(String(r.result)):mode==="triumph"?importTriumphStatus(String(r.result)):importCSVText(String(r.result));r.readAsText(f)});
 let awayAt=0;
 document.addEventListener("visibilitychange",()=>{if(!sb||!me)return;if(document.hidden){awayAt=Date.now();try{pc&&pc.untrack()}catch(e){}lastTrack=""}else{softRefresh();if(awayAt&&Date.now()-awayAt>20000)reconnectLive();else if(pcStatus!=="SUBSCRIBED"||rtStatus!=="SUBSCRIBED")retryLive(true);trackMe(true)}});
 window.addEventListener("online",()=>{if(sb&&me){softRefresh();reconnectLive()}});

@@ -178,9 +178,9 @@ async (cert) => {
   const grade = (t.match(/Grade: (\w+)/) || [])[1] || "";
   const profile = ((t.match(/Profile: ([^\n]*)/) || [])[1] || "").replace(/\s*\(Pop \d+\).*$/, "").replace(/\s*close\s*$/, "").trim();
   const all = q(".stat-item").filter(e => /^\s*Price/.test(e.innerText)).map(e => parseFloat(e.innerText.replace(/[^\d.]/g, ""))).filter(n => !isNaN(n));
-  // the 5 newest sales: date, where it sold, sale type, price and a link to the listing
+  // the 15 newest sales (the drop off page needs the ones from before LastPack took a slab): date, where it sold, sale type, price and a link to the listing
   const rows = q(".list-item").filter(r => [...r.querySelectorAll(".stat-item")].some(e => /^\s*Price/.test(e.innerText)));
-  const recent = rows.slice(0, 5).map(r => {
+  const recent = rows.slice(0, 15).map(r => {
     const st = k => { const e = [...r.querySelectorAll(".stat-item")].find(e => e.innerText.trim().startsWith(k)); return e ? e.innerText.trim().slice(k.length).trim() : ""; };
     const lines = r.innerText.split("\n").map(x => x.trim()).filter(Boolean), head = (lines[0] || "").split(" - ");
     const a = r.closest("a") || r.querySelector("a"), dt = new Date(st("Date Sold"));

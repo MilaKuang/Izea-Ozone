@@ -95,7 +95,7 @@ Sign-up stays off for everyone. Only admins can make logins.
    - Each consigned slab the repacker accepted gets locked at the repacker's value.
    - The consigner gets their category % of that value (87% for Pokemon slabs) and a "Sold, payout locked" push.
    - Admins see what the repacker paid us, what the consigner gets, and our profit. Consigners never see the repacker amount or the profit; those live in an admin-only table.
-   - The rate (LastPack 92% by default) is editable on the import screen and remembered.
+   - The rate is editable on the import screen and remembered. It is kept in the members-only settings table, never in this repo.
 6. **Pay:** Payouts > Locked > **Pay**. Enter the amount and date only once the money is actually sent, and set Paid by (Ozone by default, or Ferex). The consigner gets a push.
 
 Weeks start on the day set in Consigner portal > Settings (copied from the ledger's reset day). Claims stay in the week they were submitted in, and history is kept forever. Every list exports to CSV: the consigner's own claims from Profile, and everything (filtered by consigner, week, category and status) from Settings > Export.
