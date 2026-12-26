@@ -700,7 +700,7 @@ canvas.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 <div id="app"></div>
 <input type="file" id="csvin" accept=".csv,text/csv,text/plain" hidden>
 <script src="sound.js"></script>
-<script src="scan-feed.js?v=183"></script>
+<script src="scan-feed.js?v=184"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -1049,7 +1049,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=183;
+const APP_VERSION=184;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3702,7 +3702,7 @@ async function dropLoad(quiet){
     const certs=d.rows.map(r=>r.cert);
     const items=await all(chunk(certs,100).map(c=>withTO(sb.from("consign_items").select("id,cert,status,card_name,grader,grade,consigner_id,claim_id,pay_pct,rule_id,estimate_value,estimate_at,estimate_source,qc_value,final_value,final_payout,cl_green,cl_recent,cl_at,seq,image_url,photo_path").in("cert",c).neq("status","draft").order("seq",{ascending:false}),20000)));
     await sentPush();
-    const since=isoOf(new Date(Date.now()-120*864e5)),[typed,pays,sent]=await Promise.all([shareRead("consign_drop_prices","at"),shareRead("repacker_payments","paid_on"),shareRead("repacker_sent","sent_on",q=>q.gte("sent_on",since))]);
+    const since=isoOf(new Date(Date.now()-120*864e5)),[checks,typed,pays,sent]=await Promise.all([shareRead("consign_drop_checks","at"),shareRead("consign_drop_prices","at"),shareRead("repacker_payments","paid_on"),shareRead("repacker_sent","sent_on",q=>q.gte("sent_on",since))]);
     const inn=new Set(certs),gone=(sent||[]).map(s=>s.cert).filter(c=>!inn.has(c));
     const lost=await all(chunk(gone,100).map(c=>withTO(sb.from("consign_items").select("id,cert,status,card_name,consigner_id,estimate_value,qc_value,cl_green,seq").in("cert",c).neq("status","draft").order("seq",{ascending:true}),20000)));
     const ids=items.map(i=>i.id),who=[...new Set(items.concat(lost).map(i=>i.consigner_id))];
@@ -3713,6 +3713,9 @@ async function dropLoad(quiet){
       all(chunk([...new Set(items.map(i=>i.cert))],60).map(c=>withTO(sb.from("consign_price_requests").select("cert,cl_green,sales,finished_at").in("cert",c).eq("status","done").order("finished_at",{ascending:true}),20000)))]);
     d.hist=new Map();hist.forEach(h=>{if(+h.cl_green>0&&h.finished_at)(d.hist.get(h.cert)||d.hist.set(h.cert,[]).get(h.cert)).push(h)});
     d.pays=pays;d.sent=sent;d.lost=new Map(lost.map(i=>[i.cert,i]));dropMerge(typed);
+    // prices checked from here stay off the slab, where its consigner would see them, until it is locked (consign-20.sql)
+    const ck=new Map((checks||[]).map(c=>[c.item_id,c]));
+    items.forEach(i=>{const c=ck.get(i.id);if(c&&LIVE.includes(i.status)&&(!i.cl_at||c.at>i.cl_at)){i.cl_green=c.cl_green;i.cl_recent=c.recent;i.cl_at=c.at}});
     d.items=items;d.sales=new Map(sales.map(s=>[s.item_id,s]));d.who=new Map(prof.map(p=>[p.id,p.display_name||p.email||"Consigner"]));d.preq=new Set(preq.map(x=>x.cert)).size;d.err="";
   }catch(e){d.err=errText(e);if(!quiet)toast(d.err)}
   if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.dataset&&a.dataset.dv)))render()}
@@ -3938,14 +3941,22 @@ function dropLock(id){
   const n=g.todo.length,loss=g.todo.filter(x=>x.profit<0).length,li=(i,t,c)=>'<li'+(c?' class="'+c+'"':"")+">"+ic(i,17)+"<span>"+t+"</span></li>";
   const el=modal("<h2>"+(n?"Lock "+plural(n,"slab")+" for "+esc(g.name)+"?":"Record LastPack's price on "+plural(g.rec.length,"slab")+"?")+"</h2>"+
     (n?'<div class="dfig big">'+dropFig("Pays us "+d.rate+"%",money(sum(g.todo,x=>x.inn)))+dropFig("They get",money(sum(g.todo,x=>x.pay)))+dropFig("Our profit",money(sum(g.todo,x=>x.profit)),sum(g.todo,x=>x.profit)<0?"neg":"pos")+"</div>":"")+
-    '<ul class="dask">'+(n?li("lock",(n===1?"The payout locks":"Each payout locks")+", and "+esc(g.name)+" gets a Sold notification"+(n===1?"":" for each slab")+"."):"")+(n&&d.pays&&g.todo.some(x=>!dropPaid(x.r.cert,x.r.date))?li("money","You can pay "+esc(g.name)+" once LastPack's payment is logged."):"")+(loss?li("alert","We lose money on "+plural(loss,"slab")+".","neg"):"")+(g.rec.length?li("check",plural(g.rec.length,"slab")+" locked earlier "+(g.rec.length===1?"gets":"get")+" LastPack's price recorded. "+(g.rec.length===1?"Its payout doesn't":"Their payouts don't")+" change."):"")+(g.wait.length?li("ladder",plural(g.wait.length,"slab")+(g.wait.length===1?" stays":" stay")+" here until "+(g.wait.length===1?"it has":"they have")+" a price.","amb"):"")+"</ul>"+
+    '<ul class="dask">'+(n?li("lock",(n===1?"The payout locks":"Each payout locks")+", and "+esc(g.name)+" gets one Sold notification"+(n===1?"":" for all of them")+"."):"")+(n&&d.pays&&g.todo.some(x=>!dropPaid(x.r.cert,x.r.date))?li("money","You can pay "+esc(g.name)+" once LastPack's payment is logged."):"")+(loss?li("alert","We lose money on "+plural(loss,"slab")+".","neg"):"")+(g.rec.length?li("check",plural(g.rec.length,"slab")+" locked earlier "+(g.rec.length===1?"gets":"get")+" LastPack's price recorded. "+(g.rec.length===1?"Its payout doesn't":"Their payouts don't")+" change."):"")+(g.wait.length?li("ladder",plural(g.wait.length,"slab")+(g.wait.length===1?" stays":" stay")+" here until "+(g.wait.length===1?"it has":"they have")+" a price.","amb"):"")+"</ul>"+
     '<div class="actions"><button class="btn" id="dropok" type="button">'+(n?"Lock "+plural(n,"slab"):"Record price")+'</button><button class="btn sec" data-act="close-modal" type="button">Cancel</button></div>');
   $("#dropok",el).addEventListener("click",()=>{closeModal();dropLockGo(g)});
 }
 async function dropLockGo(g){
   const d=D();if(d.busy)return;const n=g.todo.length;
   d.busy=true;render();let ok=0;const bad=[],used=[],jobs=[...g.todo,...g.rec];
-  for(let k=0;k<jobs.length;k+=5)await Promise.all(jobs.slice(k,k+5).map(async x=>{
+  // all in one go, so the consigner gets one notification with the total (consign-20.sql). Without that update: one by one, as before
+  let one=false;
+  for(let k=0;k<jobs.length&&!one;k+=300){
+    const part=jobs.slice(k,k+300);let r;
+    try{r=await withTO(sb.rpc("consign_dropoff_many",{p_rows:part.map(x=>({item:x.it.id,value:x.r.value,date:x.r.date,consigner_value:x.live?x.v:null,basis:x.basis})),p_pct:d.rate,p_file:d.file}),60000)}catch(e){r={error:e}}
+    if(r.error){if(!k&&/consign_dropoff_many/.test(r.error.message||""))one=true;else{bad.push(...part.map(()=>errText(r.error)));continue}}
+    else{const o=new Set(r.data.ok);ok+=o.size;(r.data.bad||[]).forEach(b=>bad.push(b.error));part.forEach(x=>{if(o.has(x.it.id)&&d.edits[x.it.id]){delete d.edits[x.it.id];used.push(x.it.id)}})}
+  }
+  if(one)for(let k=0;k<jobs.length;k+=5)await Promise.all(jobs.slice(k,k+5).map(async x=>{
     let r;try{r=await withTO(sb.rpc("consign_dropoff",{p_item:x.it.id,p_value:x.r.value,p_pct:d.rate,p_date:x.r.date,p_file:d.file,p_consigner_value:x.live?x.v:null,p_basis:x.basis}),20000)}catch(e){r={error:e}}
     if(r.error)bad.push(/consign_dropoff/.test(errText(r.error))&&/find|exist/i.test(errText(r.error))?"Run consign-19.sql in Supabase first":errText(r.error));else{ok++;if(d.edits[x.it.id]){delete d.edits[x.it.id];used.push(x.it.id)}}}));
   if(used.length)await dropUp(used);
@@ -3967,9 +3978,11 @@ function dropOursSave(){
 async function dropCheck(){
   const d=D(),l=dropCheckList();if(!l.length)return;
   try{
-    const have=new Set();for(let k=0;k<l.length;k+=100){const r=await withTO(sb.from("consign_price_requests").select("cert").eq("purpose","qc").in("status",["pending","working"]).in("cert",l.slice(k,k+100).map(x=>x.it.cert)));if(r.error)throw r.error;r.data.forEach(x=>have.add(x.cert))}
-    const add=l.filter(x=>!have.has(x.it.cert)).map(x=>({cert:x.it.cert,purpose:"qc",item_id:x.it.id}));
-    for(let k=0;k<add.length;k+=100){const r=await withTO(sb.from("consign_price_requests").insert(add.slice(k,k+100)));if(r.error)throw r.error}
+    const ids=l.map(x=>x.it.cert),have=new Set(),old=e=>/quiet/.test(e.message||"")?new Error("Run consign-20.sql in Supabase first. Without it consigners would see the new prices"):e;
+    // one already waiting is made quiet too
+    for(let k=0;k<ids.length;k+=100){const r=await withTO(sb.from("consign_price_requests").update({quiet:true}).eq("purpose","qc").in("status",["pending","working"]).in("cert",ids.slice(k,k+100)).select("cert"));if(r.error)throw old(r.error);r.data.forEach(x=>have.add(x.cert))}
+    const add=l.filter(x=>!have.has(x.it.cert)).map(x=>({cert:x.it.cert,purpose:"qc",item_id:x.it.id,quiet:true}));
+    for(let k=0;k<add.length;k+=100){const r=await withTO(sb.from("consign_price_requests").insert(add.slice(k,k+100)));if(r.error)throw old(r.error)}
     toast(plural(l.length,"price check")+" queued. They run when the pricer computer is on, or tell Claude to run CL");
   }catch(e){toast(errText(e))}
   dropLoad(true);
