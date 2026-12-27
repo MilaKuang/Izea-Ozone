@@ -529,6 +529,7 @@ body.shell .toast{position:absolute}
 .pbrk{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px;font-size:12px;color:var(--mute)}
 .pbrk span:nth-child(even){text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums}
 .mftot{font-size:12px;color:var(--mute);text-align:right;margin:-2px 4px 8px}
+html.kbopen #app.shell #scroller::after{content:"";display:block;height:var(--kbh,0px)}
 html.kbopen .overlay:not(.fullscan){top:var(--vvt);bottom:auto;height:var(--vvh)}
 html.kbopen .overlay:not(.fullscan) .sheet{max-height:calc(var(--vvh) - 10px);padding-bottom:14px}
 html.kbopen .sheet .actions.stick{bottom:-14px;margin-bottom:-14px;padding-bottom:10px}
@@ -701,7 +702,7 @@ canvas.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 <div id="app"></div>
 <input type="file" id="csvin" accept=".csv,text/csv,text/plain" hidden>
 <script src="sound.js"></script>
-<script src="scan-feed.js?v=188"></script>
+<script src="scan-feed.js?v=189"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -823,6 +824,8 @@ async function softRefresh(){
   // while scanning not after every saved slab, that makes the scanner stutter: once every 15 s keeps up with the other phones
   const scanning=()=>!!document.querySelector(".overlay.fullscan");
   if(scanning()){ui.dirty=true;if(!scanSync)scanSync=setTimeout(()=>{scanSync=0;if(scanning())loadAll().catch(()=>{})},15000);return}
+  // typing a price in Drop off: every save comes back as a change, so wait until they leave the box
+  if(dropTyping()){D().late=true;return}
   try{await loadAll()}catch(e){return}
   if(document.querySelector(".overlay")){ui.dirty=true;return}
   const a=document.activeElement;
@@ -1050,7 +1053,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=188;
+const APP_VERSION=189;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3625,10 +3628,13 @@ function dropCons(){
   d.rows.forEach(r=>{const l=by.get(r.cert);if(!l)return;
     // a slab can come back in a later claim: the one LastPack took is the one already sold that day, else the live one
     const it=l.find(i=>{const s=d.sales.get(i.id);return s&&s.sold_date===r.date})||l.find(i=>LIVE.includes(i.status)||i.status==="locked")||l.find(i=>i.status==="paid")||l[0];
-    const live=LIVE.includes(it.status),done=it.status==="locked"||it.status==="paid",c=dropCalc(r,it),e=d.edits[it.id],ed=live&&e>0,over=ed&&e>r.value,sale=d.sales.get(it.id)||null;
-    const v=done?+it.final_value:ed?Math.min(+e,r.value):c.v,pay=done?+it.final_payout:round2(v*(+it.pay_pct)/100),inn=sale?+sale.amount:round2(r.value*d.rate/100);
-    out.push({r,it,c,o:dropOrig(r,it),live,done,sale,ed,over,v,pay,inn,profit:round2(inn-pay),ready:live&&r.status==="received"&&r.value>0&&(ed||!c.wait),basis:ed&&+e<=r.value?"":over?"LastPack":c.basis})});
+    out.push(dropOne(r,it))});
   return out;
+}
+function dropOne(r,it){
+    const d=D(),live=LIVE.includes(it.status),done=it.status==="locked"||it.status==="paid",c=dropCalc(r,it),e=d.edits[it.id],ed=live&&e>0,over=ed&&e>r.value,sale=d.sales.get(it.id)||null;
+    const v=done?+it.final_value:ed?Math.min(+e,r.value):c.v,pay=done?+it.final_payout:round2(v*(+it.pay_pct)/100),inn=sale?+sale.amount:round2(r.value*d.rate/100);
+    return{r,it,c,o:dropOrig(r,it),live,done,sale,ed,over,v,pay,inn,profit:round2(inn-pay),ready:live&&r.status==="received"&&r.value>0&&(ed||!c.wait),basis:ed&&+e<=r.value?"":over?"LastPack":c.basis};
 }
 function dropOurs(){
   const d=D(),all=[state.week,...state.history],m=lpMatch(d.rows.map(r=>({cert:r.cert,value:r.value,name:r.name,grade:r.grade,date:r.date,status:r.status})),all);
@@ -3717,7 +3723,8 @@ async function dropSyncGo(){
   }catch(e){}
 }
 async function dropLoad(quiet){
-  const d=D(),first=!d.looked;await dropSync();if(d.up)await dropSync();
+  const d=D();if(quiet&&dropTyping()){d.late=true;return}
+  const first=!d.looked;await dropSync();if(d.up)await dropSync();
   if(!d.rows.length){if(first&&ui.lpOnly&&ui.tab==="drop")render();return}
   const chunk=(l,n)=>{const o=[];for(let i=0;i<l.length;i+=n)o.push(l.slice(i,i+n));return o};
   const all=async q=>{const rs=await Promise.all(q);const bad=rs.find(r=>r.error);if(bad)throw bad.error;return rs.flatMap(r=>r.data||[])};
@@ -3741,7 +3748,7 @@ async function dropLoad(quiet){
     items.forEach(i=>{const c=ck.get(i.id);if(c&&LIVE.includes(i.status)&&(!i.cl_at||c.at>i.cl_at)){i.cl_green=c.cl_green;i.cl_recent=c.recent;i.cl_at=c.at}});
     d.items=items;d.sales=new Map(sales.map(s=>[s.item_id,s]));d.who=new Map(prof.map(p=>[p.id,p.display_name||p.email||"Consigner"]));d.preq=new Set(preq.map(x=>x.cert)).size;d.err="";
   }catch(e){d.err=errText(e);if(!quiet)toast(d.err)}
-  if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.id==="dropsort"||a.dataset&&a.dataset.dv)))render()}
+  if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.id==="dropsort"||a.dataset&&a.dataset.dv)))render();else if(dropTyping())d.late=true}
   clearTimeout(d.t);if(d.preq)d.t=setTimeout(()=>{if(ui.tab==="drop"&&!document.hidden)dropLoad(true)},20000);
 }
 function dropFile(text,name){
@@ -3948,18 +3955,37 @@ function dropBar(){
   return "";
 }
 const dropCheckList=()=>dropCons().filter(x=>x.live&&x.r.status==="received");
-// typing a value only redraws that slab's numbers and its consigner's totals, so the keyboard stays up
+// typing only touches that slab's own numbers, nothing that can move the box. Totals and the wording follow once the typing stops
+let dropCur=null,dropTT=0;
+const dropPut=(k,h)=>{const e=document.getElementById(k);if(e&&e.innerHTML!==h)e.innerHTML=h};
 function dropEdit(id,val){
-  const d=D(),n=parseMoney(val);if(n>0)d.edits[id]=round2(n);else delete d.edits[id];d.by[id]="";dropPush(id,true);dropPaint(id);
+  const d=D(),n=parseMoney(val);if(n>0)d.edits[id]=round2(n);else delete d.edits[id];d.by[id]="";d.dirty[id]=1;
+  if(!dropCur||dropCur.id!==id||dropCur.items!==d.items){const x=dropCons().find(x=>x.it.id===id);if(!x)return;dropCur={id,r:x.r,it:x.it,items:d.items}}
+  dropPaintNums(dropOne(dropCur.r,dropCur.it));
+  clearTimeout(dropTT);dropTT=setTimeout(()=>{dropPush(id);dropPaint(id,true)},900);
 }
-function dropPaint(id){
-  const g=dropGroups().find(g=>g.l.some(x=>x.it.id===id));if(!g)return;const x=g.l.find(x=>x.it.id===id),put=(k,h)=>{const e=document.getElementById(k);if(e)e.innerHTML=h};
-  put("dv-"+id,dropVal(x));put("dp-"+id,dropCompare(x));put("dm-"+id,dropMoney(x));put("dk-"+id,dropPrices(x));put("dg-"+id,esc(dropGap(x)));const ub=document.getElementById("du-"+id);if(ub)ub.hidden=!x.ed;
-  const w=document.getElementById("dw-"+id);if(w){w.textContent=dropWhy(x);w.classList.toggle("amb",x.c.wait&&!x.ed)}
-  if(D().cid===g.id){put("dropsum",dropTotals(g));put("dropchips",dropChips(g));const p=document.querySelector(".dsum .dprog");if(p)p.outerHTML=dropProg(g)}
+function dropPaintNums(x){const id=x.it.id;dropPut("dv-"+id,dropVal(x));dropPut("dp-"+id,dropCompare(x));dropPut("dm-"+id,dropMoney(x));dropPut("dk-"+id,dropPrices(x));const ub=document.getElementById("du-"+id);if(ub)ub.hidden=!x.ed}
+// whatever changes height above the box, the box stays where it is on the screen
+function dropStill(id,fn){
+  const sc=$("#scroller"),q=()=>document.querySelector('[data-dv="'+id+'"]')||document.querySelector('.dslab[data-row="'+id+'"]'),e=q(),t=e&&e.getBoundingClientRect().top;fn();
+  const n=q();if(sc&&e&&n){const m=n.getBoundingClientRect().top-t;if(Math.abs(m)>.5)sc.scrollTop+=m}
+}
+const dropTyping=()=>{const a=document.activeElement;return !!(a&&a.dataset&&a.dataset.dv)};
+document.addEventListener("focusout",e=>{
+  const id=e.target&&e.target.dataset&&e.target.dataset.dv;if(!id)return;
+  if(dropTT){clearTimeout(dropTT);dropTT=0;if(D().dirty[id])dropPush(id)}
+  // a moment later, so a tap on a button lands before anything is redrawn
+  setTimeout(()=>{if(dropTyping())return;dropCur=null;if(ui.lpOnly==="drop"&&document.getElementById("dw-"+id))dropPaint(id);if(D().late){D().late=false;softRefresh()}},300);
+});
+function dropPaint(id,typing){dropStill(id,()=>dropPaintAll(id,typing))}
+function dropPaintAll(id,typing){
+  const g=dropGroups().find(g=>g.l.some(x=>x.it.id===id));if(!g)return;const x=g.l.find(x=>x.it.id===id);
+  dropPaintNums(x);
+  const w=document.getElementById("dw-"+id);if(!typing)dropPut("dg-"+id,esc(dropGap(x)));if(w&&!typing){w.textContent=dropWhy(x);w.classList.toggle("amb",x.c.wait&&!x.ed)}
+  if(D().cid===g.id){dropPut("dropsum",dropTotals(g));dropPut("dropchips",dropChips(g));const p=document.querySelector(".dsum .dprog");if(p)p.outerHTML=dropProg(g)}
   dropBarPaint();
 }
-function dropBarPaint(){const b=document.getElementById("dropbar"),h=dropBar();if(b)b.outerHTML=h;else if(h&&$("#scroller"))$("#scroller").insertAdjacentHTML("afterend",h)}
+function dropBarPaint(){const b=document.getElementById("dropbar"),h=dropBar();if(b){if(b.outerHTML!==h)b.outerHTML=h}else if(h&&$("#scroller"))$("#scroller").insertAdjacentHTML("afterend",h)}
 const dropSet=(id,v)=>{const x=dropCons().find(x=>x.it.id===id);if(!x)return;if(v==null||(!x.c.wait&&round2(v)===x.c.v))delete D().edits[id];else D().edits[id]=round2(v);D().by[id]="";dropPush(id);const i=document.querySelector('[data-dv="'+id+'"]'),n=dropCons().find(x=>x.it.id===id);if(i)i.value=n.c.wait&&!n.ed?"":n.v.toFixed(2);dropPaint(id)};
 function dropRedraw(){const l=$("#droplist");if(!l)return render();l.innerHTML=dropList();hydrateThumbs(l);dropPics(l)}
 // rate: rarely changes, so it lives behind the number it affects
@@ -4944,12 +4970,17 @@ window.addEventListener("online",()=>{if(sb&&me){softRefresh();reconnectLive()}}
 // when the iPhone keyboard is up, fit open forms into the visible area and keep the box being typed in on screen
 function applyKeyboard(vh,vt){
   const de=document.documentElement,kb=Math.max(0,window.innerHeight-vh-vt);
-  if(kb>80){de.classList.add("kbopen");de.style.setProperty("--vvh",vh+"px");de.style.setProperty("--vvt",vt+"px")}
+  if(kb>80){de.classList.add("kbopen");de.style.setProperty("--vvh",vh+"px");de.style.setProperty("--vvt",vt+"px");de.style.setProperty("--kbh",Math.round(window.innerHeight-vh)+"px")}
   else de.classList.remove("kbopen");
   return kb>80;
 }
 function keepFieldVisible(){
   const a=document.activeElement;if(!a||!a.closest)return;
+  // a box on the page itself: lift it above the keyboard, or iOS drags the whole page on every key to show it
+  const sc=a.closest("#scroller"),vv=window.visualViewport;
+  if(sc&&vv&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&document.documentElement.classList.contains("kbopen")){
+    const r=a.getBoundingClientRect(),top=Math.max(vv.offsetTop,sc.getBoundingClientRect().top),bot=vv.offsetTop+vv.height;
+    if(r.bottom>bot-76||r.top<top+8)sc.scrollTop+=Math.round(r.top-top-(bot-top)*.4);return}
   const sh=a.closest(".sheet");if(!sh||sh.classList.contains("fullscan")||!/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   const r=a.getBoundingClientRect(),sr=sh.getBoundingClientRect(),pad=70;
   if(r.bottom>sr.bottom-pad||r.top<sr.top+20)sh.scrollTop+=r.top-sr.top-sr.height/3;
