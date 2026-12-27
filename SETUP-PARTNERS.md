@@ -4,7 +4,7 @@ The consigner portal lives at `/partner/`. It's a separate area from the Repack 
 
 - **Admins** are the three Repack Ledger logins: Alex, Mila and Izea. After signing in they pick Repack Ledger or Consigner portal. They can tick "Always open my choice on this phone" to skip the picker.
 - **Consigners** only ever open their portal. If one signs in at the main address, they get sent to `/partner/`. Row level security keeps them out of every ledger table, other consigners' rows and admin settings.
-- **Slabs only for now.** Pokemon and Dragon Ball singles are saved in the rules but switched off.
+- **Slabs and singles.** Singles come in as a Collectr CSV, one lot per category (consign-24.sql). The Collectr total is an estimate; an admin enters the TCGplayer machine total at QC and that is what gets paid.
 
 ## Files to put in GitHub
 

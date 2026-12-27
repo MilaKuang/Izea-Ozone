@@ -519,13 +519,14 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 .tbr{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 2px;margin:0;border-bottom:1px solid var(--line);cursor:pointer;color:inherit;font-weight:400}.tbr:last-child{border-bottom:0}
 .tbr input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--acc)}.tbr>:not(input){pointer-events:none}.tbr span b{display:block;font-weight:600}.tbr span small{color:var(--mute)}
 .tbf{position:sticky;bottom:0;box-shadow:0 60px 0 var(--card);background:var(--card);padding:12px 0 4px;display:grid;gap:8px}.tbf p{margin:0;text-align:center}.tbf .dz{color:var(--neg)}
+.lotadd{margin:0 0 6px}.grade.lotg{gap:4px;background:var(--chip);color:var(--ink2)}.grade.lotg small{font-size:11px}.lskip{margin:10px 2px 0}.lskip summary{cursor:pointer;font-weight:600;padding:8px 0}.lack{margin:14px 2px 10px}.acq{margin-top:12px}.acq .actions{margin-top:10px}
 </style>
 </head>
 <body>
 <div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=186"></script>
+<script src="../scan-feed.js?v=187"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -539,6 +540,11 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const round2=n=>Math.round((+n||0)*100)/100;
 const money=(n,dp)=>n==null||n===""||isNaN(+n)?"":"$"+(+n).toLocaleString("en-US",{minimumFractionDigits:dp===0?0:2,maximumFractionDigits:dp===0?0:2});
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
+// a list of items (or their ids) in words: a Collectr upload is one singles lot
+const isLot=i=>!!i&&i.kind==="single";
+const unit=l=>{const n=l.length,s=l.filter(x=>isLot(typeof x==="string"?itemById(x):x)).length;return!s?plural(n,"slab"):s===n?plural(n,"singles lot"):plural(n-s,"slab")+" and "+plural(s,"singles lot")};
+const lotN=i=>+((i.details||{}).counted||(i.details||{}).count)||0;
+const lotIds=l=>l.filter(isLot).map(i=>i.id);
 const plural=(n,w,p)=>n+" "+(n===1?w:(p||w+"s"));
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dOf=iso=>{const [y,m,d]=String(iso).slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
@@ -635,7 +641,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=186;
+const APP_VERSION=187;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -715,6 +721,8 @@ async function loadAll(){
     S.lpcov=new Map();(S.lpays||[]).forEach(p=>Object.entries(p.certs||{}).forEach(([c,d])=>{S.lpcov.has(c)?S.lpcov.get(c).push(dayN(d)):S.lpcov.set(c,[dayN(d)])}));
     try{const f=await allRows(()=>sb.from("repacker_sent").select("cert,sent_on").order("cert"));S.sent=f.error?null:new Map((f.data||[]).map(x=>[x.cert,x.sent_on]))}catch(e){S.sent=null}
     if(S.sent)sentPush(sentOld())}
+  // name and email requests: off until consign-24.sql has been run
+  try{const a=await sb.from("consign_account_requests").select("*").order("id",{ascending:false}).limit(200);S.acct=a.error?null:a.data||[]}catch(e){S.acct=null}
   try{const a=await sb.from("consign_announcements").select("*").order("created_at",{ascending:false});S.ann=a.error?[]:a.data||[]}catch(e){S.ann=[]}
   await signPhotos(i=>!i.image_url);
   S.loaded=true;
@@ -764,7 +772,7 @@ document.addEventListener("focusout",flushDirty);
 const typingIn=()=>{const a=document.activeElement;return!!a&&a.matches&&a.matches("#app input,#app select,#app textarea")};
 function subscribe(){
   const ch=sb.channel("consign-live");
-  ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"].concat(S.lpays?["repacker_payments"]:[]):[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
+  ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"].concat(S.lpays?["repacker_payments"]:[]):[]).concat(S.acct?["consign_account_requests"]:[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
   ch.on("postgres_changes",{event:"INSERT",schema:"public",table:"consign_messages"},e=>gotMessage(e.new));
   ch.subscribe();
 }
@@ -837,7 +845,7 @@ const draftItems=()=>mine().filter(i=>i.status==="draft");
 const statusPill=(it,admin)=>{const s=STATUS[it.status]||{l:it.status,t:""};return'<span class="pill '+s.t+'">'+esc(admin?ADMIN_STATUS[it.status]:s.l)+"</span>"};
 function slabRow(it,opt){
   const v=valOf(it),g=gradeOf(it);
-  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||("Cert "+it.cert))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+(opt&&opt.admin&&dupsOf(it).some(x=>/^Duplicate/.test(x))?'<span class="pill bad">Duplicate</span>':"")+'</span></span>'+
+  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||(it.cert?"Cert "+it.cert:""))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+(opt&&opt.admin&&dupsOf(it).some(x=>/^Duplicate/.test(x))?'<span class="pill bad">Duplicate</span>':"")+'</span></span>'+
     (g?'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(g)+"</b></span>":"")+
     '<span class="amt"><b>'+(v.p!=null?money(v.p):'<span class="tiny">Pending</span>')+"</b><small>"+esc(v.k==="Price pending"?"price pending":it.status==="paid"?"paid":v.k.toLowerCase())+"</small></span>"+
     (opt&&opt.rm?'<span class="rm" data-act="rm-item" data-id="'+it.id+'" role="button" aria-label="Remove">'+ic("x",18)+"</span>":"")+"</button>";
@@ -940,9 +948,9 @@ const stepLegend=l=>'<div class="steps">'+stepsOf(l).map(x=>'<span><i class="s-'
 // what a consigner should expect next, from the step that is furthest behind
 function nextStep(c,l){
   const n=st=>l.filter(i=>i.status===st).length,has=n("submitted")?"submitted":n("approved")?"approved":n("received")?"received":n("qc_passed")?"qc_passed":n("locked")?"locked":n("paid")?"paid":"";
-  return{submitted:"We're looking over "+plural(n("submitted"),"slab")+". You'll hear back once they're approved.",
-    approved:c.delivery==="ship"?(c.tracking?"We're waiting for your package to arrive.":"Ship your slabs, then add the tracking number."):"Bring your slabs to drop-off. We scan each one in when we get them.",
-    received:"We have "+plural(n("received"),"slab")+" and are setting the final price on each.",
+  return{submitted:"We're looking over "+unit(l.filter(i=>i.status==="submitted"))+". You'll hear back once we're done.",
+    approved:c.delivery==="ship"?(c.tracking?"We're waiting for your package to arrive.":"Ship everything, then add the tracking number."):"Bring everything to drop-off. We check it in when we get it.",
+    received:"We have "+unit(l.filter(i=>i.status==="received"))+" and are setting the final price"+(l.some(i=>i.status==="received"&&isLot(i))?". Singles go through our TCGplayer machine first.":" on each."),
     qc_passed:"Priced and up for sale. We pay you once we're paid for them.",
     locked:"Sold. "+money(round2(sum(l.filter(i=>i.status==="locked"),owedOf)))+" is coming to you next.",paid:"All paid."}[has]||""}
 const daysOld=ts=>ts?Math.max(0,Math.floor((Date.now()-new Date(ts))/864e5)):0;
@@ -962,7 +970,7 @@ function claimState(l){
 function claimRow(c,l,admin){
   const b=books(l),st=claimState(l),dt=c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"";
   const exp=round2(b.pipe+b.waiting+b.owed),amt=admin?(b.soldN?[b.profit,"profit",b.profit<0?"neg":"pos"]:b.paid?[b.paid,"paid"]:[exp,"est. payout"]):b.paid?[b.paid,exp?"paid so far":"paid to you"]:[exp,"est. payout"];
-  return'<button class="person crow" data-claim="'+c.id+'"><span class="main"><span class="crt"><b>'+(admin&&S.tab!=="people"&&!S.sheetFor?esc(profOf(c.consigner_id).display_name)+' <span class="tiny">claim #'+esc(c.seq)+"</span>":"Claim #"+esc(c.seq))+'</b><span class="pill '+st.t+'">'+esc(st.l)+'</span></span><small>'+esc([dt,plural(l.length,"slab"),(b.pipeN?"est. market ":"market ")+money(b.allMkt)].join(" | "))+"</small>"+stepBar(l)+'<small>'+esc(stepText(l))+'</small></span><span class="amt"><b class="num '+(amt[2]||"")+'">'+money(amt[0])+"</b><small>"+amt[1]+"</small></span></button>";
+  return'<button class="person crow" data-claim="'+c.id+'"><span class="main"><span class="crt"><b>'+(admin&&S.tab!=="people"&&!S.sheetFor?esc(profOf(c.consigner_id).display_name)+' <span class="tiny">claim #'+esc(c.seq)+"</span>":"Claim #"+esc(c.seq))+'</b><span class="pill '+st.t+'">'+esc(st.l)+'</span></span><small>'+esc([dt,unit(l),(b.pipeN?"est. market ":"market ")+money(b.allMkt)].join(" | "))+"</small>"+stepBar(l)+'<small>'+esc(stepText(l))+'</small></span><span class="amt"><b class="num '+(amt[2]||"")+'">'+money(amt[0])+"</b><small>"+amt[1]+"</small></span></button>";
 }
 function weekBar(){
   const weeks=[...new Set([S.week,...S.items.map(i=>i.week_start).filter(Boolean)])].sort().reverse();
@@ -973,31 +981,33 @@ function weekBar(){
 // ---------- consigner: home ----------
 function cHome(){
   const items=mine(),draft=draftItems(),sent=items.filter(i=>i.status!=="draft"),b=books(sent);
-  let h='<section class="hero"><span class="lbl">Market value you gave us</span><span class="big num">'+money(b.allMkt)+'</span><small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab")+" passed QC | estimate until then":plural(b.n,"slab")+" passed QC")+'</small>'+
+  let h='<section class="hero"><span class="lbl">Market value you gave us</span><span class="big num">'+money(b.allMkt)+'</span><small>'+(b.pipeN?b.n+" of "+(b.n+b.pipeN)+" passed QC | estimate until then":b.n+" passed QC")+'</small>'+
     '<div class="hgrid"><div><span>Paid to you</span><b class="num">'+money(b.paid)+'</b></div><div><span>Owed to you</span><b class="num">'+money(b.owed)+'</b></div><div><span>Waiting on sale</span><b class="num">'+money(b.waiting)+'</b></div><div><span>In review and QC</span><b class="num">'+money(b.pipe)+"<em>"+b.pipeN+"</em></b></div></div></section>";
   const live=(S.ann||[]).filter(annLive);if(live.length)h+=annCards(live);
-  h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>";
+  h+='<div class="cta"><button class="btn big" data-act="scan">'+ic("scan",24)+'Scan a slab</button><button class="btn big sec" data-act="type-cert" aria-label="Type a cert number">'+ic("keyboard",24)+"</button></div>"+(lotRulesOn().length?'<button class="btn big sec block lotadd" data-act="add-lot">'+ic("cards",22)+"Add singles from Collectr</button>":"");
   if(draft.length){
     const tot=round2(sum(draft,i=>i.est_payout)),pend=draft.filter(i=>i.estimate_value==null).length;
-    h+='<div class="sech"><h3>Your claim</h3><span class="tiny">Not sent yet</span></div><div class="box"><div class="boxh"><h3 class="num">'+plural(draft.length,"slab")+" | "+money(tot)+'<span class="est">Estimate</span></h3>'+(pend?"<small>"+pend+" price"+(pend===1?"":"s")+" pending</small>":"")+"</div>"+draft.map(i=>slabRow(i,{rm:true})).join("")+
+    h+='<div class="sech"><h3>Your claim</h3><span class="tiny">Not sent yet</span></div><div class="box"><div class="boxh"><h3 class="num">'+unit(draft)+" | "+money(tot)+'<span class="est">Estimate</span></h3>'+(pend?"<small>"+pend+" price"+(pend===1?"":"s")+" pending</small>":"")+"</div>"+draft.map(i=>slabRow(i,{rm:true})).join("")+
       '<div class="actions"><button class="btn block" data-act="review-claim">'+ic("check",20)+"Review and submit</button></div>"+"</div>";
   }
   const myClaims=S.claims.filter(c=>c.status==="submitted"&&c.consigner_id===(S.viewAs||S.me.id)).sort((a,c)=>String(c.submitted_at).localeCompare(String(a.submitted_at)));
   h+='<div class="sech"><h3>Your claims</h3>'+(sent.length?'<button class="lk" data-tab="items">All slabs</button>':"")+"</div>";
-  h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+"Scan a PSA slab to see what we'll pay for it."+"</div>";
+  h+=myClaims.length?'<div class="list">'+myClaims.map(c=>claimRow(c,sent.filter(i=>i.claim_id===c.id),false)).join("")+"</div>":'<div class="empty"><b>No claims yet</b>'+(lotRulesOn().length?"Scan a PSA slab or upload a Collectr CSV to see what we'll pay.":"Scan a PSA slab to see what we'll pay for it.")+"</div>";
   setTimeout(wireClaims,0);
   const pays=myPayouts().slice().sort((a,c)=>String(c.paid_date).localeCompare(String(a.paid_date))||String(c.created_at).localeCompare(String(a.created_at)));
   if(pays.length){const fresh=pays.filter(x=>Date.now()-new Date(x.created_at)<7*864e5);
     h+='<div class="sech"><h3>Your payouts</h3><span class="tiny">'+money(sum(pays,x=>x.amount))+" total</span></div>"+(fresh.length?'<p class="tiny" style="margin:-4px 2px 8px">New: '+fresh.map(x=>money(x.amount)).join(", ")+". Tap one for the statement, then download it as a PDF or CSV.</p>":"")+'<div class="list">'+pays.slice(0,S.payN||5).map(payRowH).join("")+"</div>"+(pays.length>(S.payN||5)?'<button class="btn sec block" style="margin-top:8px" data-act="pay-more">Show more</button>':"");}
-  const act=S.rules.filter(r=>r.active&&r.kind==="slab"),pid=S.viewAs||S.me.id;
+  const act=S.rules.filter(r=>r.active),pid=S.viewAs||S.me.id;
   h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+rateFor(r,pid)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
-  h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, lock the amount once we are paid for it, and pay you that locked amount.</p>';
+  h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, and pay singles on what our TCGplayer machine counts. We lock the amount once we are paid for it, and pay you that locked amount.</p>';
   return h;
 }
 function ruleBlurb(r){
   const b=[];if(r.graders&&r.graders.length)b.push(r.graders.join(", ")+" only");
   if(r.min_grade!=null)b.push((r.graders[0]||"PSA")+" "+(+r.min_grade)+" or higher");
   if(r.languages&&r.languages.length)b.push(r.languages.join(" or "));
+  if(r.kind==="single"){if((r.conditions||[]).length)b.push(r.conditions.map(c=>({NM:"Near Mint",LP:"Lightly Played",MP:"Moderately Played",HP:"Heavily Played",DMG:"Damaged"}[c]||c)).join(" or "));if(r.release_label)b.push(r.release_label);if(r.rarity_label)b.push(r.rarity_label);if(+r.min_value>0)b.push("from "+money(r.min_value,0));
+    if(Object.keys(r.excluded_rarities||{}).length)b.push("no gold, rainbow or stamped cards");if(r.sku_weekly_limit)b.push("up to "+r.sku_weekly_limit+" of the same card")}
   if(r.required_label)b.push(r.required_label);
   Object.values(r.excluded_sets||{}).forEach(x=>b.push(x.replace(/ not accepted$/," excluded")));
   if(r.max_value!=null)b.push("up to "+money(r.max_value,0));
@@ -1012,7 +1022,7 @@ const longD=iso=>iso?shortD(iso)+", "+String(iso).slice(0,4):"";
 const payItems=x=>S.items.filter(i=>i.payout_id===x.id).sort((a,b)=>a.seq-b.seq);
 const payName=x=>"payout-"+(profOf(x.consigner_id).display_name||"consigner").replace(/[^\w]+/g,"-").toLowerCase()+"-"+x.paid_date;
 function payInfo(x){const c=S.claims.find(k=>k.id===x.claim_id)||{},l=payItems(x),p=profOf(x.consigner_id);
-  return{c,l,p,rows:l.map(i=>({name:nameOf(i),cert:i.cert||"",grade:((i.grader||"PSA")+" "+(gradeOf(i)||"")).trim(),value:mktOf(i),pct:+i.pay_pct,pay:owedOf(i)})),meta:[["Paid to",p.display_name],["Date",longD(x.paid_date)],["Amount",money(x.amount)],["Method",x.method||(p.payout_type?payLabel(p):"")],["Paid by",x.paid_by],["Claim","#"+(c.seq||"")],["Slabs",String(l.length)]].concat(x.note?[["Note",x.note]]:[])}}
+  return{c,l,p,rows:l.map(i=>({name:nameOf(i),cert:i.cert||"",grade:isLot(i)?setLine(i):((i.grader||"PSA")+" "+(gradeOf(i)||"")).trim(),value:mktOf(i),pct:+i.pay_pct,pay:owedOf(i)})),meta:[["Paid to",p.display_name],["Date",longD(x.paid_date)],["Amount",money(x.amount)],["Method",x.method||(p.payout_type?payLabel(p):"")],["Paid by",x.paid_by],["Claim","#"+(c.seq||"")],[l.some(isLot)?"Items":"Slabs",String(l.length)]].concat(x.note?[["Note",x.note]]:[])}}
 // the one rate this payout used, or blank when slabs had different rates
 const payRate=d=>{const u=[...new Set(d.rows.map(r=>r.pct))];return u.length===1?u[0]+"%":""};
 function payCSV(x){const d=payInfo(x),q=v=>{v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -1063,7 +1073,7 @@ function ciList(){
   const all=mine().filter(i=>i.status!=="draft"),f=FILTERS.find(x=>x[0]===S.filter)||FILTERS[0],t=all.length>12?(S.ciq||"").trim():"",list=all.filter(f[2]).filter(i=>!t||has(i,t));
   if(!list.length)return'<div class="empty"><b>Nothing here</b>'+(t?"No slabs match that search.":all.length?"No slabs with this status.":"Slabs you submit show up here.")+"</div>";
   const by=new Map();list.forEach(i=>{by.has(i.claim_id)?by.get(i.claim_id).push(i):by.set(i.claim_id,[i])});
-  return[...by].map(([id,l])=>{const c=claimById(id)||{};return'<div class="sech"><h3>Claim #'+esc(c.seq||"")+'</h3><span class="tiny num">'+esc((c.submitted_at?shortD(isoOf(new Date(c.submitted_at)))+" | ":"")+plural(l.length,"slab"))+" | "+money(sum(l,i=>valOf(i).p))+'</span></div><div class="list" data-all="'+idsOf(l)+'">'+capRows("c:"+id,l,i=>slabRow(i))+"</div>"}).join("");
+  return[...by].map(([id,l])=>{const c=claimById(id)||{};return'<div class="sech"><h3>Claim #'+esc(c.seq||"")+'</h3><span class="tiny num">'+esc((c.submitted_at?shortD(isoOf(new Date(c.submitted_at)))+" | ":"")+unit(l))+" | "+money(sum(l,i=>valOf(i).p))+'</span></div><div class="list" data-all="'+idsOf(l)+'">'+capRows("c:"+id,l,i=>slabRow(i))+"</div>"}).join("");
 }
 function ciPaint(){const b=$("#cil");if(b){b.innerHTML=ciList();rvBind(b)}}
 
@@ -1075,6 +1085,8 @@ function cProfile(){
   h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(
     '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
   {
+    if(S.acct){const pend=f=>S.acct.find(q=>q.user_id===p.id&&q.field===f&&q.status==="pending"),row=(f,l,icn)=>{const q=pend(f);return'<button class="mi" data-act="ask-'+f+'">'+ic(icn)+"<span>"+(q?l+" change requested":"Request "+(f==="email"?"an email":"a name")+" change")+"</span><em>"+esc(q?q.value:f==="email"?p.email||"":p.display_name)+"</em></button>"};
+      h+='<div class="menu">'+row("name","Name","user")+row("email","Email","edit")+"</div>"}
     h+='<div class="menu"><button class="mi" data-act="push">'+ic("bell")+'<span>Notifications</span><em id="pushst">Checking</em></button><button class="mi" data-act="export-mine">'+ic("download")+'<span>Export my claims (CSV)</span></button><button class="mi" data-act="change-pw">'+ic("lock")+'<span>Change password</span></button><button class="mi" data-act="welcome">'+ic("check")+'<span>Run account setup again</span><em>payout, photo, password</em></button><button class="mi dz" data-act="sign-out">'+ic("logout")+"<span>Sign out</span></button></div>";
     if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)h+='<div class="box"><h3>Get notified on iPhone</h3><p class="hint">Tap Share, then Add to Home Screen, and open Consign from your Home Screen. iPhone needs iOS 16.4 or newer for notifications.</p></div>';
   }
@@ -1085,6 +1097,24 @@ function cProfile(){
   return h;
 }
 
+
+// a consigner asks for a new name or login email; an admin approves it (consign-24.sql)
+function askChange(f){
+  if(S.viewAs){toast("Read-only view");return}
+  const p=profOf(S.me.id),em=f==="email",q=(S.acct||[]).find(x=>x.user_id===p.id&&x.field===f&&x.status==="pending"),last=(S.acct||[]).find(x=>x.user_id===p.id&&x.field===f&&x.status==="denied");
+  const el=sheet("<h2>"+(em?"Change your email":"Change your name")+'</h2><p class="hint">'+(em?"This is the email you sign in with. We approve the change first, and your password stays the same.":"This is the name we see on your claims and payouts. We approve the change first.")+"</p>"+
+    (q?'<div class="verdict wait"><div class="vt">'+ic("history",18)+"Waiting for approval</div><p>"+esc(q.value)+"</p></div>":last&&daysOld(last.decided_at)<14?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+esc(last.value)+" wasn't approved</div>"+(last.reason?"<p>"+esc(last.reason)+"</p>":"")+"</div>":"")+
+    '<label for="acv">'+(em?"New email":"New name")+'</label><input id="acv" type="'+(em?"email":"text")+'" autocapitalize="'+(em?"none":"words")+'" autocomplete="off" maxlength="120" placeholder="'+esc(em?p.email:p.display_name)+'"><div class="actions"><button class="btn" id="acg">'+(q?"Send a new request":"Send request")+'</button><button class="btn sec" data-close>Close</button></div>'+(q?'<button class="linkbad" type="button" id="acx">Cancel this request</button>':""));
+  $("#acg",el).addEventListener("click",async e=>{const v=$("#acv",el).value.trim(),b=e.currentTarget;if(!v){toast(em?"Enter the new email":"Enter the new name");return}b.disabled=true;
+    if(await api(sb.rpc("consign_request_change",{p_field:f,p_value:v}))){closeSheet(el);toast("Request sent");await loadAll();render()}else b.disabled=false});
+  if(q)$("#acx",el).addEventListener("click",()=>{closeSheet(el);ACT["ask-stop"]({id:q.id})});
+}
+function acctSheet(){
+  const l=(S.acct||[]).filter(q=>q.status==="pending");if(!l.length){toast("No requests waiting");return}
+  const el=sheet('<h2>Account changes</h2><p class="hint">Approving an email changes what they sign in with. Check it is really them if you\'re not sure.</p>'+l.map(q=>'<div class="box acq"><b>'+esc(profOf(q.user_id).display_name)+'</b><div class="kv"><span>'+(q.field==="email"?"Email now":"Name now")+"</span><b>"+esc(q.was)+"</b><span>Wants</span><b>"+esc(q.value)+'</b></div><input data-why="'+q.id+'" placeholder="Reason if you deny it (optional)" autocomplete="off"><div class="actions"><button class="btn bad" data-no="'+q.id+'">Deny</button><button class="btn" data-ok="'+q.id+'">Approve</button></div></div>').join("")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  $$("[data-ok],[data-no]",el).forEach(b=>b.addEventListener("click",async()=>{const ok=!!b.dataset.ok,id=+(b.dataset.ok||b.dataset.no);$$("button",b.parentNode).forEach(x=>{x.disabled=true});
+    const r=await api(sb.rpc("consign_decide_change",{p_id:id,p_ok:ok,p_reason:ok?"":$('[data-why="'+id+'"]',el).value}));await loadAll();closeSheet(el);render();if(r)toast(ok?"Changed. They were notified":"Denied. They were notified");if((S.acct||[]).some(q=>q.status==="pending"))acctSheet()}));
+}
 
 // ---------- first login: payout method, photo, own password ----------
 // shown once per device on a consigner's first sign-in (and again while no payout method is saved)
@@ -1268,7 +1298,7 @@ function recentSales(list,green){
 function listFrom(b){const all=b.closest("[data-all]");if(all)return all.dataset.all.split(",");const root=b.closest(".sheet")||document;return[...new Set($$("[data-item]",root).filter(x=>!x.closest(".overlay")||x.closest(".sheet")===b.closest(".sheet")).map(x=>x.dataset.item))]}
 const certCopy=c=>c?'<button type="button" class="cpy" data-copy="'+esc(c)+'" aria-label="Copy cert '+esc(c)+'">cert '+esc(c)+ic("copy",13)+"</button>":"";
 function itemSheet(id,list){
-  const it=itemById(id);if(!it)return;
+  const it=itemById(id);if(!it)return;if(isLot(it))return lotSheet(it,list);
   list=(list||[]).filter(x=>itemById(x));const at=list.indexOf(id);
   const r=ruleOf(it.rule_id),cl=S.claims.find(c=>c.id===it.claim_id)||{},admin=S.admin&&!S.viewAs;
   const step=(on,t,v,sub)=>'<li class="'+(on?"on":"")+'"><i></i><span><b>'+t+"</b><small>"+sub+'</small></span><span class="v num">'+v+"</span></li>";
@@ -1295,6 +1325,73 @@ function itemSheet(id,list){
   bindAdminOps(el,it);
   if(admin)logRows(q=>q.eq("item_id",it.id).order("at",{ascending:false}).limit(60)).then(l=>{if(l&&l.length&&document.body.contains(el))$("#ihist",el).innerHTML='<div class="sech"><h3>History</h3><span class="tiny">only admins see this</span></div><ul class="hist">'+l.map(logLine).join("")+"</ul>"});
 }
+// ---------- singles: a Collectr CSV becomes one lot per category (consign-24.sql) ----------
+const lotRulesOn=()=>S.rules.filter(r=>r.active&&r.kind==="single");
+const lotNote=()=>'<div class="verdict wait"><div class="vt">'+ic("alert",18)+"The Collectr total is an estimate</div><p>Our TCGplayer machine sorts and scans every card, and we pay on its number. It can match your Collectr total or be a little off.</p></div>";
+const num0=n=>(+n||0).toLocaleString("en-US");
+const CONDS=[[/near\s*mint|^nm\b|mint/i,"NM"],[/light|^lp\b|excellent/i,"LP"],[/moderate|^mp\b|good/i,"MP"],[/heav|^hp\b|poor|played/i,"HP"],[/damag|^dmg\b/i,"DMG"]];
+function readCollectr(text){
+  const rows=parseCSV(text).filter(r=>r.some(x=>String(x).trim())),hi=rows.slice(0,6).findIndex(r=>r.some(x=>/^(product|card)\s*name$/i.test(String(x).trim())));if(hi<0)return null;
+  const H=rows[hi].map(x=>String(x).trim().toLowerCase()),col=(...q)=>{for(const re of q){const i=H.findIndex(h=>re.test(h));if(i>=0)return i}return-1};
+  const I={n:col(/^product\s*name/,/^card\s*name/),c:col(/^category/,/^game/),s:col(/^set/,/expansion/),u:col(/card\s*number/,/^number/,/^no\.?$/),r:col(/rarity/),v:col(/varian/,/printing/,/finish/),k:col(/condition/),g:col(/^grade/,/grading/),q:col(/^quantity/,/^qty/),p:col(/^market\s*price/,/market\s*value/,/^market/),o:col(/price\s*override/)};
+  if(I.p<0&&I.o<0)return null;
+  const g=(r,i)=>i<0||r[i]==null?"":String(r[i]).trim(),amt=x=>{const v=parseFloat(String(x).replace(/[$,\s]/g,""));return v>0?round2(v):""};
+  return rows.slice(hi+1).map(r=>{const n=g(r,I.n);if(!n)return null;const gr=g(r,I.g),cs=g(r,I.k);
+    return{c:g(r,I.c),s:g(r,I.s),n,u:g(r,I.u),r:g(r,I.r),v:g(r,I.v),k:(CONDS.find(([re])=>re.test(cs))||[0,"NM"])[1],g:!!gr&&!/^(ungraded|raw|none|n\/a|-|0)$/i.test(gr),q:Math.max(1,parseInt(g(r,I.q))||1),p:amt(g(r,I.p))}}).filter(Boolean);
+}
+const lotErr=e=>/consign_add_lot/.test(e.message||"")?"Singles aren't turned on yet. Message us and we'll do it":errText(e);
+const skipRows=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<div class="kvrow"><span>'+esc(k)+'</span><b class="num">'+num0(n)+"</b></div>").join("");
+function addLot(){
+  const el=sheet('<h2>Add singles</h2><p class="hint">Export your cards from Collectr as a CSV, then pick that file here. Pokemon and Dragon Ball can be in the same file.</p>'+lotNote()+'<div id="ltr"></div><input type="file" id="ltf" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden><div class="actions"><button class="btn" type="button" id="ltp">'+ic("cards",20)+'Pick the Collectr CSV</button><button class="btn sec" data-close>Cancel</button></div>');
+  const f=$("#ltf",el),out=$("#ltr",el),pick=$("#ltp",el);pick.addEventListener("click",()=>{f.value="";f.click()});
+  f.addEventListener("change",async()=>{const file=f.files[0];if(!file)return;
+    const cards=readCollectr(await file.text());
+    if(!cards||!cards.length){out.innerHTML='<div class="verdict bad"><div class="vt">'+ic("alert",18)+"That isn't a Collectr export</div><p>In Collectr, export your portfolio as a CSV, then pick that file.</p></div>";return}
+    pick.disabled=true;out.innerHTML='<p class="hint"><span class="spin"></span> Checking '+plural(cards.length,"row")+"</p>";
+    const r=await sb.rpc("consign_add_lot",{p_file:file.name,p_cards:cards,p_save:false});pick.disabled=false;
+    if(r.error){out.innerHTML='<div class="verdict bad"><p>'+esc(lotErr(r.error))+"</p></div>";return}
+    const L=r.data.lots,ok=L.filter(x=>x.count>0),n=sum(ok,x=>x.count),skip=Object.assign({},r.data.other);L.forEach(x=>Object.entries(x.skipped).forEach(([k,v])=>{const t=L.length>1?x.name.replace(/ singles$/,"")+": "+k:k;skip[t]=(skip[t]||0)+v}));const sk=sum(Object.values(skip),x=>x),nop=sum(ok,x=>x.noprice);
+    out.innerHTML=(ok.length?'<div class="calc" style="margin-top:12px">'+ok.map(x=>"<div><span>"+esc(x.name)+"<small>"+num0(x.count)+(x.count===1?" card":" cards")+" | "+(+x.pct)+'% of the total</small></span><b class="num">'+money(x.total)+"</b></div>").join("")+'<div class="tot"><span>Estimated payout<span class="est">Estimate</span></span><b class="num">'+money(sum(ok,x=>x.payout))+"</b></div></div>"+(nop?'<p class="tiny" style="margin:8px 2px 0">'+num0(nop)+(nop===1?" card has":" cards have")+" no price in the file. The machine prices "+(nop===1?"it":"them")+".</p>":""):'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"None of these cards count</div><p>The reasons are below.</p></div>")+
+      (sk?'<details class="lskip"'+(ok.length?"":" open")+"><summary>"+num0(sk)+(sk===1?" card":" cards")+" not counted</summary><p class=\"tiny\">Leave these out of the box.</p>"+skipRows(skip)+"</details>":"")+
+      (ok.length?'<label class="chk lack"><input type="checkbox" id="lta">I understand the final total comes from your machine, not Collectr</label><button class="btn block" type="button" id="ltg" disabled>Add '+num0(n)+(n===1?" card":" cards")+" to my claim</button>":"");
+    pick.className="btn sec";pick.textContent="Pick another file";
+    const a=$("#lta",el),go=$("#ltg",el);if(!go)return;a.addEventListener("change",()=>{go.disabled=!a.checked});
+    go.addEventListener("click",async()=>{go.disabled=a.disabled=pick.disabled=true;const s=await sb.rpc("consign_add_lot",{p_file:file.name,p_cards:cards,p_save:true});
+      if(s.error){go.disabled=a.disabled=pick.disabled=false;toast(lotErr(s.error));return}
+      closeSheet(el);await loadAll();S.tab="home";render();scrollTo(0,0);toast(num0(n)+(n===1?" card":" cards")+" added to your claim")})});
+}
+function lotSheet(it,list){
+  list=(list||[]).filter(x=>itemById(x));const d=it.details||{},admin=S.admin&&!S.viewAs,cl=claimOf(it),v=valOf(it),sk=Object.keys(d.skipped||{}).length;
+  const el=sheet("<h2>"+esc(nameOf(it))+'</h2><p class="hint">'+(admin?esc(profOf(it.consigner_id).display_name)+" | ":"")+"claim #"+esc(cl.seq||"")+" | "+esc(d.file||"Collectr file")+" "+statusPill(it,admin)+"</p>"+
+    (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"We're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
+    '<div class="calc" style="margin-top:12px"><div><span>Collectr estimate<small>'+num0(d.count)+(d.count===1?" card":" cards")+(d.noprice?" | "+num0(d.noprice)+" with no price":"")+'</small></span><b class="num">'+money(it.estimate_value)+"</b></div>"+
+    '<div><span>TCGplayer machine<small>'+(it.qc_value!=null?(d.counted?num0(d.counted)+(d.counted===1?" card":" cards")+" counted":"final number"):"after your cards arrive".replace("your",admin?"the":"your"))+'</small></span><b class="num">'+(it.qc_value!=null?money(it.final_value!=null?it.final_value:it.qc_value):"Not yet")+"</b></div><div><span>Pay rate</span><b class=\"num\">"+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(admin?"Their payout":it.qc_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
+    (it.qc_value==null&&!admin?lotNote():"")+
+    (canEdit([it])?'<div class="actions"><button class="btn sec block" type="button" id="itb">'+ic("edit",18)+"Move or remove these singles</button></div>":"")+
+    (admin?adminItemOps(it):"")+
+    (sk?'<details class="lskip"><summary>'+num0(sum(Object.values(d.skipped),x=>x))+' not counted</summary>'+skipRows(d.skipped)+"</details>":"")+
+    '<div class="sech"><h3>Cards</h3><button class="lk" type="button" id="lcsv" hidden>Export CSV</button></div><div id="lcards"><p class="hint"><span class="spin"></span> Loading</p></div>'+(admin?'<div id="ihist"></div>':"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+  el._nav=list;sheetNav(el,list,list.indexOf(it.id),n=>itemSheet(n,list));bindAdminOps(el,it);
+  if($("#itb",el))$("#itb",el).addEventListener("click",()=>{closeSheet(el);takeBackSheet(S.items.filter(i=>i.claim_id===it.claim_id),[it.id])});
+  sb.from("consign_lot_cards").select("cards").eq("item_id",it.id).maybeSingle().then(r=>{const box=$("#lcards",el);if(!box)return;const l=((r.data||{}).cards||[]).slice().sort((a,b)=>(+b.p||0)-(+a.p||0));let shown=60;
+    if(!l.length){box.innerHTML='<p class="hint">Couldn\'t load the cards. Close this and try again.</p>';return}
+    const draw=()=>{box.innerHTML='<div class="box kvl">'+l.slice(0,shown).map(c=>'<div class="kvrow"><span>'+esc(c.n)+"<small>"+esc([c.s,c.u?"#"+String(c.u).replace(/^#/,""):"",c.v,c.k].filter(Boolean).join(" | "))+'</small></span><b class="num stp">'+(+c.p>0?money(c.p):"No price")+(c.q>1?"<small>x "+c.q+"</small>":"")+"</b></div>").join("")+"</div>"+(l.length>shown?'<button class="btn sm sec block" type="button" id="lmore">Show more</button>':"");const m=$("#lmore",box);if(m)m.addEventListener("click",()=>{shown+=120;draw()})};draw();
+    const b=$("#lcsv",el);b.hidden=false;b.addEventListener("click",()=>download("singles-claim-"+(cl.seq||"draft")+"-"+it.rule_id.split("_")[0]+".csv",[["Card","Set","Number","Rarity","Variant","Condition","Quantity","Collectr price"]].concat(l.map(c=>[c.n,c.s,c.u,c.r,c.v,c.k,c.q,c.p])).map(x=>x.map(csvCell).join(",")).join("\r\n")))});
+  if(admin)logRows(q=>q.eq("item_id",it.id).order("at",{ascending:false}).limit(60)).then(l=>{if(l&&l.length&&document.body.contains(el))$("#ihist",el).innerHTML='<div class="sech"><h3>History</h3><span class="tiny">only admins see this</span></div><ul class="hist">'+l.map(logLine).join("")+"</ul>"});
+}
+// admin: what the TCGplayer machine said. The payout goes off this, not Collectr
+function countSheet(it){
+  const d=it.details||{};
+  const el=sheet('<h2>TCGplayer machine total</h2><p class="hint">'+esc(profOf(it.consigner_id).display_name)+" | "+esc(nameOf(it))+'</p><div class="kv"><span>Collectr estimate</span><b class="num">'+money(it.estimate_value)+"</b><span>Cards in the file</span><b>"+num0(d.count)+'</b></div><div class="row2"><div><label for="mct">Machine total $</label><input id="mct" inputmode="decimal" autocomplete="off" value="'+(it.qc_value!=null?it.qc_value:"")+'"></div><div><label for="mcn">Cards counted</label><input id="mcn" inputmode="numeric" autocomplete="off" value="'+(d.counted||"")+'"></div></div><div class="calc" id="mcc" style="margin-top:12px"></div><p class="tiny" style="margin:8px 2px 0">They see this total and the count.</p><div class="actions"><button class="btn" id="mcg">'+ic("check",20)+'Save and pass</button><button class="btn sec" id="mcs">Save only</button></div><button class="btn sec block" style="margin-top:8px" data-close>Cancel</button>');
+  const val=()=>round2(String($("#mct",el).value).replace(/[$,\s]/g,"")),cnt=()=>parseInt(String($("#mcn",el).value).replace(/\D/g,""))||0;
+  const upd=()=>{const v=val(),e=+it.estimate_value||0,df=round2(v-e);$("#mcc",el).innerHTML=(v>0&&e?"<div><span>Against Collectr</span><b class=\"num\">"+(df?(df>0?"+":"-")+money(Math.abs(df))+" ("+(Math.round(Math.abs(df)/e*1000)/10)+"%)":"Same")+"</b></div>":"")+'<div class="tot"><span>They get ('+(+it.pay_pct)+'%)</span><b class="num">'+money(v>0?v*it.pay_pct/100:0)+"</b></div>"};
+  $("#mct",el).addEventListener("input",upd);upd();
+  const save=async pass=>{const v=val(),n=cnt();if(!(v>0)){toast("Enter the machine total");return}if(!n){toast("Enter how many cards it counted");return}
+    const r=await api(sb.from("consign_items").update({qc_value:v,qc_source:"TCGplayer machine",set_name:num0(n)+(n===1?" card":" cards")+" counted",details:Object.assign({},d,{counted:n})}).eq("id",it.id));if(!r)return;
+    closeSheet(el);if(pass)await setStatus([it.id],"qc_passed");else{await loadAll();render();toast("Total saved")}};
+  $("#mcg",el).addEventListener("click",()=>save(true));$("#mcs",el).addEventListener("click",()=>save(false));
+}
+const lotOps=i=>!isLot(i)?"":i.status==="approved"?'<button class="btn sm" data-act="lot-in" data-id="'+i.id+'">Mark received</button>':i.status==="received"?'<button class="btn sm" data-act="lot-count" data-id="'+i.id+'">Enter machine total</button>':"";
 function trackingSheet(cl){
   const el=sheet('<h2>Tracking number</h2><p class="hint">Claim #'+esc(cl.seq)+'</p><input id="tn" value="'+esc(cl.tracking||"")+'" placeholder="Tracking number" autocomplete="off"><div class="actions"><button class="btn" id="ts">Save</button><button class="btn sec" data-close>Cancel</button></div>');
   $("#ts",el).addEventListener("click",async()=>{if(await api(sb.rpc("consign_set_tracking",{p_claim:cl.id,p_tracking:$("#tn",el).value}))){closeSheet(el);toast("Tracking saved");await loadAll();render()}});
@@ -1428,9 +1525,9 @@ async function batchResume(){
   l=l.filter(x=>x&&x.cert&&!batch.rows.some(r=>r.cert===x.cert)&&!draftItems().some(i=>i.cert===x.cert));
   if(!l.length){batchKeep();return}
   l.forEach(x=>batch.rows.push({cert:x.cert,rule:x.rule,photo:null,st:"wait"}));
-  toast("Saving "+plural(l.length,"slab")+" from your last scan");await batchRun();
+  toast("Saving "+unit(l)+" from your last scan");await batchRun();
   const left=batch.rows.filter(x=>x.st==="fail").length,no=batch.rows.filter(x=>x.st==="no");
-  if(left)toast(plural(left,"slab")+" still not saved. Open the scanner to try again");else if(no.length)toast(plural(no.length,"slab")+" not added: "+no[0].why);
+  if(left)toast(plural(left,"slab")+" still not saved. Open the scanner to try again");else if(no.length)toast(unit(no)+" not added: "+no[0].why);
   await loadAll().catch(()=>{});if(!scanState&&!$(".overlay"))render();
 }
 const batchPaint=()=>{batchKeep();if(scanState&&scanState.batch)scanState.repaint()};
@@ -1581,10 +1678,10 @@ function reviewClaim(){
   const d=draftItems();if(!d.length){toast("Your claim is empty");return}
   const cl=S.claims.find(c=>c.id===d[0].claim_id),bad=d.filter(i=>i.ineligible),pend=d.filter(i=>i.estimate_value==null).length;
   const notes=[...new Set(d.map(i=>ruleOf(i.rule_id).payout_note).filter(Boolean))];
-  const el=sheet('<h2>Review your claim</h2><p class="hint">'+plural(d.length,"slab")+(pend?" | "+pend+" price"+(pend===1?"":"s")+" still pending":"")+'</p><div class="box" style="margin-top:12px">'+d.map(i=>slabRow(i,{rm:true})).join("")+'</div><div class="calc"><div class="tot"><span>Estimated total<span class="est">Estimate</span></span><b class="num">'+money(sum(d,i=>i.est_payout))+"</b></div></div>"+
-    (bad.length?'<div class="verdict bad" style="margin-top:10px"><div class="vt">'+ic("alert",18)+"Remove "+plural(bad.length,"slab")+" first</div><p>"+bad.map(i=>esc(nameOf(i))+": "+esc(i.ineligible)).join("<br>")+"</p></div>":"")+
+  const el=sheet('<h2>Review your claim</h2><p class="hint">'+unit(d)+(pend?" | "+pend+" price"+(pend===1?"":"s")+" still pending":"")+'</p><div class="box" style="margin-top:12px">'+d.map(i=>slabRow(i,{rm:true})).join("")+'</div><div class="calc"><div class="tot"><span>Estimated total<span class="est">Estimate</span></span><b class="num">'+money(sum(d,i=>i.est_payout))+"</b></div></div>"+
+    (bad.length?'<div class="verdict bad" style="margin-top:10px"><div class="vt">'+ic("alert",18)+"Remove "+unit(bad)+" first</div><p>"+bad.map(i=>esc(nameOf(i))+": "+esc(i.ineligible)).join("<br>")+"</p></div>":"")+
     '<label>How will you get them to us?</label><div class="seg" id="dl"><button type="button" data-v="ship">Ship</button><button type="button" data-v="dropoff">Drop-off</button></div><div id="trkw" hidden><label for="trk">Tracking number</label><input id="trk" autocomplete="off" placeholder="Add it now or later"></div><label for="nt">Note (optional)</label><textarea id="nt" placeholder="Anything we should know"></textarea>'+
-    '<p class="tiny" style="margin:12px 2px 0">These are estimates. We reprice each slab at QC'+(notes.length?" | "+esc(notes.join(" | ")):"")+". We pay you after we're paid for your slabs.</p>"+
+    ''+(d.some(isLot)?lotNote():"")+'<p class="tiny" style="margin:12px 2px 0">These are estimates. We reprice each slab at QC'+(notes.length?" | "+esc(notes.join(" | ")):"")+". We pay you after we're paid for your slabs.</p>"+
     '<div class="actions"><button class="btn" id="sub" '+(bad.length?"disabled":"")+">"+ic("check",20)+'Submit claim</button><button class="btn sec" data-close>Keep adding</button></div>');
   let dl="";$$("#dl button",el).forEach(b=>b.addEventListener("click",()=>{dl=b.dataset.v;$$("#dl button",el).forEach(x=>x.classList.toggle("on",x===b));$("#trkw",el).hidden=dl!=="ship"}));
   $$("[data-act=rm-item]",el).forEach(b=>b.addEventListener("click",async e=>{e.stopPropagation();if(await api(sb.rpc("consign_remove",{p_item:b.dataset.id}))){await loadAll();closeSheet(el);render();if(draftItems().length)reviewClaim()}}));
@@ -1595,7 +1692,7 @@ function reviewClaim(){
     const r=await sb.rpc("consign_submit",{p_claim:cl.id,p_delivery:dl,p_tracking:$("#trk",el).value,p_note:$("#nt",el).value});
     if(r.error){b.disabled=false;toast(errText(r.error));await loadAll();return}
     closeSheet(el);await loadAll();S.tab="home";render();
-    const m=sheet('<div class="verdict ok" style="margin-top:6px"><div class="vt">'+ic("check",18)+"Claim submitted</div><p>We'll review it and you'll get a notification for each slab.</p></div>"+(dl==="ship"?'<p class="hint">Ship your slabs once they show as Approved.</p>':'<p class="hint">Bring your slabs once they show as Approved.</p>')+'<div class="actions"><button class="btn block" data-close>Done</button></div>');
+    const m=sheet('<div class="verdict ok" style="margin-top:6px"><div class="vt">'+ic("check",18)+"Claim submitted</div><p>We'll review it and send you a notification.</p></div>"+(dl==="ship"?'<p class="hint">Ship everything once it shows as Approved.</p>':'<p class="hint">Bring everything once it shows as Approved.</p>')+'<div class="actions"><button class="btn block" data-close>Done</button></div>');
   });
 }
 
@@ -1666,13 +1763,14 @@ function todos(){
   const add=(k,icn,t,sub,amt,hot)=>T.push({k,icn,t,sub,amt,hot});
   const owed=by(["locked"]).filter(i=>!holdOf(i)),held=by(["locked"]).filter(holdOf),who=new Set(owed.map(i=>i.consigner_id)),qc=by(["received"]),rv=by(["submitted"]),way=by(["approved"]),sell=by(["qc_passed"]),noP=rv.concat(qc).filter(i=>i.estimate_value==null&&i.qc_value==null&&i.qc_suggest==null),chat=adminUnread(),mc=moneyIssues().filter(x=>x.hot).length;
   if(mc)add("money","alert","Money check: "+plural(mc,"thing")+" to look at","Totals that don't line up","",true);
-  if(held.length)add("held","history",plural(held.length,"slab")+" waiting on LastPack's payment","Log it in Drop off, then pay consigners",money(round2(sum(held,owedOf))));
-  if(owed.length)add("pay","money","Pay "+(who.size===1?profOf([...who][0]).display_name:plural(who.size,"consigner")),plural(owed.length,"slab")+" sold",money(round2(sum(owed,owedOf))));
-  if(rv.length)add("review","inbox","Review "+plural(cl(rv),"claim"),[plural(rv.length,"slab"),old(rv)].filter(Boolean).join(" | "));
-  if(qc.length)add("qc","tag","Price and pass "+plural(qc.length,"slab"),[plural(cl(qc),"claim"),old(qc)].filter(Boolean).join(" | "));
-  if(way.length)add("way","box","Check in "+plural(cl(way),"claim"),[plural(way.length,"slab")+" to arrive",old(way)].filter(Boolean).join(" | "));
-  if(noP.length)add("price","ladder",plural(noP.length,"slab")+(noP.length===1?" needs":" need")+" a price","No Card Ladder value yet");
-  if(sell.length)add("sell","cards",plural(sell.length,"slab")+" to sell","Import the repacker file",money(round2(sum(sell,mktOf))));
+  if(held.length)add("held","history",unit(held)+" waiting on LastPack's payment","Log it in Drop off, then pay consigners",money(round2(sum(held,owedOf))));
+  if(owed.length)add("pay","money","Pay "+(who.size===1?profOf([...who][0]).display_name:plural(who.size,"consigner")),unit(owed)+" sold",money(round2(sum(owed,owedOf))));
+  if(rv.length)add("review","inbox","Review "+plural(cl(rv),"claim"),[unit(rv),old(rv)].filter(Boolean).join(" | "));
+  if(qc.length)add("qc","tag","Price and pass "+unit(qc),[plural(cl(qc),"claim"),old(qc)].filter(Boolean).join(" | "));
+  if(way.length)add("way","box","Check in "+plural(cl(way),"claim"),[unit(way)+" to arrive",old(way)].filter(Boolean).join(" | "));
+  if(noP.length)add("price","ladder",unit(noP)+(noP.length===1?" needs":" need")+" a price","No Card Ladder value yet");
+  if(sell.length)add("sell","cards",unit(sell)+" to sell","Import the repacker file",money(round2(sum(sell,mktOf))));
+  const aq=(S.acct||[]).filter(q=>q.status==="pending");if(aq.length)add("acct","user",aq.length===1?profOf(aq[0].user_id).display_name+" wants a new "+aq[0].field:aq.length+" account changes to approve",aq.length===1?"To "+aq[0].value:"Names and emails");
   if(chat)add("chat","chat",plural(chat,"unread message"),"From consigners");
   return T;
 }
@@ -1680,6 +1778,7 @@ const todoRow=x=>'<button class="todo'+(x.hot?" hot":"")+'" data-act="todo" data
 function todoGo(k){
   if(k==="money")return moneySheet();
   if(k==="held")return openDropoff();
+  if(k==="acct")return acctSheet();
   S.sel=null;S.af=null;
   if(k==="price"){if(S.items.some(i=>i.status==="submitted"&&i.estimate_value==null&&!i.ineligible)){RV().q="";RV().who="";RV().show="price";S.tab="review"}else{S.tab="qc";S.qcv="qc"}}
   else if(k==="review"){RV().show="";S.tab="review"}
@@ -1695,12 +1794,12 @@ function moneyIssues(){
   S.payouts.forEach(x=>{const l=paidBy.get(x.id)||[],t=round2(sum(l,owedOf)),d=round2(+x.amount-t),n=profOf(x.consigner_id).display_name+", "+shortD(x.paid_date);
     if(!l.length)add(n+": payout has no slabs",money(x.amount)+" was recorded with nothing under it",[],true);
     else if(Math.abs(d)>0.009)add(n+": paid "+money(Math.abs(d))+(d>0?" more":" less")+" than owed","Sent "+money(x.amount)+" | slabs add up to "+money(t)+(x.note?" | "+x.note:""),l.map(i=>i.id),!x.note)});
-  const orphan=items.filter(i=>i.status==="paid"&&!i.payout_id);if(orphan.length)add(plural(orphan.length,"slab")+" marked paid with no payout","No record of the money going out",orphan.map(i=>i.id),true);
-  const nosale=items.filter(i=>["locked","paid"].includes(i.status)&&!saleOf(i));if(nosale.length)add(plural(nosale.length,"slab")+" locked with no sale recorded",money(round2(sum(nosale,owedOf)))+" to consigners | what we were paid isn't in the app",nosale.map(i=>i.id),false);
-  const loss=items.filter(i=>saleOf(i)&&profitOf(i)<-0.004);if(loss.length)add(plural(loss.length,"slab")+" sold at a loss",money(Math.abs(round2(sum(loss,profitOf))))+" under what consigners get",loss.map(i=>i.id),false);
-  const sold=items.filter(i=>saleOf(i)&&!["locked","paid"].includes(i.status));if(sold.length)add(plural(sold.length,"slab")+" sold but not locked","The repacker paid us, the consigner isn't marked owed",sold.map(i=>i.id),true);
-  const slow=items.filter(i=>holdOf(i)&&dayN(todayISO())-dayN(saleOf(i).sold_date)>7);if(slow.length)add("LastPack owes us "+money(round2(sum(slow,i=>+saleOf(i).amount)))+" for over a week",plural(slow.length,"slab")+" | log its payment in Drop off if it came in",slow.map(i=>i.id),true);
-  const late=items.filter(i=>i.status==="locked"&&!holdOf(i)&&daysOld(i.status_at)>7);if(late.length)add(money(round2(sum(late,owedOf)))+" owed for over a week",plural(late.length,"slab")+" | "+plural(new Set(late.map(i=>i.consigner_id)).size,"consigner"),late.map(i=>i.id),true);
+  const orphan=items.filter(i=>i.status==="paid"&&!i.payout_id);if(orphan.length)add(unit(orphan)+" marked paid with no payout","No record of the money going out",orphan.map(i=>i.id),true);
+  const nosale=items.filter(i=>["locked","paid"].includes(i.status)&&!saleOf(i));if(nosale.length)add(unit(nosale)+" locked with no sale recorded",money(round2(sum(nosale,owedOf)))+" to consigners | what we were paid isn't in the app",nosale.map(i=>i.id),false);
+  const loss=items.filter(i=>saleOf(i)&&profitOf(i)<-0.004);if(loss.length)add(unit(loss)+" sold at a loss",money(Math.abs(round2(sum(loss,profitOf))))+" under what consigners get",loss.map(i=>i.id),false);
+  const sold=items.filter(i=>saleOf(i)&&!["locked","paid"].includes(i.status));if(sold.length)add(unit(sold)+" sold but not locked","The repacker paid us, the consigner isn't marked owed",sold.map(i=>i.id),true);
+  const slow=items.filter(i=>holdOf(i)&&dayN(todayISO())-dayN(saleOf(i).sold_date)>7);if(slow.length)add("LastPack owes us "+money(round2(sum(slow,i=>+saleOf(i).amount)))+" for over a week",unit(slow)+" | log its payment in Drop off if it came in",slow.map(i=>i.id),true);
+  const late=items.filter(i=>i.status==="locked"&&!holdOf(i)&&daysOld(i.status_at)>7);if(late.length)add(money(round2(sum(late,owedOf)))+" owed for over a week",unit(late)+" | "+plural(new Set(late.map(i=>i.consigner_id)).size,"consigner"),late.map(i=>i.id),true);
   return T;
 }
 function moneySheet(){
@@ -1778,8 +1877,8 @@ async function archiveClaim(c,on){
 }
 function deleteClaimSheet(c){
   const l=itemsOfClaim(c.id),money=l.filter(i=>["locked","paid"].includes(i.status)||saleOf(i));
-  if(money.length){toast("Claim #"+c.seq+" has "+plural(money.length,"slab")+" sold, locked or paid. Archive it instead so the money records stay.");return}
-  const el=sheet('<h2>Delete claim #'+esc(c.seq)+'?</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+plural(l.length,"slab")+'. This removes the claim and its slabs for good, for you and the consigner. It can\'t be undone.</p><label for="dcf">Type DELETE to confirm</label><input id="dcf" autocomplete="off"><div class="actions"><button class="btn bad" id="dcok" disabled>'+ic("trash",20)+'Delete claim</button><button class="btn sec" data-close>Cancel</button></div>');
+  if(money.length){toast("Claim #"+c.seq+" has "+unit(money)+" sold, locked or paid. Archive it instead so the money records stay.");return}
+  const el=sheet('<h2>Delete claim #'+esc(c.seq)+'?</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+unit(l)+'. This removes the claim and its slabs for good, for you and the consigner. It can\'t be undone.</p><label for="dcf">Type DELETE to confirm</label><input id="dcf" autocomplete="off"><div class="actions"><button class="btn bad" id="dcok" disabled>'+ic("trash",20)+'Delete claim</button><button class="btn sec" data-close>Cancel</button></div>');
   $("#dcf",el).addEventListener("input",e=>{$("#dcok",el).disabled=e.target.value.trim().toUpperCase()!=="DELETE"});
   $("#dcok",el).addEventListener("click",async e=>{e.target.disabled=true;const r=await sb.from("consign_claims").delete().eq("id",c.id);
     if(r.error){e.target.disabled=false;toast(errText(r.error));return}closeSheet(el);toast("Claim #"+c.seq+" deleted");await loadAll();render()});
@@ -1861,7 +1960,7 @@ function claimItemsSheet(cid,list){
   const pays=S.payouts.filter(x=>x.claim_id===cid);
   const row=i=>{const x=saleOf(i),pr=profitOf(i),passed=PASSED.includes(i.status),ev=["submitted","approved","received"].includes(i.status)?valOf(i):{v:null};
     return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([passed?"market "+money(mktOf(i)):ev.v!=null?"est. "+money(ev.v):(STATUS[i.status]||{}).l,certTxt(i)].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):ev.v!=null?money(ev.p):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
-  const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+plural(l.length,"slab")+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>'+(b.pipeN?"Est. market":"Market")+'<small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab"):plural(b.n,"slab"))+' passed QC</small></span><b class="num">'+money(b.allMkt)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
+  const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+unit(l)+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>'+(b.pipeN?"Est. market":"Market")+'<small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab"):plural(b.n,"slab"))+' passed QC</small></span><b class="num">'+money(b.allMkt)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
     '<div class="lotst">'+stepBar(l)+stepLegend(l)+(!admin&&nextStep(c,l)?'<p><b>What happens next</b>'+esc(nextStep(c,l))+"</p>":"")+"</div>"+(pays.length?'<div class="box kvl">'+pays.map(x=>'<button class="kvrow" type="button" data-pay="'+x.id+'" style="width:100%;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span>Paid '+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+'<small>Tap for the statement</small></span><b class="num">'+money(x.amount)+"</b></button>").join("")+"</div>":"")+
     (canEdit(l)?'<button class="btn sec block" type="button" id="cied" style="margin-top:10px">'+ic("edit",18)+"Edit claim</button>":"")+
     '<div class="box queue" id="cisl" style="margin-top:10px"></div>'+
@@ -1936,6 +2035,7 @@ function dupsOf(it){
 function flagsOf(it){const f=dupsOf(it);if(it.ineligible&&!f.includes(it.ineligible))f.push(it.ineligible);if((it.flags||[]).includes("psa_missing"))f.push("PSA details missing: check the slab");if((it.flags||[]).includes("cl_missing"))f.push("Not on Card Ladder: set the price by hand");if((it.flags||[]).includes("pickup_add"))f.push("Added at pickup by an admin (not in the claim they sent)");if((it.flags||[]).includes("scan_mismatch"))f.push("Scan photo doesn't look like the PSA card for this cert: check the slab before approving");return f}
 // the slab's photo with its grade on it (tap to see it big): PSA's photo first, the photo taken while scanning second
 function slabPic(it){
+  if(isLot(it))return'<span class="grade lotg">'+ic("cards",20)+"<small>"+lotN(it).toLocaleString("en-US")+"</small></span>";
   const u=picOf(it),g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
   if(!u)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
   return'<button type="button" class="athumb" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(u)+'" alt="" loading="lazy">'+g+"</button>";
@@ -1998,7 +2098,7 @@ function selBar(){
   if(!b){b=document.createElement("div");b.id="selbar";document.body.appendChild(b);b.addEventListener("click",e=>{const x=e.target.closest("[data-s]");if(x)selDo(x.dataset.s)})}
   const l=selItems(),st=l.length?l[0].status:"",B=(k,t,c)=>'<button type="button" class="btn sm '+(c==null?"sec":c)+'" data-s="'+k+'">'+t+"</button>";
   const ops={submitted:B("deny","Deny","bad")+B("approve","Approve",""),approved:B("unapprove","Undo approval")+B("deny","Deny","bad"),received:B("unreceive","Not received")+B("fail","Fail","bad")+B("price","Price and pass",""),qc_passed:B("lock","We got paid, lock them",""),locked:B("unlock","Unlock")+B("pay","Pay","")}[st]||"";
-  b.innerHTML='<div class="selin"><div class="selt"><b>'+(l.length?plural(l.length,"slab")+" selected":"Tap slabs to select them")+"</b>"+(l.length?'<span class="num">'+money(sum(l,i=>valOf(i).p||0))+" payout</span>":"")+"</div>"+(ops?'<div class="selops">'+ops+"</div>":"")+(LPOK.includes(st)?'<div class="selops">'+B("lp",ic("send",16)+"Send to LastPack")+"</div>":"")+"</div>";document.body.classList.toggle("selbig",LPOK.includes(st));
+  b.innerHTML='<div class="selin"><div class="selt"><b>'+(l.length?unit(l)+" selected":"Tap slabs to select them")+"</b>"+(l.length?'<span class="num">'+money(sum(l,i=>valOf(i).p||0))+" payout</span>":"")+"</div>"+(ops?'<div class="selops">'+ops+"</div>":"")+(LPOK.includes(st)?'<div class="selops">'+B("lp",ic("send",16)+"Send to LastPack")+"</div>":"")+"</div>";document.body.classList.toggle("selbig",LPOK.includes(st));
 }
 async function selDo(k){
   const l=selItems();if(!l.length)return;const ids=l.map(i=>i.id);
@@ -2006,14 +2106,14 @@ async function selDo(k){
     // slabs that fail a rule, have no price or didn't match their photo need a look one at a time
     const ok=l.filter(i=>!i.ineligible&&i.estimate_value!=null&&!(i.flags||[]).includes("scan_mismatch")),n=l.length-ok.length;
     if(!ok.length){toast("These need a look one at a time: they fail a rule, have no price, or don't match their photo");return}
-    selOff();await setStatus(ok.map(i=>i.id),"approved");if(n)toast(plural(ok.length,"slab")+" approved | "+n+" left for a closer look");return}
+    selOff();await setStatus(ok.map(i=>i.id),"approved");if(n)toast(unit(ok)+" approved | "+n+" left for a closer look");return}
   if(k==="lp")return lpSheet(l);
   if(k==="price")return qcBulk(ids);
   if(k==="deny")return denySheet(ids);
   if(k==="fail")return qcFail(ids);
   if(k==="pay"){if(new Set(l.map(i=>i.claim_id)).size>1){toast("A payout covers one claim. Select slabs from one claim");return}return paySheet(ids)}
   const to={unapprove:["submitted","back in review"],unreceive:["approved","back to waiting to arrive"],lock:["locked"],unlock:["qc_passed"]}[k];if(!to)return;
-  selOff();await setStatus(ids,to[0],null,!!to[1]);if(to[1])toast(plural(ids.length,"slab")+" "+to[1]);
+  selOff();await setStatus(ids,to[0],null,!!to[1]);if(to[1])toast(unit(ids)+" "+to[1]);
 }
 
 // ---------- admin: send selected slabs to LastPack ----------
@@ -2063,8 +2163,8 @@ function lpSheet(sel){
     (notQC?'<p class="tiny" style="margin:12px 2px 0">'+(notQC===1?"1 slab hasn't":notQC+" slabs haven't")+" been priced yet. If you import LastPack's file before pricing, the consigner is paid on LastPack's value instead of your QC price.</p>":"")+
     '<div class="actions" style="flex-direction:column"><button class="btn block" id="lpg"></button><button class="btn sec block" id="lpa">Add to the Send to LastPack list</button></div><p class="tiny" style="margin:8px 2px 0">The list is the one in Menu > Send to LastPack on this phone. Use it to send these together with your own slabs.</p><button class="btn sec block" style="margin-top:14px" data-close>Cancel</button>');
   const x=$("#lpx",el),list=()=>x&&x.checked?all.filter(i=>!sent[i.cert]):all,cats=l=>LP_CATS.map(([k,n,f])=>({k,n,f,l:l.filter(i=>lpCat(i)===k)})).filter(c=>c.l.length);
-  const paint=()=>{const l=list(),c=cats(l),m=round2(sum(l,lpMkt));$("#lph",el).textContent=plural(l.length,"slab")+(c.length>1?" in two files, since LastPack takes Pokemon and Dragon Ball separately.":" with one cert per line, the way LastPack takes them.");
-    $("#lpc",el).innerHTML=c.map(v=>"<div><span>"+v.n+"<small>"+plural(v.l.length,"slab")+'</small></span><b class="num">'+money(sum(v.l,lpMkt))+"</b></div>").join("")+(lpRate()?'<div class="tot"><span>At '+lpRate()+'%<small>what LastPack should pay</small></span><b class="num">'+money(round2(m*lpRate()/100))+"</b></div>":"");
+  const paint=()=>{const l=list(),c=cats(l),m=round2(sum(l,lpMkt));$("#lph",el).textContent=unit(l)+(c.length>1?" in two files, since LastPack takes Pokemon and Dragon Ball separately.":" with one cert per line, the way LastPack takes them.");
+    $("#lpc",el).innerHTML=c.map(v=>"<div><span>"+v.n+"<small>"+unit(v.l)+'</small></span><b class="num">'+money(sum(v.l,lpMkt))+"</b></div>").join("")+(lpRate()?'<div class="tot"><span>At '+lpRate()+'%<small>what LastPack should pay</small></span><b class="num">'+money(round2(m*lpRate()/100))+"</b></div>":"");
     $("#lpg",el).innerHTML=ic("download",18)+(c.length>1?"Get both CSVs":"Get the CSV");$("#lpg",el).disabled=$("#lpa",el).disabled=!l.length};
   if(x)x.addEventListener("change",paint);paint();
   const done=(l,t)=>{lpMark(l);closeSheet(el);selOff();redraw();toast(t)};
@@ -2074,7 +2174,7 @@ function lpSheet(sel){
   $("#lpa",el).addEventListener("click",()=>{const l=list();try{const cur=JSON.parse(localStorage.getItem(LP_LIST)||"[]"),have=new Set(cur.map(c=>c.cert)),add=l.filter(i=>!have.has(i.cert));
       // the list keeps its newest first and its CSV reads oldest first
       localStorage.setItem(LP_LIST,JSON.stringify(add.map(i=>({cert:i.cert,desc:lpDesc(i),mv:lpMkt(i),who:profOf(i.consigner_id).display_name,cat:lpCat(i),src:"consign",at:Date.now()})).reverse().concat(cur)));
-      done(l,plural(add.length,"slab")+" added to the list"+(add.length<l.length?" | "+(l.length-add.length)+" already on it":""))}catch(e){toast("This phone couldn't save the list. Get the CSV instead")}});
+      done(l,unit(add)+" added to the list"+(add.length<l.length?" | "+(l.length-add.length)+" already on it":""))}catch(e){toast("This phone couldn't save the list. Get the CSV instead")}});
 }
 
 // ---------- admin: find any slab ----------
@@ -2083,7 +2183,7 @@ function findSheet(){
   const paint=()=>{const t=$("#fq",el).value.trim();S.findQ=t;const b=$("#fr",el);
     if(t.length<2){b.innerHTML='<p class="tiny">Searches every slab, in every claim and at every step.</p>';return}
     const l=S.items.filter(i=>i.status!=="draft"&&has(i,t)),top=l.slice(0,40);
-    b.innerHTML=l.length?'<p class="tiny" style="margin:0 2px 8px">'+plural(l.length,"slab")+(l.length>40?" | showing the first 40, keep typing to narrow it down":"")+'</p><div class="fl">'+top.map(i=>'<button type="button" class="frow" data-f="'+i.id+'"><span class="fp">'+(picOf(i)?'<img src="'+esc(picOf(i))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="fm"><b>'+esc(nameOf(i))+"</b><small>"+esc([(i.grader||"PSA")+" "+gradeOf(i),i.cert?"cert "+i.cert:"",profOf(i.consigner_id).display_name,"claim #"+(claimOf(i).seq||"?")].filter(Boolean).join(" | "))+'</small></span><span class="fe">'+statusPill(i,true)+'<b class="num">'+(valOf(i).v!=null?money(valOf(i).v):"")+"</b></span></button>").join("")+"</div>":'<div class="empty"><b>No slabs match</b>Try the cert number or part of the card name.</div>';
+    b.innerHTML=l.length?'<p class="tiny" style="margin:0 2px 8px">'+unit(l)+(l.length>40?" | showing the first 40, keep typing to narrow it down":"")+'</p><div class="fl">'+top.map(i=>'<button type="button" class="frow" data-f="'+i.id+'"><span class="fp">'+(picOf(i)?'<img src="'+esc(picOf(i))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="fm"><b>'+esc(nameOf(i))+"</b><small>"+esc([isLot(i)?setLine(i):(i.grader||"PSA")+" "+gradeOf(i),i.cert?"cert "+i.cert:"",profOf(i.consigner_id).display_name,"claim #"+(claimOf(i).seq||"?")].filter(Boolean).join(" | "))+'</small></span><span class="fe">'+statusPill(i,true)+'<b class="num">'+(valOf(i).v!=null?money(valOf(i).v):"")+"</b></span></button>").join("")+"</div>":'<div class="empty"><b>No slabs match</b>Try the cert number or part of the card name.</div>';
     $$("[data-f]",b).forEach(x=>x.addEventListener("click",()=>itemSheet(x.dataset.f,top.map(i=>i.id))))};
   let t=0;$("#fq",el).addEventListener("input",()=>{clearTimeout(t);t=setTimeout(paint,120)});paint();$("#fq",el).focus();
 }
@@ -2115,7 +2215,7 @@ function rvList(){
     const min=f.min.has(c.id),part=items.length<all.length;
     const ok=items.filter(i=>!i.ineligible&&i.estimate_value!=null&&!(i.flags||[]).includes("scan_mismatch"));
     const fold='<button class="rvmin" type="button" data-act="rv-min" data-id="'+c.id+'" aria-label="'+(min?"Expand":"Minimize")+' claim" aria-expanded="'+(!min)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(min?"M9 6l6 6-6 6":"M6 9l6 6 6-6")+'"/></svg></button>';
-    const sumLine='<div class="rvsum">'+plural(items.length,"slab")+(part?" of "+all.length:"")+" | "+money(sum(items,i=>valOf(i).p||0))+(items.some(i=>rvKind(i)!=="ready")?" | "+[["price","need a price"],["fails","fail a rule"]].map(([k,l])=>{const n=items.filter(i=>rvKind(i)===k).length;return n?n+" "+l:""}).filter(Boolean).join(", "):"")+"</div>";
+    const sumLine='<div class="rvsum">'+unit(items)+(part?" of "+all.length:"")+" | "+money(sum(items,i=>valOf(i).p||0))+(items.some(i=>rvKind(i)!=="ready")?" | "+[["price","need a price"],["fails","fail a rule"]].map(([k,l])=>{const n=items.filter(i=>rvKind(i)===k).length;return n?n+" "+l:""}).filter(Boolean).join(", "):"")+"</div>";
     return'<section class="box queue'+(min?" min":"")+'" data-all="'+idsOf(items)+'"><div class="rvh">'+fold+'<div class="rvhb">'+claimHead(c,all)+sumLine+'</div></div><div class="qfoot">'+(S.sel?selAll(items):'<span class="qbtns"><button class="btn sm" data-act="review-claim-admin" data-id="'+c.id+'">Review claim</button>'+(ok.length?'<button class="btn sm sec" data-act="approve-many" data-ids="'+ok.map(i=>i.id).join(",")+'">Approve '+(ok.length===all.length?"all":ok.length)+"</button>":"")+"</span>")+"</div>"+
       (min?"":capRows("r:"+c.id,items,RVROW))+"</section>";
   }).join("");
@@ -2141,17 +2241,17 @@ function claimReview(cid){
   // a slab whose scan photo didn't match its PSA card starts on Deny: an admin has to look and pick Approve
   const MISM="The cert scanned doesn't match this slab";
   const pick=new Map(items.map(i=>[i.id,i.ineligible?{d:"deny",r:i.ineligible}:(i.flags||[]).includes("scan_mismatch")?{d:"deny",r:MISM}:{d:"approve",r:""}]));
-  const el=sheet('<h2>Review claim #'+esc(c.seq)+'</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+plural(items.length,"slab")+'. Mark each one, then save. Slabs that fail a rule start on Deny.</p><div id="crl"></div><div class="calc" id="crt" style="margin-top:12px"></div><div class="actions"><button class="btn" id="crgo">'+ic("check",20)+'Save review</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Review claim #'+esc(c.seq)+'</h2><p class="hint">'+esc(profOf(c.consigner_id).display_name)+" | "+unit(items)+'. Mark each one, then save. Slabs that fail a rule start on Deny.</p><div id="crl"></div><div class="calc" id="crt" style="margin-top:12px"></div><div class="actions"><button class="btn" id="crgo">'+ic("check",20)+'Save review</button><button class="btn sec" data-close>Cancel</button></div>');
   const paint=only=>{
     const rowH=it=>{const p=pick.get(it.id),v=valOf(it),f=flagsOf(it);
-      return'<div class="crow" data-row="'+it.id+'"><div class="arow" style="border-top:0;padding-bottom:6px">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),"cert "+it.cert].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+'</b><small>'+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+'</small></div></div>'+
+      return'<div class="crow" data-row="'+it.id+'"><div class="arow" style="border-top:0;padding-bottom:6px">'+slabPic(it)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc([setLine(it),certTxt(it)].filter(Boolean).join(" | "))+"</div>"+f.map(x=>'<div class="flag">'+esc(x)+"</div>").join("")+'</div><div class="amt"><b class="num">'+(v.p!=null?money(v.p):"Pending")+'</b><small>'+(v.v!=null?money(v.v)+" x "+(+it.pay_pct)+"%":esc(v.k))+'</small></div></div>'+
         '<div class="seg crseg" data-id="'+it.id+'"><button type="button" data-v="approve" class="'+(p.d==="approve"?"on ok":"")+'">'+ic("check",16)+'Approve</button><button type="button" data-v="deny" class="'+(p.d==="deny"?"on bad":"")+'">'+ic("x",16)+"Deny</button></div>"+
         (p.d==="deny"?'<div class="crr"><input data-r="'+it.id+'" value="'+esc(p.r)+'" placeholder="Reason the consigner sees" autocomplete="off"><div class="chips" style="margin:6px 0 0">'+R.map(r=>'<button class="chip" type="button" data-q="'+it.id+'" data-t="'+esc(r)+'">'+esc(r)+"</button>").join("")+"</div></div>":"")+"</div>"};
     // only the slab that was tapped is redrawn, so a claim with hundreds stays quick
     if(only){const o=$('[data-row="'+only+'"]',el),d=document.createElement("div");d.innerHTML=rowH(items.find(i=>i.id===only));o.replaceWith(d.firstChild)}
     else $("#crl",el).innerHTML=items.map(rowH).join("");
     const ap=items.filter(i=>pick.get(i.id).d==="approve"),dn=items.length-ap.length;
-    $("#crt",el).innerHTML='<div><span>Approve</span><b class="num">'+plural(ap.length,"slab")+" | "+money(sum(ap,i=>valOf(i).p))+'</b></div><div><span>Deny</span><b class="num">'+plural(dn,"slab")+"</b></div>";
+    $("#crt",el).innerHTML='<div><span>Approve</span><b class="num">'+unit(ap)+" | "+money(sum(ap,i=>valOf(i).p))+'</b></div><div><span>Deny</span><b class="num">'+plural(dn,"slab")+"</b></div>";
   };
   $("#crl",el).addEventListener("click",e=>{const v=e.target.closest(".crseg button"),q=e.target.closest("[data-q]");
     if(v){const id=v.parentNode.dataset.id;pick.get(id).d=v.dataset.v;paint(id)}else if(q){pick.get(q.dataset.q).r=q.dataset.t;paint(q.dataset.q)}});
@@ -2175,14 +2275,14 @@ function claimReview(cid){
 }
 function denySheet(ids){
   const R=["Not a PSA slab","Below PSA 7","Over the value limit","Duplicate cert","Not a card we buy right now","Price too high to buy"];
-  const el=sheet('<h2>Deny '+(ids.length>1?plural(ids.length,"slab"):"this slab")+'</h2><p class="hint">The consigner sees this reason.</p><div class="chips" style="flex-wrap:wrap">'+R.map(r=>'<button class="chip" type="button" data-r="'+esc(r)+'">'+esc(r)+"</button>").join("")+'</div><label for="dr">Reason</label><input id="dr" autocomplete="off"><div class="actions"><button class="btn bad" id="dgo">Deny</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Deny '+(ids.length>1?unit(ids):"this slab")+'</h2><p class="hint">The consigner sees this reason.</p><div class="chips" style="flex-wrap:wrap">'+R.map(r=>'<button class="chip" type="button" data-r="'+esc(r)+'">'+esc(r)+"</button>").join("")+'</div><label for="dr">Reason</label><input id="dr" autocomplete="off"><div class="actions"><button class="btn bad" id="dgo">Deny</button><button class="btn sec" data-close>Cancel</button></div>');
   $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>{$("#dr",el).value=b.dataset.r}));
   $("#dgo",el).addEventListener("click",async()=>{const r=$("#dr",el).value.trim();if(!r){toast("Add a reason");return}
     closeSheet(el);selOff();setStatus(ids,"denied",{status_reason:r})});
 }
 function priceSheet(it,field){
   const isQC=field==="qc_value",cur=isQC?(it.qc_value??it.qc_suggest??it.estimate_value):it.estimate_value;
-  const el=sheet('<h2>'+(isQC?"QC price":"Set the estimate")+'</h2><p class="hint">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert)+'</p>'+(it.cl_green!=null?'<div class="kv"><span>Card Ladder green</span><b>'+money(it.cl_green)+"</b><span>Last sales</span><b>"+esc((it.cl_sales||[]).slice(0,3).map(x=>money(x)).join(", ")||"None")+"</b>"+(it.qc_suggest!=null?"<span>By the category rule</span><b>"+money(it.qc_suggest)+"</b>":"")+"</div>":"")+
+  const el=sheet('<h2>'+(isQC?"QC price":"Set the estimate")+'</h2><p class="hint">'+esc(nameOf(it))+" | "+esc(isLot(it)?setLine(it):(it.grader||"PSA")+" "+(gradeOf(it)||"")+" | cert "+it.cert)+'</p>'+(it.cl_green!=null?'<div class="kv"><span>Card Ladder green</span><b>'+money(it.cl_green)+"</b><span>Last sales</span><b>"+esc((it.cl_sales||[]).slice(0,3).map(x=>money(x)).join(", ")||"None")+"</b>"+(it.qc_suggest!=null?"<span>By the category rule</span><b>"+money(it.qc_suggest)+"</b>":"")+"</div>":"")+
     '<label for="pv">Market value</label><input id="pv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><label for="ps">Source</label><select id="ps">'+["Card Ladder","Collectr","TCGplayer","eBay sold","Manual"].map(s=>"<option>"+s+"</option>").join("")+'</select><p class="tiny" id="pp"></p><div class="actions"><button class="btn" id="pgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
   const upd=()=>{const v=+$("#pv",el).value,g=it.cl_green!=null?+it.cl_green:null;$("#pp",el).textContent=v>0?"Payout at "+(+it.pay_pct)+"%: "+money(v*it.pay_pct/100)+(g>0&&g-v>0.004?" | marked down "+money(round2(g-v))+" ("+(Math.round((g-v)/g*1000)/10)+"%) from Card Ladder, consigners won't see Card Ladder":""):""};$("#pv",el).addEventListener("input",upd);upd();
   $("#pgo",el).addEventListener("click",async()=>{const v=round2($("#pv",el).value);if(!(v>0)){toast("Enter a value");return}
@@ -2194,7 +2294,7 @@ function priceSheet(it,field){
 function valueSheet(it){
   const x=saleOf(it),cur=valOf(it).v,pct=+it.pay_pct,rp=x?+x.pct:repPct();
   const refs=[x?[x.repacker+" value",+x.value]:null,it.cl_green!=null?["Card Ladder green",+it.cl_green]:null,it.estimate_value!=null?["Estimate",+it.estimate_value]:null].filter(Boolean);
-  const el=sheet('<h2>Consigner value</h2><p class="hint">'+esc(nameOf(it))+" | cert "+esc(it.cert)+'. This is what the consigner is paid on. They only ever see this number, never the values below.</p>'+
+  const el=sheet('<h2>Consigner value</h2><p class="hint">'+esc([nameOf(it),isLot(it)?setLine(it):certTxt(it)].join(" | "))+'. This is what the consigner is paid on. They only ever see this number, never the values below.</p>'+
     (refs.length?'<div class="kv">'+refs.map(r=>"<span>"+esc(r[0])+'</span><b class="num">'+money(r[1])+"</b>").join("")+"</div>":"")+
     '<label for="cvv">Consigner value</label><input id="cvv" inputmode="decimal" value="'+(cur!=null?cur:"")+'"><div class="calc" id="cvc" style="margin-top:10px"></div><div class="actions"><button class="btn" id="cvgo">Save</button><button class="btn sec" data-close>Cancel</button></div>');
   const upd=()=>{const v=+$("#cvv",el).value,ref=x?+x.value:(it.cl_green!=null?+it.cl_green:null),pay=round2(v*pct/100),inn=x?+x.amount:(ref&&rp?round2(ref*rp/100):null);
@@ -2209,7 +2309,7 @@ function valueSheet(it){
 const qFold=(id,min)=>'<button class="rvmin" type="button" data-act="rv-min" data-id="'+id+'" aria-label="'+(min?"Expand":"Minimize")+' claim" aria-expanded="'+(!min)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(min?"M9 6l6 6-6 6":"M6 9l6 6 6-6")+'"/></svg></button>';
 function qBox(c,items,btn,row,key,extra){
   const id=key+c.id,min=RV().min.has(id);
-  const sumLine='<div class="rvsum">'+plural(items.length,"slab")+" | "+money(sum(items,i=>valOf(i).p||0))+(extra?" | "+esc(extra):"")+"</div>";
+  const sumLine='<div class="rvsum">'+unit(items)+" | "+money(sum(items,i=>valOf(i).p||0))+(extra?" | "+esc(extra):"")+"</div>";
   return'<section class="box queue'+(min?" min":"")+'" data-all="'+idsOf(items)+'"><div class="rvh">'+qFold(id,min)+'<div class="rvhb">'+claimHead(c,items)+sumLine+'</div></div><div class="qfoot">'+((S.sel?selAll(items):btn)||"")+"</div>"+(min?"":capRows(id,items,row))+"</section>";
 }
 const qAll=(list,key)=>{if(!list.length)return"";const all=list.every(({c})=>RV().min.has(key+c.id));return'<button class="btn sm sec" type="button" data-act="q-min-all" data-k="'+key+'" data-ids="'+list.map(({c})=>c.id).join(",")+'">'+(all?"Expand all":"Minimize all")+"</button>"};
@@ -2243,16 +2343,16 @@ function qcList(){
   if(!all.length)return v==="wait"?'<div class="empty"><b>Nothing on the way</b>Approved slabs show up here until they arrive.</div>':'<div class="empty"><b>Nothing at QC</b>Mark slabs Received when they arrive.</div>';
   const l=onlyHits(all),key=v==="wait"?"w:":"q:";if(!l.length)return afNone;
   const h='<div class="sech"><span class="tiny">'+plural(sum(l,x=>x.items.length),"slab")+" | "+plural(l.length,"claim")+'</span><span class="shr">'+(S.sel?selShown(l)+selBtn():viewBtn()+selBtn()+qAll(l,key))+"</span></div>";
-  if(v==="wait")return h+l.map(({c,items})=>qBox(c,items,'<span class="qbtns"><button class="btn sm sec" data-act="unapprove-many" data-ids="'+idsOf(items)+'">Undo approval</button><button class="btn sm" data-act="receive-many" data-ids="'+idsOf(items)+'">'+ic("scan",16)+'Check claim</button></span>',i=>aRow(i),key)).join("");
-  return h+l.map(({c,items})=>qBox(c,items,'<button class="btn sm" data-act="qc-bulk" data-ids="'+idsOf(items)+'">'+ic("check",16)+"Price and pass "+items.length+"</button>",i=>aRow(i),key)).join("");
+  if(v==="wait")return h+l.map(({c,items})=>qBox(c,items,'<span class="qbtns"><button class="btn sm sec" data-act="unapprove-many" data-ids="'+idsOf(items)+'">Undo approval</button><button class="btn sm" data-act="receive-many" data-ids="'+idsOf(items)+'">'+(items.every(isLot)?"Mark received":ic("scan",16)+"Check claim")+'</button></span>',i=>aRow(i,lotOps(i)),key)).join("");
+  return h+l.map(({c,items})=>qBox(c,items,items.every(isLot)?"":'<button class="btn sm" data-act="qc-bulk" data-ids="'+idsOf(items)+'">'+ic("check",16)+"Price and pass "+items.filter(i=>!isLot(i)).length+"</button>",i=>aRow(i,lotOps(i)),key)).join("");
 }
 // price and pass many slabs on one screen: prices start on the Card Ladder suggestion and can be changed slab by slab
 function qcBulk(ids){
-  const l=ids.map(itemById).filter(i=>i&&i.status==="received");if(!l.length){toast("Nothing at QC here");return}
+  const at=ids.map(itemById).filter(i=>i&&i.status==="received"),l=at.filter(i=>!isLot(i));if(!l.length){if(at.length===1)countSheet(at[0]);else toast(at.length?"Enter the machine total on each singles lot":"Nothing at QC here");return}
   const start=i=>i.qc_value!=null?+i.qc_value:i.qc_suggest!=null?+i.qc_suggest:i.estimate_value!=null?+i.estimate_value:null;
   const flags=new Map(l.map(i=>[i.id,flagsOf(i)])),bad=i=>flags.get(i.id).some(f=>/^Duplicate|^Scan photo/.test(f));
   const P=new Map(l.map(i=>[i.id,{v:start(i),on:start(i)!=null&&!bad(i)}]));
-  const el=sheet('<h2>Price and pass</h2><p class="hint">'+plural(l.length,"slab")+'. Check each price, untick any slab that isn\'t ready, then pass them together. Consigners are paid on this price.</p><input id="qbq" type="search" placeholder="Find a card or cert" autocomplete="off" style="margin-top:12px"><div class="chips" id="qbf"></div><button class="btn sm sec" type="button" id="qba">Untick all</button><div class="qbl">'+l.map(i=>{const p=P.get(i.id);
+  const el=sheet('<h2>Price and pass</h2><p class="hint">'+unit(l)+'. Check each price, untick any slab that isn\'t ready, then pass them together. Consigners are paid on this price.</p><input id="qbq" type="search" placeholder="Find a card or cert" autocomplete="off" style="margin-top:12px"><div class="chips" id="qbf"></div><button class="btn sm sec" type="button" id="qba">Untick all</button><div class="qbl">'+l.map(i=>{const p=P.get(i.id);
     return'<div class="qbr" data-r="'+i.id+'"><input type="checkbox" aria-label="Pass this slab"'+(p.on?" checked":"")+'><button type="button" class="qbn" data-o="'+i.id+'"><b>'+esc(nameOf(i))+"</b><small>"+esc([(i.grader||"PSA")+" "+gradeOf(i),i.cert,i.cl_green!=null?"Card Ladder "+money(i.cl_green):"no Card Ladder price"].filter(Boolean).join(" | "))+"</small>"+flags.get(i.id).map(f=>'<small class="neg">'+esc(f)+"</small>").join("")+'<small class="drift" hidden></small></button><input class="qbp num" inputmode="decimal" aria-label="QC price" placeholder="Price" value="'+(p.v!=null?p.v:"")+'"></div>'}).join("")+'</div><div class="calc" id="qbt" style="margin-top:12px"></div><div class="actions"><button class="btn" id="qbg"></button><button class="btn sec" id="qbs">Save prices only</button></div><button class="btn sec block" style="margin-top:8px" data-close>Cancel</button>');
   const on=()=>l.filter(i=>P.get(i.id).on);
   // a price a long way from Card Ladder is usually a typo, so it gets pointed out before anyone is paid on it
@@ -2264,8 +2364,8 @@ function qcBulk(ids){
   const show=()=>{l.forEach(i=>{rowOf.get(i.id).hidden=!vis(i)});chips();tot()};
   const mark=i=>{const d=drift(i),x=$(".drift",rowOf.get(i.id));x.hidden=!d;x.textContent=d?Math.abs(d)+"% "+(d>0?"above":"below")+(i.cl_green!=null?" Card Ladder":" the estimate"):""};
   const tot=()=>{const o=on(),noP=o.filter(i=>!(P.get(i.id).v>0)).length,dr=o.filter(drift).length;
-    $("#qbt",el).innerHTML='<div><span>QC value</span><b class="num">'+money(sum(o,i=>P.get(i.id).v))+'</b></div><div class="tot"><span>Consigners get<small>'+plural(o.length,"slab")+(noP?" | "+noP+" with no price":"")+(dr?" | "+dr+" far from Card Ladder":"")+'</small></span><b class="num">'+money(sum(o,i=>round2(P.get(i.id).v*i.pay_pct/100)))+"</b></div>";
-    $("#qbg",el).innerHTML=ic("check",20)+"Pass "+plural(o.length,"slab");$("#qbg",el).disabled=!o.length;const sh=l.filter(vis);$("#qba",el).textContent=(sh.some(i=>P.get(i.id).on)?"Untick ":"Tick ")+(sh.length<l.length?sh.length+" shown":"all")};
+    $("#qbt",el).innerHTML='<div><span>QC value</span><b class="num">'+money(sum(o,i=>P.get(i.id).v))+'</b></div><div class="tot"><span>Consigners get<small>'+unit(o)+(noP?" | "+noP+" with no price":"")+(dr?" | "+dr+" far from Card Ladder":"")+'</small></span><b class="num">'+money(sum(o,i=>round2(P.get(i.id).v*i.pay_pct/100)))+"</b></div>";
+    $("#qbg",el).innerHTML=ic("check",20)+"Pass "+unit(o);$("#qbg",el).disabled=!o.length;const sh=l.filter(vis);$("#qba",el).textContent=(sh.some(i=>P.get(i.id).on)?"Untick ":"Tick ")+(sh.length<l.length?sh.length+" shown":"all")};
   const list=$(".qbl",el);
   list.addEventListener("input",e=>{const r=e.target.closest(".qbr");if(!r)return;const p=P.get(r.dataset.r);if(e.target.type==="checkbox")p.on=e.target.checked;else{const n=round2(String(e.target.value).replace(/[$,\s]/g,""));p.v=n>0?n:null;if(p.v&&!p.on&&!bad(itemById(r.dataset.r)||{id:r.dataset.r})){p.on=true;r.firstChild.checked=true}mark(itemById(r.dataset.r)||l.find(i=>i.id===r.dataset.r))}tot()});
   list.addEventListener("click",e=>{const o=e.target.closest("[data-o]");if(o)itemSheet(o.dataset.o)});
@@ -2349,7 +2449,7 @@ function fxPaySheet(){
 }
 function paySheet(ids){
   const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout)),held=l.filter(holdOf);
-  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+plural(l.length,"slab")+" | claim #"+esc(claimOf(l[0]).seq||"")+'. Only mark this once the money is actually sent.</p>'+(held.length?'<div class="verdict wait" style="margin-top:12px"><div class="vt">'+ic("alert",18)+"LastPack hasn't paid us yet</div><p>"+(held.length===l.length?"No payment is logged for "+(l.length===1?"this slab":"these slabs"):plural(held.length,"slab")+" here "+(held.length===1?"has":"have")+" no payment logged")+". Ozone would be covering "+money(sum(held,i=>i.final_payout))+" until it does.</p></div>":"")+'<div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><input id="pm" value="'+esc(p.payout_type?(PAYTYPES.find(t=>t[0]===p.payout_type)||[,""])[1]:"")+'"></div></div><p class="pdiff" id="pdf" hidden></p><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn" id="pnl">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn'+(held.length?" sec":"")+'" id="pgo">'+ic("check",20)+(held.length?"Pay anyway":"Mark paid")+'</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+unit(l)+" | claim #"+esc(claimOf(l[0]).seq||"")+'. Only mark this once the money is actually sent.</p>'+(held.length?'<div class="verdict wait" style="margin-top:12px"><div class="vt">'+ic("alert",18)+"LastPack hasn't paid us yet</div><p>"+(held.length===l.length?"No payment is logged for "+(l.length===1?"this slab":"these slabs"):unit(held)+" here "+(held.length===1?"has":"have")+" no payment logged")+". Ozone would be covering "+money(sum(held,i=>i.final_payout))+" until it does.</p></div>":"")+'<div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><input id="pm" value="'+esc(p.payout_type?(PAYTYPES.find(t=>t[0]===p.payout_type)||[,""])[1]:"")+'"></div></div><p class="pdiff" id="pdf" hidden></p><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn" id="pnl">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn'+(held.length?" sec":"")+'" id="pgo">'+ic("check",20)+(held.length?"Pay anyway":"Mark paid")+'</button><button class="btn sec" data-close>Cancel</button></div>');
   let by="Ozone";$$("#pb button",el).forEach(b=>b.addEventListener("click",()=>{by=b.dataset.v;$$("#pb button",el).forEach(x=>x.classList.toggle("on",x===b))}));
   // sending a different amount than what's owed is fine, but the record has to say why
   const off=()=>round2((round2($("#pa",el).value)||0)-tot),chk=()=>{const d=off(),x=$("#pdf",el);x.hidden=!d;x.textContent=d?money(Math.abs(d))+(d>0?" more":" less")+" than the "+money(tot)+" owed. Add a note saying why.":"";$("#pnl",el).textContent=d?"Note":"Note (optional)"};
@@ -2375,18 +2475,19 @@ function aSettings(){
   return h;
 }
 function ruleSheet(r){
-  if(r.kind==="single"){toast("Singles are off for now. Consigners can only send slabs");return}
+  const one=r.kind==="single";
   const n=(k,l,v,h)=>'<div><label for="r-'+k+'">'+l+'</label><input id="r-'+k+'" name="'+k+'" inputmode="decimal" value="'+(v==null?"":esc(v))+'" placeholder="'+(h||"")+'"></div>';
-  const el=sheet('<h2>'+esc(r.name)+'</h2><form id="rf"><label class="chk"><input type="checkbox" name="active"'+(r.active?" checked":"")+'>Accepting these</label><div class="row2">'+n("pay_pct","Pay %",+r.pay_pct)+n("min_grade","Lowest "+(r.graders[0]||"PSA")+" grade",r.min_grade)+n("min_value","Lowest value $",r.min_value,"No minimum")+n("max_value","Highest value $",r.max_value,"No limit")+
+  const el=sheet('<h2>'+esc(r.name)+'</h2><form id="rf"><label class="chk"><input type="checkbox" name="active"'+(r.active?" checked":"")+'>Accepting these</label><div class="row2">'+n("pay_pct","Pay %",+r.pay_pct)+(one?n("sku_weekly_limit","Most of the same card",r.sku_weekly_limit,"No limit"):n("min_grade","Lowest "+(r.graders[0]||"PSA")+" grade",r.min_grade))+n("min_value","Lowest value $",r.min_value,"No minimum")+n("max_value","Highest value $",r.max_value,"No limit")+
     (r.price_source==="cl_tiered"?n("tier_threshold","Use last 3 sales from $",r.tier_threshold):"")+'</div>'+
     '<label for="r-lang">Languages (comma separated, blank = any)</label><input id="r-lang" name="lang" value="'+esc((r.languages||[]).join(", "))+'">'+
-    '<label for="r-gr">Graders accepted</label><input id="r-gr" name="graders" value="'+esc((r.graders||[]).join(", "))+'">'+
+    (one?'<label for="r-cond">Conditions (NM, LP, MP, HP, DMG. Blank = any)</label><input id="r-cond" name="conds" value="'+esc((r.conditions||[]).join(", "))+'">':'<label for="r-gr">Graders accepted</label><input id="r-gr" name="graders" value="'+esc((r.graders||[]).join(", "))+'">')+
     '<label for="r-note">Note shown to consigners</label><input id="r-note" name="note" value="'+esc(r.payout_note||"")+'">'+
-    '<p class="tiny">Pricing: '+esc({cl_tiered:"Card Ladder green value under $"+(+r.tier_threshold||0)+", lowest of the last 3 Card Ladder sales at or above it",cl_green:"Card Ladder green value",tcg_market:"TCGplayer market",tcg_low:"TCGplayer lowest listing"}[r.price_source])+'. Changing the pay % applies to slabs added from now on.</p><div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
+    '<p class="tiny">Pricing: '+esc(one?"the consigner's Collectr CSV as an estimate, then the TCGplayer machine's total":{cl_tiered:"Card Ladder green value under $"+(+r.tier_threshold||0)+", lowest of the last 3 Card Ladder sales at or above it",cl_green:"Card Ladder green value",tcg_market:"TCGplayer market",tcg_low:"TCGplayer lowest listing"}[r.price_source])+'. Changing the pay % applies to slabs added from now on.</p><div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
   const f=$("#rf",el);f.addEventListener("submit",async e=>{e.preventDefault();const num=k=>f[k]&&f[k].value.trim()!==""?+f[k].value:null;const pct=num("pay_pct");
     if(!(pct>0&&pct<=100)){toast("Pay % must be between 1 and 100");return}
     const patch={active:f.active.checked,pay_pct:pct,min_grade:num("min_grade"),min_value:num("min_value"),max_value:num("max_value"),payout_note:f.note.value.trim(),
-      languages:f.lang.value.split(",").map(x=>x.trim()).filter(Boolean),graders:f.graders.value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),updated_by:S.me.name,updated_at:new Date().toISOString()};
+      languages:f.lang.value.split(",").map(x=>x.trim()).filter(Boolean),updated_by:S.me.name,updated_at:new Date().toISOString()};
+    if(one){delete patch.min_grade;patch.sku_weekly_limit=num("sku_weekly_limit")||null;patch.conditions=f.conds.value.toUpperCase().split(/[^A-Z]+/).filter(x=>["NM","LP","MP","HP","DMG"].includes(x))}else patch.graders=f.graders.value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
     if(f.tier_threshold)patch.tier_threshold=num("tier_threshold");
     if(await api(sb.from("consign_rules").update(patch).eq("id",r.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
 }
@@ -2395,9 +2496,10 @@ function ruleSheet(r){
 function adminItemOps(it){
   const b=[];
   if(it.status==="submitted")b.push('<button class="btn bad" data-op="deny">Deny</button><button class="btn" data-op="approve">Approve</button>');
-  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Undo approval</button><button class="btn" data-op="receive">Scan to receive</button>');
+  if(it.status==="approved")b.push('<button class="btn sec" data-op="back:submitted">Undo approval</button><button class="btn" data-op="receive">'+(isLot(it)?"Mark received":"Scan to receive")+"</button>");
   if(it.status==="denied")b.push('<button class="btn sec" data-op="back:submitted">Reopen</button>');
-  if(it.status==="received")b.push('<button class="btn sec" data-op="back:approved">Not received yet</button><button class="btn sec" data-op="cl-price">'+((S.preq||[]).some(q=>q.item_id===it.id)?"Checking Card Ladder":"Check Card Ladder")+'</button><button class="btn sec" data-op="qc-price">QC price</button><button class="btn bad" data-op="qc-fail">Fail</button><button class="btn" data-op="qc-pass">Pass</button>');
+  if(it.status==="received"&&isLot(it))b.push('<button class="btn sec" data-op="back:approved">Not received yet</button><button class="btn bad" data-op="qc-fail">Return</button><button class="btn" data-op="qc-price">Enter machine total</button>');
+  else if(it.status==="received")b.push('<button class="btn sec" data-op="back:approved">Not received yet</button><button class="btn sec" data-op="cl-price">'+((S.preq||[]).some(q=>q.item_id===it.id)?"Checking Card Ladder":"Check Card Ladder")+'</button><button class="btn sec" data-op="qc-price">QC price</button><button class="btn bad" data-op="qc-fail">Fail</button><button class="btn" data-op="qc-pass">Pass</button>');
   if(it.status==="qc_passed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button><button class="btn sec" data-op="cval">Consigner value</button><button class="btn" data-op="lock">We got paid | lock</button>');
   if(it.status==="locked")b.push('<button class="btn sec" data-op="back:qc_passed">Unlock</button><button class="btn sec" data-op="cval">Change consigner value</button>');
   if(it.status==="qc_failed")b.push('<button class="btn sec" data-op="back:received">Back to QC</button>');
@@ -2407,7 +2509,7 @@ function adminItemOps(it){
 function bindAdminOps(el,it){
   $$("[data-op]",el).forEach(b=>b.addEventListener("click",async()=>{const op=b.dataset.op;closeSheet(el);
     if(op.startsWith("back:"))return setStatus([it.id],op.slice(5));
-    ({approve:()=>setStatus([it.id],"approved"),deny:()=>denySheet([it.id]),receive:()=>pickupScan(it.consigner_id,[it.id]),"qc-price":()=>priceSheet(it,"qc_value"),
+    ({approve:()=>setStatus([it.id],"approved"),deny:()=>denySheet([it.id]),receive:()=>isLot(it)?setStatus([it.id],"received"):pickupScan(it.consigner_id,[it.id]),"qc-price":()=>isLot(it)?countSheet(it):priceSheet(it,"qc_value"),
       "qc-fail":()=>qcFail(it),"qc-pass":()=>qcPass(it),lock:()=>setStatus([it.id],"locked"),"set-est":()=>priceSheet(it,"estimate_value"),cval:()=>valueSheet(it),"cl-price":()=>ACT["cl-price"]({id:it.id})})[op]()}));
 }
 const BACK={approved:"submitted",denied:"submitted",received:"approved",qc_passed:"received",qc_failed:"received",locked:"qc_passed"};
@@ -2420,28 +2522,28 @@ async function setStatus(ids,status,extra,quiet){
   if(!done.length||quiet)return;
   // undo puts each slab back where it was (only one step back, the same as the Back buttons)
   const canUndo=done.every(id=>BACK[status]===was.get(id));
-  toast(plural(done.length,"slab")+" "+(DONE[status]||"updated"),canUndo?async()=>{
+  toast(unit(done)+" "+(DONE[status]||"updated"),canUndo?async()=>{
     let n=0;for(let k=0;k<done.length;k+=200){const part=done.slice(k,k+200);if(await api(sb.from("consign_items").update({status:BACK[status]}).in("id",part)))n+=part.length}
     await loadAll();render();toast(n?plural(n,"slab")+" put back":"Couldn't undo")}:null);
 }
-function qcPass(it){if(it.qc_value==null){priceSheet(it,"qc_value");S.onClose=null;toast("Set the QC price first");return}setStatus([it.id],"qc_passed")}
+function qcPass(it){if(isLot(it)&&it.qc_value==null)return countSheet(it);if(it.qc_value==null){priceSheet(it,"qc_value");S.onClose=null;toast("Set the QC price first");return}setStatus([it.id],"qc_passed")}
 function qcFail(x){
   const ids=Array.isArray(x)?x:[x.id],it=itemById(ids[0]);if(!it)return;
-  const el=sheet('<h2>Fail QC</h2><p class="hint">'+(ids.length>1?plural(ids.length,"slab")+". They get":esc(nameOf(it))+". It gets")+' returned to the consigner with no payout.</p><div class="chips" style="flex-wrap:wrap">'+["Slab damaged or cracked","Wrong card for the cert","Label tampered","Not as described"].map(r=>'<button class="chip" type="button" data-r="'+r+'">'+r+"</button>").join("")+'</div><label for="fr">Reason</label><input id="fr" autocomplete="off"><div class="actions"><button class="btn bad" id="fgo">Fail and return</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Fail QC</h2><p class="hint">'+(ids.length>1?unit(ids)+". They get":esc(nameOf(it))+". It gets")+' returned to the consigner with no payout.</p><div class="chips" style="flex-wrap:wrap">'+(isLot(it)?["Cards missing","Not the condition listed","Not as described"]:["Slab damaged or cracked","Wrong card for the cert","Label tampered","Not as described"]).map(r=>'<button class="chip" type="button" data-r="'+r+'">'+r+"</button>").join("")+'</div><label for="fr">Reason</label><input id="fr" autocomplete="off"><div class="actions"><button class="btn bad" id="fgo">Fail and return</button><button class="btn sec" data-close>Cancel</button></div>');
   $$("[data-r]",el).forEach(b=>b.addEventListener("click",()=>{$("#fr",el).value=b.dataset.r}));
   $("#fgo",el).addEventListener("click",async()=>{const r=$("#fr",el).value.trim();if(!r){toast("Add a reason");return}closeSheet(el);selOff();setStatus(ids,"qc_failed",{status_reason:r})});
 }
 
 // ---------- admin: scan a pickup against what was submitted ----------
 function pickupStart(){
-  const wait=claimsWith(["approved"]),ppl=[...new Set(wait.map(x=>x.c.consigner_id))];
+  const wait=claimsWith(["approved"]).filter(x=>x.items.some(i=>!isLot(i))),ppl=[...new Set(wait.map(x=>x.c.consigner_id))];if(!ppl.length){toast("Only singles are on the way. Tap Mark received on them");return}
   if(ppl.length===1)return pickupScan(ppl[0]);
-  const el=sheet('<h2>Whose pickup?</h2><p class="hint">Pick the consigner, then scan every slab they handed you.</p><div class="menu">'+ppl.map(id=>{const n=S.items.filter(i=>i.status==="approved"&&i.consigner_id===id).length;return'<button class="mi" data-p="'+id+'">'+ic("user")+"<span>"+esc(profOf(id).display_name)+"</span><em>"+plural(n,"slab")+"</em></button>"}).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Whose pickup?</h2><p class="hint">Pick the consigner, then scan every slab they handed you.</p><div class="menu">'+ppl.map(id=>{const n=S.items.filter(i=>i.status==="approved"&&!isLot(i)&&i.consigner_id===id).length;return'<button class="mi" data-p="'+id+'">'+ic("user")+"<span>"+esc(profOf(id).display_name)+"</span><em>"+plural(n,"slab")+"</em></button>"}).join("")+'</div><div class="actions"><button class="btn sec block" data-close>Cancel</button></div>');
   $$("[data-p]",el).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);pickupScan(b.dataset.p)}));
 }
 // ids: only these slabs (one slab, or one claim); one slab is marked received as soon as its cert matches
 function pickupScan(cid,ids){
-  const exp=S.items.filter(i=>i.status==="approved"&&i.consigner_id===cid&&(!ids||ids.includes(i.id))),got=new Set(),extra=[];
+  const exp=S.items.filter(i=>i.status==="approved"&&!isLot(i)&&i.consigner_id===cid&&(!ids||ids.includes(i.id))),got=new Set(),extra=[];
   const name=profOf(cid).display_name,single=!!ids&&exp.length===1;
   const panel=()=>'<div class="pkh"><b>'+got.size+" of "+exp.length+'</b> matched'+(extra.length?' | <span style="color:#fca5a5">'+plural(extra.length,"extra slab")+"</span>":"")+'</div><div class="pkl">'+exp.map(i=>'<div class="'+(got.has(i.cert)?"ok":"")+'">'+(got.has(i.cert)?ic("check",16):'<i></i>')+"<span>"+esc(nameOf(i))+" | "+esc((i.grader||"PSA")+" "+gradeOf(i))+"</span><em>"+(got.has(i.cert)?esc(i.cert):"cert ..."+esc(String(i.cert).slice(-3)))+"</em></div>").join("")+extra.map(x=>'<div class="bad">'+ic("alert",16)+"<span>"+esc(x.why)+"</span><em>"+esc(x.cert)+"</em></div>").join("")+'</div><button class="btn block" id="pkdone">Done scanning</button>';
   openScanner({title:single?"Check "+nameOf(exp[0]):"Pickup from "+name,sub:single?"Scan the slab to confirm its cert matches":"Scan each slab. Matches tick off below.",panel,
@@ -2461,9 +2563,9 @@ function pickupScan(cid,ids){
 function pickupResult(cid,exp,got,extra,ids){
   const hit=exp.filter(i=>got.has(i.cert)),miss=exp.filter(i=>!got.has(i.cert));
   const el=sheet('<h2>Pickup check</h2><p class="hint">'+esc(profOf(cid).display_name)+" | "+hit.length+" of "+exp.length+" approved slabs scanned</p>"+
-    (miss.length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+plural(miss.length,"slab")+" missing</div><p>"+miss.map(i=>esc(nameOf(i))+" | cert "+esc(i.cert)).join("<br>")+"</p></div>":'<div class="verdict ok"><div class="vt">'+ic("check",18)+"Every approved slab is here</div></div>")+
-    (extra.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+plural(extra.length,"slab")+' not expected</div><p class="tiny" style="margin:4px 0 6px">Set these aside, or add one to this claim if '+esc(profOf(cid).display_name)+' meant to send it.</p>'+extra.map(x=>'<div class="pkx" style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1;min-width:0">Cert '+esc(x.cert)+" | "+esc(x.why)+"</span>"+(x.added?'<span class="pill ok">Added</span>':'<button class="btn sm sec" data-xadd="'+esc(x.cert)+'">'+ic("plus",14)+"Add to claim</button>")+"</div>").join("")+"</div>":"")+
-    '<div class="actions">'+(hit.length?'<button class="btn" id="pkok">'+ic("box",20)+"Mark "+plural(hit.length,"slab")+" received</button>":"")+'<button class="btn sec" id="pkmore">Keep scanning</button></div><button class="btn sec block" style="margin-top:8px" data-close>Close without saving</button>');
+    (miss.length?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+unit(miss)+" missing</div><p>"+miss.map(i=>esc(nameOf(i))+" | cert "+esc(i.cert)).join("<br>")+"</p></div>":'<div class="verdict ok"><div class="vt">'+ic("check",18)+"Every approved slab is here</div></div>")+
+    (extra.length?'<div class="verdict wait"><div class="vt">'+ic("alert",18)+unit(extra)+' not expected</div><p class="tiny" style="margin:4px 0 6px">Set these aside, or add one to this claim if '+esc(profOf(cid).display_name)+' meant to send it.</p>'+extra.map(x=>'<div class="pkx" style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1;min-width:0">Cert '+esc(x.cert)+" | "+esc(x.why)+"</span>"+(x.added?'<span class="pill ok">Added</span>':'<button class="btn sm sec" data-xadd="'+esc(x.cert)+'">'+ic("plus",14)+"Add to claim</button>")+"</div>").join("")+"</div>":"")+
+    '<div class="actions">'+(hit.length?'<button class="btn" id="pkok">'+ic("box",20)+"Mark "+unit(hit)+" received</button>":"")+'<button class="btn sec" id="pkmore">Keep scanning</button></div><button class="btn sec block" style="margin-top:8px" data-close>Close without saving</button>');
   const ok=$("#pkok",el);if(ok)ok.addEventListener("click",()=>{closeSheet(el);setStatus(hit.map(i=>i.id),"received")});
   $("#pkmore",el).addEventListener("click",()=>{closeSheet(el);pickupScan(cid,ids)});
   // an extra slab the consigner brought but didn't submit: an admin can put it in this claim, as received
@@ -2516,7 +2618,7 @@ function importRepacker(text,fname){
   f.rows.forEach(r=>{const it=byCert.get(r.cert);if(!it){if(S.items.some(i=>i.cert===r.cert&&saleOf(i)))skipped.already++;else skipped.notOurs++;return}
     if(!r.ok){skipped.status++;return}if(saleOf(it)){skipped.already++;return}if(r.value==null){skipped.noValue++;return}hits.push({it,r})});
   const el=sheet('<h2>'+esc(f.repacker)+' CSV</h2><p class="hint">'+esc(fname)+" | "+plural(f.rows.length,"row")+'</p><label for="rr">'+esc(f.repacker)+' pays us (% of their value)</label><input id="rr" inputmode="decimal" value="'+rate+'"><div id="rsum"></div>'+
-    '<p class="tiny">'+[skipped.notOurs?plural(skipped.notOurs,"cert")+" are not consigned slabs (left alone)":"",skipped.status?plural(skipped.status,"row")+" not accepted yet":"",skipped.already?plural(skipped.already,"slab")+" already recorded":"",skipped.noValue?plural(skipped.noValue,"row")+" with no value":""].filter(Boolean).join(" | ")+'</p><div class="actions"><button class="btn" id="rgo" '+(hits.length?"":"disabled")+'>'+ic("lock",20)+"Lock "+plural(hits.length,"slab")+'</button><button class="btn sec" data-close>Cancel</button></div>');
+    '<p class="tiny">'+[skipped.notOurs?plural(skipped.notOurs,"cert")+" are not consigned slabs (left alone)":"",skipped.status?plural(skipped.status,"row")+" not accepted yet":"",skipped.already?plural(skipped.already,"slab")+" already recorded":"",skipped.noValue?plural(skipped.noValue,"row")+" with no value":""].filter(Boolean).join(" | ")+'</p><div class="actions"><button class="btn" id="rgo" '+(hits.length?"":"disabled")+'>'+ic("lock",20)+"Lock "+unit(hits)+'</button><button class="btn sec" data-close>Cancel</button></div>');
   const paint=()=>{rate=+$("#rr",el).value||0;const us=sum(hits,h=>h.r.value*rate/100),them=sum(hits,h=>h.r.value*h.it.pay_pct/100);
     $("#rsum",el).innerHTML=hits.length?'<div class="box" style="margin-top:12px">'+hits.map(({it,r})=>'<div class="arow"><span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+'</b></span><div><div class="nm">'+esc(nameOf(it))+'</div><div class="st">'+esc(profOf(it.consigner_id).display_name)+" | cert "+esc(it.cert)+" | value "+money(r.value)+'</div></div><div class="amt"><b class="num">'+(rate>0?money(r.value*rate/100-r.value*it.pay_pct/100):"")+"</b><small>"+(rate>0?"profit":"")+"</small></div></div>").join("")+'</div>'+(rate>0?'<div class="calc"><div><span>'+esc(f.repacker)+' pays us</span><b class="num">'+money(us)+'</b></div><div><span>Consigners get</span><b class="num">'+money(them)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(us-them)+"</b></div></div>":'<p class="hint">Enter the % above to see the totals.</p>'):'<div class="empty" style="margin-top:12px"><b>No consigned slabs to lock</b>Nothing in this file matches a consigned slab waiting on a sale.</div>'};
   $("#rr",el).addEventListener("input",paint);paint();
@@ -2569,9 +2671,11 @@ const ACT={
   approve:d=>setStatus([d.id],"approved"),"approve-many":d=>setStatus(d.ids.split(","),"approved"),deny:d=>denySheet([d.id]),
   "set-est":d=>priceSheet(S.items.find(i=>i.id===d.id),"estimate_value"),
   unapprove:d=>setStatus([d.id],"submitted",null,true).then(()=>toast("Back in review")),
-  "unapprove-many":d=>{const ids=d.ids.split(",");setStatus(ids,"submitted",null,true).then(()=>toast(plural(ids.length,"slab")+" back in review"))},
+  "unapprove-many":d=>{const ids=d.ids.split(",");setStatus(ids,"submitted",null,true).then(()=>toast(unit(ids)+" back in review"))},
+  "add-lot":()=>addLot(),"lot-in":d=>setStatus([d.id],"received"),"lot-count":d=>{const it=itemById(d.id);if(it)countSheet(it)},
+  "ask-name":()=>askChange("name"),"ask-email":()=>askChange("email"),"ask-stop":async d=>{if(await api(sb.rpc("consign_cancel_change",{p_id:+d.id}))){toast("Request cancelled");await loadAll();render()}},
   receive:d=>{const it=S.items.find(i=>i.id===d.id);if(it)pickupScan(it.consigner_id,[it.id])},
-  "receive-many":d=>{const ids=d.ids.split(","),it=S.items.find(i=>i.id===ids[0]);if(it)pickupScan(it.consigner_id,ids)},
+  "receive-many":d=>{const ids=d.ids.split(","),l=ids.map(itemById).filter(Boolean);if(!l.length)return;if(l.every(isLot))setStatus(ids,"received");else pickupScan(l[0].consigner_id,ids)},
   "qc-price":d=>priceSheet(S.items.find(i=>i.id===d.id),"qc_value"),"qc-pass":d=>qcPass(S.items.find(i=>i.id===d.id)),"qc-fail":d=>qcFail(S.items.find(i=>i.id===d.id)),
   "cl-price":async d=>{const it=S.items.find(i=>i.id===d.id);const r=await sb.from("consign_price_requests").insert({cert:it.cert,purpose:"qc",item_id:it.id});
     if(r.error&&!/duplicate/i.test(r.error.message)){toast(errText(r.error));return}toast("Asked the Card Ladder computer. The price shows in QC price when it's back");await loadAll();render()},
