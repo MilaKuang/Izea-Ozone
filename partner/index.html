@@ -525,7 +525,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=185"></script>
+<script src="../scan-feed.js?v=186"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -635,7 +635,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=185;
+const APP_VERSION=186;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1645,7 +1645,7 @@ const markOf=it=>{if(!S.admin||S.viewAs)return null;const x=saleOf(it),ref=x?+x.
   if(!(ref>0)||v==null||!(ref-v>0.004))return null;return{ref,refK:x?x.repacker+" value":"Card Ladder",v,diff:round2(ref-v),pct:Math.round((ref-v)/ref*1000)/10}};
 const markLine=it=>{const m=markOf(it);return m?'<div class="st" style="color:var(--warn,#d8a03a)">Marked down '+money(m.diff)+" ("+m.pct+"%) from "+esc(m.refK)+" "+money(m.ref)+"</div>":""};
 // what consigners see as the source of a price: drop the admin's note on where it came from
-const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;if(/^(lastpack|triumph)$/i.test(t.trim()))return"Set when it sold";const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
+const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;if(/lastpack|triumph/i.test(t))return"Set when it sold";const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
 const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+(holdOf(it)?" owes us ":" paid ")+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"+(it.status==="locked"&&holdOf(it)?'<div class="flag hold">Waiting on LastPack\'s payment</div>':"")};
 
 // ---------- admin: overview ----------
