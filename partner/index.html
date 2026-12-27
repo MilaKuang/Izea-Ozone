@@ -526,7 +526,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=187"></script>
+<script src="../scan-feed.js?v=188"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -641,7 +641,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=187;
+const APP_VERSION=188;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -950,7 +950,7 @@ function nextStep(c,l){
   const n=st=>l.filter(i=>i.status===st).length,has=n("submitted")?"submitted":n("approved")?"approved":n("received")?"received":n("qc_passed")?"qc_passed":n("locked")?"locked":n("paid")?"paid":"";
   return{submitted:"We're looking over "+unit(l.filter(i=>i.status==="submitted"))+". You'll hear back once we're done.",
     approved:c.delivery==="ship"?(c.tracking?"We're waiting for your package to arrive.":"Ship everything, then add the tracking number."):"Bring everything to drop-off. We check it in when we get it.",
-    received:"We have "+unit(l.filter(i=>i.status==="received"))+" and are setting the final price"+(l.some(i=>i.status==="received"&&isLot(i))?". Singles go through our TCGplayer machine first.":" on each."),
+    received:"We have "+unit(l.filter(i=>i.status==="received"))+" and are setting the final price"+(l.some(i=>i.status==="received"&&isLot(i))?". Singles go through our TCGplayer Roca machine first.":" on each."),
     qc_passed:"Priced and up for sale. We pay you once we're paid for them.",
     locked:"Sold. "+money(round2(sum(l.filter(i=>i.status==="locked"),owedOf)))+" is coming to you next.",paid:"All paid."}[has]||""}
 const daysOld=ts=>ts?Math.max(0,Math.floor((Date.now()-new Date(ts))/864e5)):0;
@@ -999,7 +999,7 @@ function cHome(){
     h+='<div class="sech"><h3>Your payouts</h3><span class="tiny">'+money(sum(pays,x=>x.amount))+" total</span></div>"+(fresh.length?'<p class="tiny" style="margin:-4px 2px 8px">New: '+fresh.map(x=>money(x.amount)).join(", ")+". Tap one for the statement, then download it as a PDF or CSV.</p>":"")+'<div class="list">'+pays.slice(0,S.payN||5).map(payRowH).join("")+"</div>"+(pays.length>(S.payN||5)?'<button class="btn sec block" style="margin-top:8px" data-act="pay-more">Show more</button>':"");}
   const act=S.rules.filter(r=>r.active),pid=S.viewAs||S.me.id;
   h+='<div class="sech"><h3>What we buy</h3></div><div class="rates">'+act.map(r=>'<div class="rate"><span class="pct num">'+rateFor(r,pid)+'%</span><span><b>'+esc(r.name)+"</b><small>"+esc(ruleBlurb(r))+"</small></span></div>").join("")+"</div>";
-  h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, and pay singles on what our TCGplayer machine counts. We lock the amount once we are paid for it, and pay you that locked amount.</p>';
+  h+='<p class="tiny" style="margin:14px 2px 0">Buyouts shown before QC are estimates. We reprice each slab at QC to the current market, and pay singles on what our TCGplayer Roca machine counts. We lock the amount once we are paid for it, and pay you that locked amount.</p>';
   return h;
 }
 function ruleBlurb(r){
@@ -1327,7 +1327,7 @@ function itemSheet(id,list){
 }
 // ---------- singles: a Collectr CSV becomes one lot per category (consign-24.sql) ----------
 const lotRulesOn=()=>S.rules.filter(r=>r.active&&r.kind==="single");
-const lotNote=()=>'<div class="verdict wait"><div class="vt">'+ic("alert",18)+"The Collectr total is an estimate</div><p>Our TCGplayer machine sorts and scans every card, and we pay on its number. It can match your Collectr total or be a little off.</p></div>";
+const lotNote=()=>'<div class="verdict wait"><div class="vt">'+ic("alert",18)+"The Collectr total is an estimate</div><p>Our TCGplayer Roca machine sorts and scans every card, and we pay on its number. It can match your Collectr total or be a little off.</p></div>";
 const num0=n=>(+n||0).toLocaleString("en-US");
 const CONDS=[[/near\s*mint|^nm\b|mint/i,"NM"],[/light|^lp\b|excellent/i,"LP"],[/moderate|^mp\b|good/i,"MP"],[/heav|^hp\b|poor|played/i,"HP"],[/damag|^dmg\b/i,"DMG"]];
 function readCollectr(text){
@@ -1351,9 +1351,9 @@ function addLot(){
     const r=await sb.rpc("consign_add_lot",{p_file:file.name,p_cards:cards,p_save:false});pick.disabled=false;
     if(r.error){out.innerHTML='<div class="verdict bad"><p>'+esc(lotErr(r.error))+"</p></div>";return}
     const L=r.data.lots,ok=L.filter(x=>x.count>0),n=sum(ok,x=>x.count),skip=Object.assign({},r.data.other);L.forEach(x=>Object.entries(x.skipped).forEach(([k,v])=>{const t=L.length>1?x.name.replace(/ singles$/,"")+": "+k:k;skip[t]=(skip[t]||0)+v}));const sk=sum(Object.values(skip),x=>x),nop=sum(ok,x=>x.noprice);
-    out.innerHTML=(ok.length?'<div class="calc" style="margin-top:12px">'+ok.map(x=>"<div><span>"+esc(x.name)+"<small>"+num0(x.count)+(x.count===1?" card":" cards")+" | "+(+x.pct)+'% of the total</small></span><b class="num">'+money(x.total)+"</b></div>").join("")+'<div class="tot"><span>Estimated payout<span class="est">Estimate</span></span><b class="num">'+money(sum(ok,x=>x.payout))+"</b></div></div>"+(nop?'<p class="tiny" style="margin:8px 2px 0">'+num0(nop)+(nop===1?" card has":" cards have")+" no price in the file. The machine prices "+(nop===1?"it":"them")+".</p>":""):'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"None of these cards count</div><p>The reasons are below.</p></div>")+
+    out.innerHTML=(ok.length?'<div class="calc" style="margin-top:12px">'+ok.map(x=>"<div><span>"+esc(x.name)+"<small>"+num0(x.count)+(x.count===1?" card":" cards")+" | "+(+x.pct)+'% of the total</small></span><b class="num">'+money(x.total)+"</b></div>").join("")+'<div class="tot"><span>Estimated payout<span class="est">Estimate</span></span><b class="num">'+money(sum(ok,x=>x.payout))+"</b></div></div>"+(nop?'<p class="tiny" style="margin:8px 2px 0">'+num0(nop)+(nop===1?" card has":" cards have")+" no price in the file. The Roca machine prices "+(nop===1?"it":"them")+".</p>":""):'<div class="verdict bad"><div class="vt">'+ic("alert",18)+"None of these cards count</div><p>The reasons are below.</p></div>")+
       (sk?'<details class="lskip"'+(ok.length?"":" open")+"><summary>"+num0(sk)+(sk===1?" card":" cards")+" not counted</summary><p class=\"tiny\">Leave these out of the box.</p>"+skipRows(skip)+"</details>":"")+
-      (ok.length?'<label class="chk lack"><input type="checkbox" id="lta">I understand the final total comes from your machine, not Collectr</label><button class="btn block" type="button" id="ltg" disabled>Add '+num0(n)+(n===1?" card":" cards")+" to my claim</button>":"");
+      (ok.length?'<label class="chk lack"><input type="checkbox" id="lta">I understand the final total comes from the TCGplayer Roca machine, not Collectr</label><button class="btn block" type="button" id="ltg" disabled>Add '+num0(n)+(n===1?" card":" cards")+" to my claim</button>":"");
     pick.className="btn sec";pick.textContent="Pick another file";
     const a=$("#lta",el),go=$("#ltg",el);if(!go)return;a.addEventListener("change",()=>{go.disabled=!a.checked});
     go.addEventListener("click",async()=>{go.disabled=a.disabled=pick.disabled=true;const s=await sb.rpc("consign_add_lot",{p_file:file.name,p_cards:cards,p_save:true});
@@ -1365,7 +1365,7 @@ function lotSheet(it,list){
   const el=sheet("<h2>"+esc(nameOf(it))+'</h2><p class="hint">'+(admin?esc(profOf(it.consigner_id).display_name)+" | ":"")+"claim #"+esc(cl.seq||"")+" | "+esc(d.file||"Collectr file")+" "+statusPill(it,admin)+"</p>"+
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"We're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
     '<div class="calc" style="margin-top:12px"><div><span>Collectr estimate<small>'+num0(d.count)+(d.count===1?" card":" cards")+(d.noprice?" | "+num0(d.noprice)+" with no price":"")+'</small></span><b class="num">'+money(it.estimate_value)+"</b></div>"+
-    '<div><span>TCGplayer machine<small>'+(it.qc_value!=null?(d.counted?num0(d.counted)+(d.counted===1?" card":" cards")+" counted":"final number"):"after your cards arrive".replace("your",admin?"the":"your"))+'</small></span><b class="num">'+(it.qc_value!=null?money(it.final_value!=null?it.final_value:it.qc_value):"Not yet")+"</b></div><div><span>Pay rate</span><b class=\"num\">"+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(admin?"Their payout":it.qc_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
+    '<div><span>TCGplayer Roca machine<small>'+(it.qc_value!=null?(d.counted?num0(d.counted)+(d.counted===1?" card":" cards")+" counted":"final number"):"after your cards arrive".replace("your",admin?"the":"your"))+'</small></span><b class="num">'+(it.qc_value!=null?money(it.final_value!=null?it.final_value:it.qc_value):"Not yet")+"</b></div><div><span>Pay rate</span><b class=\"num\">"+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(admin?"Their payout":it.qc_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
     (it.qc_value==null&&!admin?lotNote():"")+
     (canEdit([it])?'<div class="actions"><button class="btn sec block" type="button" id="itb">'+ic("edit",18)+"Move or remove these singles</button></div>":"")+
     (admin?adminItemOps(it):"")+
@@ -1379,15 +1379,15 @@ function lotSheet(it,list){
     const b=$("#lcsv",el);b.hidden=false;b.addEventListener("click",()=>download("singles-claim-"+(cl.seq||"draft")+"-"+it.rule_id.split("_")[0]+".csv",[["Card","Set","Number","Rarity","Variant","Condition","Quantity","Collectr price"]].concat(l.map(c=>[c.n,c.s,c.u,c.r,c.v,c.k,c.q,c.p])).map(x=>x.map(csvCell).join(",")).join("\r\n")))});
   if(admin)logRows(q=>q.eq("item_id",it.id).order("at",{ascending:false}).limit(60)).then(l=>{if(l&&l.length&&document.body.contains(el))$("#ihist",el).innerHTML='<div class="sech"><h3>History</h3><span class="tiny">only admins see this</span></div><ul class="hist">'+l.map(logLine).join("")+"</ul>"});
 }
-// admin: what the TCGplayer machine said. The payout goes off this, not Collectr
+// admin: what the TCGplayer Roca machine said. The payout goes off this, not Collectr
 function countSheet(it){
   const d=it.details||{};
-  const el=sheet('<h2>TCGplayer machine total</h2><p class="hint">'+esc(profOf(it.consigner_id).display_name)+" | "+esc(nameOf(it))+'</p><div class="kv"><span>Collectr estimate</span><b class="num">'+money(it.estimate_value)+"</b><span>Cards in the file</span><b>"+num0(d.count)+'</b></div><div class="row2"><div><label for="mct">Machine total $</label><input id="mct" inputmode="decimal" autocomplete="off" value="'+(it.qc_value!=null?it.qc_value:"")+'"></div><div><label for="mcn">Cards counted</label><input id="mcn" inputmode="numeric" autocomplete="off" value="'+(d.counted||"")+'"></div></div><div class="calc" id="mcc" style="margin-top:12px"></div><p class="tiny" style="margin:8px 2px 0">They see this total and the count.</p><div class="actions"><button class="btn" id="mcg">'+ic("check",20)+'Save and pass</button><button class="btn sec" id="mcs">Save only</button></div><button class="btn sec block" style="margin-top:8px" data-close>Cancel</button>');
+  const el=sheet('<h2>TCGplayer Roca machine total</h2><p class="hint">'+esc(profOf(it.consigner_id).display_name)+" | "+esc(nameOf(it))+'</p><div class="kv"><span>Collectr estimate</span><b class="num">'+money(it.estimate_value)+"</b><span>Cards in the file</span><b>"+num0(d.count)+'</b></div><div class="row2"><div><label for="mct">Machine total $</label><input id="mct" inputmode="decimal" autocomplete="off" value="'+(it.qc_value!=null?it.qc_value:"")+'"></div><div><label for="mcn">Cards counted</label><input id="mcn" inputmode="numeric" autocomplete="off" value="'+(d.counted||"")+'"></div></div><div class="calc" id="mcc" style="margin-top:12px"></div><p class="tiny" style="margin:8px 2px 0">They see this total and the count.</p><div class="actions"><button class="btn" id="mcg">'+ic("check",20)+'Save and pass</button><button class="btn sec" id="mcs">Save only</button></div><button class="btn sec block" style="margin-top:8px" data-close>Cancel</button>');
   const val=()=>round2(String($("#mct",el).value).replace(/[$,\s]/g,"")),cnt=()=>parseInt(String($("#mcn",el).value).replace(/\D/g,""))||0;
   const upd=()=>{const v=val(),e=+it.estimate_value||0,df=round2(v-e);$("#mcc",el).innerHTML=(v>0&&e?"<div><span>Against Collectr</span><b class=\"num\">"+(df?(df>0?"+":"-")+money(Math.abs(df))+" ("+(Math.round(Math.abs(df)/e*1000)/10)+"%)":"Same")+"</b></div>":"")+'<div class="tot"><span>They get ('+(+it.pay_pct)+'%)</span><b class="num">'+money(v>0?v*it.pay_pct/100:0)+"</b></div>"};
   $("#mct",el).addEventListener("input",upd);upd();
   const save=async pass=>{const v=val(),n=cnt();if(!(v>0)){toast("Enter the machine total");return}if(!n){toast("Enter how many cards it counted");return}
-    const r=await api(sb.from("consign_items").update({qc_value:v,qc_source:"TCGplayer machine",set_name:num0(n)+(n===1?" card":" cards")+" counted",details:Object.assign({},d,{counted:n})}).eq("id",it.id));if(!r)return;
+    const r=await api(sb.from("consign_items").update({qc_value:v,qc_source:"TCGplayer Roca machine",set_name:num0(n)+(n===1?" card":" cards")+" counted",details:Object.assign({},d,{counted:n})}).eq("id",it.id));if(!r)return;
     closeSheet(el);if(pass)await setStatus([it.id],"qc_passed");else{await loadAll();render();toast("Total saved")}};
   $("#mcg",el).addEventListener("click",()=>save(true));$("#mcs",el).addEventListener("click",()=>save(false));
 }
@@ -2482,7 +2482,7 @@ function ruleSheet(r){
     '<label for="r-lang">Languages (comma separated, blank = any)</label><input id="r-lang" name="lang" value="'+esc((r.languages||[]).join(", "))+'">'+
     (one?'<label for="r-cond">Conditions (NM, LP, MP, HP, DMG. Blank = any)</label><input id="r-cond" name="conds" value="'+esc((r.conditions||[]).join(", "))+'">':'<label for="r-gr">Graders accepted</label><input id="r-gr" name="graders" value="'+esc((r.graders||[]).join(", "))+'">')+
     '<label for="r-note">Note shown to consigners</label><input id="r-note" name="note" value="'+esc(r.payout_note||"")+'">'+
-    '<p class="tiny">Pricing: '+esc(one?"the consigner's Collectr CSV as an estimate, then the TCGplayer machine's total":{cl_tiered:"Card Ladder green value under $"+(+r.tier_threshold||0)+", lowest of the last 3 Card Ladder sales at or above it",cl_green:"Card Ladder green value",tcg_market:"TCGplayer market",tcg_low:"TCGplayer lowest listing"}[r.price_source])+'. Changing the pay % applies to slabs added from now on.</p><div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
+    '<p class="tiny">Pricing: '+esc(one?"the consigner's Collectr CSV as an estimate, then the TCGplayer Roca machine's total":{cl_tiered:"Card Ladder green value under $"+(+r.tier_threshold||0)+", lowest of the last 3 Card Ladder sales at or above it",cl_green:"Card Ladder green value",tcg_market:"TCGplayer market",tcg_low:"TCGplayer lowest listing"}[r.price_source])+'. Changing the pay % applies to slabs added from now on.</p><div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
   const f=$("#rf",el);f.addEventListener("submit",async e=>{e.preventDefault();const num=k=>f[k]&&f[k].value.trim()!==""?+f[k].value:null;const pct=num("pay_pct");
     if(!(pct>0&&pct<=100)){toast("Pay % must be between 1 and 100");return}
     const patch={active:f.active.checked,pay_pct:pct,min_grade:num("min_grade"),min_value:num("min_value"),max_value:num("max_value"),payout_note:f.note.value.trim(),
