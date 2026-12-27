@@ -516,13 +516,16 @@ nav .cnt.q{background:var(--line2);color:var(--ink)}
 .qfoot{padding:8px 0 10px}.person .main small{white-space:normal}
 nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 .todo:focus-visible,.person:focus-visible,.frow:focus-visible,.iconb:focus-visible,.slab:focus-visible,.mi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.tbr{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 2px;margin:0;border-bottom:1px solid var(--line);cursor:pointer;color:inherit;font-weight:400}.tbr:last-child{border-bottom:0}
+.tbr input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--acc)}.tbr>:not(input){pointer-events:none}.tbr span b{display:block;font-weight:600}.tbr span small{color:var(--mute)}
+.tbf{position:sticky;bottom:0;box-shadow:0 60px 0 var(--card);background:var(--card);padding:12px 0 4px;display:grid;gap:8px}.tbf p{margin:0;text-align:center}.tbf .dz{color:var(--neg)}
 </style>
 </head>
 <body>
 <div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=184"></script>
+<script src="../scan-feed.js?v=185"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -632,7 +635,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=184;
+const APP_VERSION=185;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -1284,9 +1287,11 @@ function itemSheet(id,list){
     '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
     (!admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
     (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>'+(holdOf(it)?"They owe us":"They paid us")+' ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
+    (canEdit([it])?'<div class="actions"><button class="btn sec block" type="button" id="itb">'+ic("edit",18)+"Move or remove this slab</button></div>":"")+
     (admin?adminItemOps(it)+'<div id="ihist"></div>':"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   el._nav=list;sheetNav(el,list,at,n=>itemSheet(n,list));
   const tb=$("#trk",el);if(tb)tb.addEventListener("click",()=>{closeSheet(el);trackingSheet(cl)});
+  if($("#itb",el))$("#itb",el).addEventListener("click",()=>{closeSheet(el);takeBackSheet(S.items.filter(i=>i.claim_id===it.claim_id),[it.id])});
   bindAdminOps(el,it);
   if(admin)logRows(q=>q.eq("item_id",it.id).order("at",{ascending:false}).limit(60)).then(l=>{if(l&&l.length&&document.body.contains(el))$("#ihist",el).innerHTML='<div class="sech"><h3>History</h3><span class="tiny">only admins see this</span></div><ul class="hist">'+l.map(logLine).join("")+"</ul>"});
 }
@@ -1712,7 +1717,7 @@ function moneySheet(){
 }
 // the permanent record (consign-17.sql). Quietly empty until that has been run
 async function logRows(f){if(!S.admin||S.viewAs)return null;try{const r=await f(sb.from("consign_log").select("*"));return r.error?null:r.data}catch(e){return null}}
-const LOGV={status:x=>(ADMIN_STATUS[x.was]||x.was||"New")+" to "+(ADMIN_STATUS[x.now]||x.now),estimate:x=>"Estimate "+(x.was?money(x.was)+" to ":"")+money(x.now),qc_price:x=>"QC price "+(x.was?money(x.was)+" to ":"")+(x.now?money(x.now):"cleared"),consigner_value:x=>"Consigner value "+(x.was?money(x.was)+" to ":"")+(x.now?money(x.now):"cleared"),
+const LOGV={took_back:x=>x.was+" | "+plural(((x.detail||{}).certs||[]).length,"slab")+" "+x.now+" by the consigner",status:x=>(ADMIN_STATUS[x.was]||x.was||"New")+" to "+(ADMIN_STATUS[x.now]||x.now),estimate:x=>"Estimate "+(x.was?money(x.was)+" to ":"")+money(x.now),qc_price:x=>"QC price "+(x.was?money(x.was)+" to ":"")+(x.now?money(x.now):"cleared"),consigner_value:x=>"Consigner value "+(x.was?money(x.was)+" to ":"")+(x.now?money(x.now):"cleared"),
   payout:x=>"Payout recorded, "+money(x.amount),payout_undone:x=>"Payout undone, "+money(x.amount),ferex:x=>"Paid Ferex "+money(x.amount),ferex_undone:x=>"Ferex payment undone, "+money(x.amount)};
 const logLine=x=>"<li><b>"+esc((LOGV[x.kind]||(()=>x.kind))(x))+"</b><small>"+esc([x.consigner_id&&/payout/.test(x.kind)?profOf(x.consigner_id).display_name:"",x.by_name,when(x.at)].filter(Boolean).join(" | "))+"</small></li>";
 function aOverview(){
@@ -1858,10 +1863,12 @@ function claimItemsSheet(cid,list){
     return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([passed?"market "+money(mktOf(i)):ev.v!=null?"est. "+money(ev.v):(STATUS[i.status]||{}).l,certTxt(i)].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):ev.v!=null?money(ev.p):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
   const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+plural(l.length,"slab")+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>'+(b.pipeN?"Est. market":"Market")+'<small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab"):plural(b.n,"slab"))+' passed QC</small></span><b class="num">'+money(b.allMkt)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
     '<div class="lotst">'+stepBar(l)+stepLegend(l)+(!admin&&nextStep(c,l)?'<p><b>What happens next</b>'+esc(nextStep(c,l))+"</p>":"")+"</div>"+(pays.length?'<div class="box kvl">'+pays.map(x=>'<button class="kvrow" type="button" data-pay="'+x.id+'" style="width:100%;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span>Paid '+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+'<small>Tap for the statement</small></span><b class="num">'+money(x.amount)+"</b></button>").join("")+"</div>":"")+
+    (canEdit(l)?'<button class="btn sec block" type="button" id="cied" style="margin-top:10px">'+ic("edit",18)+"Edit claim</button>":"")+
     '<div class="box queue" id="cisl" style="margin-top:10px"></div>'+
     (admin?'<div class="menu" style="margin-top:12px">'+(c.archived_at?'<button class="mi" data-ck="unarch">'+ic("history")+"<span>Restore claim</span><em>archived "+esc(when(c.archived_at))+"</em></button>":'<button class="mi" data-ck="arch">'+ic("archive")+"<span>Archive claim</span></button>")+'<button class="mi dz" data-ck="del">'+ic("trash")+"<span>Delete claim</span></button></div>":"")+
     '<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   sheetNav(el,list,list.indexOf(cid),n=>claimItemsSheet(n,list));
+  if($("#cied",el))$("#cied",el).addEventListener("click",()=>{closeSheet(el);takeBackSheet(l)});
   $$("[data-ck]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.ck;
     if(k==="del"){closeSheet(el);deleteClaimSheet(c);return}
     if(k==="arch"&&l.some(i=>["submitted","approved","received","qc_passed","locked"].includes(i.status))){toast("Finish this claim first: it still has open slabs");return}
@@ -1871,6 +1878,24 @@ function claimItemsSheet(cid,list){
   $$("[data-pay]",el).forEach(b=>b.addEventListener("click",()=>stmtSheet(b.dataset.pay)));
 }
 const certTxt=i=>i.cert?"cert "+i.cert:"";
+// a consigner can take slabs back while they are still in review: one, a few or the whole claim (consign-21.sql)
+const canEdit=l=>!S.admin&&!S.viewAs&&l.some(i=>i.status==="submitted");
+function takeBackSheet(items,pick){
+  const l=items.filter(i=>i.status==="submitted"),rest=items.length-l.length,c=S.claims.find(x=>x.id===l[0].claim_id)||{},on=new Set(pick||[]);
+  const el=sheet('<h2>Edit claim #'+esc(c.seq||"")+'</h2><p class="hint">Pick the slabs to take out.'+(rest?" "+plural(rest,"slab")+(rest===1?" was":" were")+" already reviewed, so message us about "+(rest===1?"that one.":"those."):"")+'</p>'+
+    '<div class="sech"><span class="tiny" id="tbn"></span><button class="btn sm sec" type="button" id="tba"></button></div><div class="box tbl">'+l.map(i=>'<label class="tbr"><input type="checkbox" value="'+i.id+'"'+(on.has(i.id)?" checked":"")+">"+slabPic(i)+"<span><b>"+esc(nameOf(i))+"</b><small>"+esc(certTxt(i))+"</small></span></label>").join("")+
+    '</div><div class="tbf"><button class="btn block" type="button" id="tbm"></button><button class="btn sec block dz" type="button" id="tbd"></button><p class="tiny">Moved slabs don\'t need to be scanned again.</p></div>');
+  let sure=false;const m=$("#tbm",el),d=$("#tbd",el),draw=()=>{const n=on.size,w=n?plural(n,"slab"):"slabs";$("#tbn",el).textContent=n+" of "+l.length+" picked";$("#tba",el).textContent=n===l.length?"Clear":"Pick all "+l.length;
+    m.disabled=d.disabled=!n;m.textContent="Move "+w+" to a new claim";d.textContent=sure?"Tap again to remove "+w+" for good":"Remove "+w};draw();
+  $(".tbl",el).addEventListener("change",e=>{const b=e.target;b.checked?on.add(b.value):on.delete(b.value);sure=false;draw()});
+  $("#tba",el).addEventListener("click",()=>{const all=on.size<l.length;on.clear();$$(".tbr input",el).forEach(b=>{b.checked=all;if(all)on.add(b.value)});sure=false;draw()});
+  const go=async move=>{m.disabled=d.disabled=true;const r=await sb.rpc("consign_take_back",{p_items:[...on],p_move:move});
+    if(r.error){sure=false;draw();toast(/consign_take_back/.test(r.error.message||"")?"This isn't turned on yet. Message us and we'll do it":errText(r.error));await loadAll();return}
+    const n=r.data,left=on.size-n;closeSheet(el);await loadAll();if(move)S.tab="home";render();if(move)scrollTo(0,0);
+    toast(plural(n,"slab")+(move?" moved to your new claim":" removed")+(left?" | "+left+" already reviewed, so they stay":""))};
+  m.addEventListener("click",()=>go(true));
+  d.addEventListener("click",()=>{if(!sure){sure=true;draw();return}go(false)});
+}
 function consignerForm(p){
   return'<label for="cf-n">Name</label><input id="cf-n" name="name" value="'+esc(p?p.display_name:"")+'" required autocomplete="off">'+(p?"":'<label for="cf-e">Email (their login)</label><input id="cf-e" name="email" type="email" required autocomplete="off"><label for="cf-p">Temporary password</label><input id="cf-p" name="pw" type="text" minlength="8" required autocomplete="off" value="'+esc(tempPw())+'"><p class="tiny">Send this to them. They can change it in Profile.</p>')+
     '<label for="cf-t">Payout method</label><select id="cf-t" name="type"><option value="">Not set</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p&&p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="cf-h">Send to</label><input id="cf-h" name="handle" value="'+esc(p?p.payout_handle:"")+'" autocomplete="off"><label for="cf-ph">Phone</label><input id="cf-ph" name="phone" type="tel" value="'+esc(p?p.phone:"")+'" autocomplete="off">';
