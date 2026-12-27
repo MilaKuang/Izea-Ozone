@@ -173,6 +173,7 @@ select.mini{padding:8px 10px;font-size:14px;border-radius:10px;background:var(--
 .btools .search{margin:0;padding-left:14px;grid-column:1/-1}
 .ptools{grid-template-columns:1fr auto}.ptools .search{grid-column:auto}
 .mseg{margin:10px 0 2px}.mseg button i{font-style:normal;opacity:.75}
+.dsort{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:14px;color:var(--mute)}.dsort label{margin:0;font:inherit;color:inherit}.dsort select{width:auto;max-width:100%;padding:9px 12px;font-size:16px;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .btools select{padding:8px 6px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 .dupbar{display:flex;align-items:center;gap:6px;width:100%;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:12px;padding:9px 12px;font-weight:650;font-size:13.5px;margin:0 0 10px;cursor:pointer;text-align:left}
 .dupw{display:flex;align-items:center;gap:5px;color:#c2410c;font-size:12.5px;font-weight:600;margin-top:4px}
@@ -828,7 +829,7 @@ async function softRefresh(){
   if(a&&a.id==="q"&&$("#cardlist")){paintList();return}
   if(a&&a.id==="bq"&&$("#buylist")){paintBuys();return}
   if(a&&a.id==="pq"&&$("#paylist")){paintPays();return}
-  if(ui.lpOnly==="drop"){const d=D();if(d.items&&!d.busy){clearTimeout(d.rt);d.rt=setTimeout(()=>dropLoad(true),900)}if(a&&(a.id==="dropq"||a.dataset&&a.dataset.dv))return}
+  if(ui.lpOnly==="drop"){const d=D();if(d.items&&!d.busy){clearTimeout(d.rt);d.rt=setTimeout(()=>dropLoad(true),900)}if(a&&(a.id==="dropq"||a.id==="dropsort"||a.dataset&&a.dataset.dv))return}
   render();
 }
 function errText(e){
@@ -3581,8 +3582,8 @@ function sendView(){
 // The file stays on this phone until another one is picked. Values typed here are saved for all of us (consign-19.sql) and
 // survive a newer file. Nothing locks or gets marked sold until a button is tapped.
 const DROP_KEY="repack-drop",DROP_BIG=250;
-const D=()=>ui.drop||(ui.drop=(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(DROP_KEY)||"null")}catch(e){}const o=Object.assign({file:"",rows:[],edits:{},dirty:{},synced:false,tab:"cons"},d||{},{items:null,sales:new Map(),row:"",cid:"",f:"",q:"",more:0,preq:0,busy:false,err:"",by:{},pays:null,sent:null,lost:new Map(),pv:false,pick:new Set()});Object.defineProperty(o,"rate",{get:()=>rateOf("LastPack")});return o})());
-function dropSave(){const d=D();try{localStorage.setItem(DROP_KEY,JSON.stringify({file:d.file,at:d.at,rows:d.rows,edits:d.edits,dirty:d.dirty,synced:d.synced,tab:d.tab}))}catch(e){toast("This phone is out of storage, so the file won't be here next time")}}
+const D=()=>ui.drop||(ui.drop=(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(DROP_KEY)||"null")}catch(e){}const o=Object.assign({file:"",rows:[],edits:{},dirty:{},synced:false,tab:"cons",sort:""},d||{},{items:null,sales:new Map(),row:"",cid:"",f:"",q:"",more:0,preq:0,busy:false,err:"",by:{},pays:null,sent:null,lost:new Map(),pv:false,pick:new Set()});Object.defineProperty(o,"rate",{get:()=>rateOf("LastPack")});return o})());
+function dropSave(){const d=D();try{localStorage.setItem(DROP_KEY,JSON.stringify({file:d.file,at:d.at,rows:d.rows,edits:d.edits,dirty:d.dirty,synced:d.synced,tab:d.tab,sort:d.sort}))}catch(e){toast("This phone is out of storage, so the file won't be here next time")}}
 const localDay=v=>{const d=new Date(v);return !v||isNaN(d)?"":isoOf(d)};
 // one row per cert; "claim" is the number left of the sale value: the CL green on the day LastPack took the slab.
 // On "override" rows LastPack set that number itself, so it isn't CL green there; the app's own Card Ladder lookup is used instead
@@ -3718,7 +3719,7 @@ async function dropLoad(quiet){
     items.forEach(i=>{const c=ck.get(i.id);if(c&&LIVE.includes(i.status)&&(!i.cl_at||c.at>i.cl_at)){i.cl_green=c.cl_green;i.cl_recent=c.recent;i.cl_at=c.at}});
     d.items=items;d.sales=new Map(sales.map(s=>[s.item_id,s]));d.who=new Map(prof.map(p=>[p.id,p.display_name||p.email||"Consigner"]));d.preq=new Set(preq.map(x=>x.cert)).size;d.err="";
   }catch(e){d.err=errText(e);if(!quiet)toast(d.err)}
-  if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.dataset&&a.dataset.dv)))render()}
+  if(ui.lpOnly&&ui.tab==="drop"){const a=document.activeElement;if(!(quiet&&a&&(a.id==="dropq"||a.id==="dropsort"||a.dataset&&a.dataset.dv)))render()}
   clearTimeout(d.t);if(d.preq)d.t=setTimeout(()=>{if(ui.tab==="drop"&&!document.hidden)dropLoad(true)},20000);
 }
 function dropFile(text,name){
@@ -3771,7 +3772,7 @@ function dropWhy(x){
   if(x.basis==="LastPack"){const v=c.big?c.low:c.cl;return v?(c.big?"The lowest of the last 3 sales is ":"CL green is ")+money(v)+", above LastPack's price, so it stops at "+money(r.value)+".":"Uses LastPack's price."}
   return c.big?(c.used.length<3?"Lowest of the "+plural(c.used.length,"sale")+" "+up+".":"Lowest of the last 3 sales "+up+"."):"Under $"+DROP_BIG+", so it uses CL green.";
 }
-const dropVal=x=>x.live&&x.r.status!=="received"?'<b class="mut">Not received</b>':x.live&&x.c.wait&&!x.ed?'<b class="amb">Needs a price</b>':x.live||x.done?"<b>"+money(x.pay)+"</b><small>payout</small>":'<b class="mut">'+esc(DST[x.it.status]||x.it.status)+"</b>";
+const dropVal=x=>x.live&&x.r.status!=="received"?'<b class="mut">Not received</b>':x.live&&x.c.wait&&!x.ed?'<b class="amb">Needs a price</b>':x.live||x.done?(D().cid&&/^prof/.test(D().sort||"")?'<b class="'+(x.profit<0?"neg":"pos")+'">'+money(x.profit)+"</b><small>our profit</small>":"<b>"+money(x.pay)+"</b><small>payout</small>"):'<b class="mut">'+esc(DST[x.it.status]||x.it.status)+"</b>";
 const dropFig=(l,v,cls)=>'<div><span>'+l+'</span><b'+(cls?' class="'+cls+'"':"")+">"+v+"</b></div>";
 const dropMoney=x=>x.live&&x.c.wait&&!x.ed?"":dropFig("Pays us "+(x.sale?+x.sale.pct:D().rate)+"%",money(x.inn))+dropFig("They get "+(+x.it.pay_pct)+"%",money(x.pay))+dropFig("Our profit",money(x.profit),x.profit<0?"neg":"pos");
 // sales newest first, with a line where LastPack took the slab: only sales below the line count
@@ -3811,6 +3812,14 @@ const dropProg=g=>'<span class="dprog" aria-hidden="true">'+dropKinds(g).map(k=>
 const dropState=g=>dropKinds(g).filter(k=>k[0]!=="done"||!(g.todo.length||g.wait.length)).map(k=>'<span class="k-'+k[0]+'">'+k[2].length+" "+({todo:"ready to lock",wait:k[2].length===1?"needs a price":"need a price",done:"locked",else:"not ready"})[k[0]]+"</span>").join("");
 const dropQ=(...t)=>{const q=D().q.trim().toLowerCase();return !q||q.split(/\s+/).every(w=>t.join(" ").toLowerCase().includes(w))};
 const dropLimit=(l,n,html,list)=>{const m=n+D().more,h=l.slice(0,m).map(html).join("");return (list?'<ul class="dlist">'+h+"</ul>":h)+(l.length>m?'<button type="button" class="btn sec block" data-act="drop-more" style="margin-top:10px">Show '+Math.min(60,l.length-m)+" more</button>":"")};
+// sort for one consigner's slabs. Slabs still waiting on a price have no real payout or profit yet, so they go last in those
+const DSORT=[["","Needs a price first"],["high","Price: high to low"],["low","Price: low to high"],["pay","Payout: high to low"],["prof","Profit: high to low"],["profl","Profit: low to high"],["drop","Biggest drop from original"],["new","Newest"],["old","Oldest"],["name","Name A to Z"]];
+const dropSort=()=>'<div class="dsort"><label for="dropsort">Sort by</label><select id="dropsort">'+DSORT.map(o=>'<option value="'+o[0]+'"'+((D().sort||"")===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></div>";
+function dropSorted(l,rank){
+  const set=x=>x.done||x.ready,last=f=>(a,b)=>set(b)-set(a)||(set(a)?f(a,b):0),gap=x=>x.o?x.o.v-x.r.value:-Infinity,hi=(a,b)=>b.r.value-a.r.value;
+  const by={high:hi,low:(a,b)=>-hi(a,b),pay:last((a,b)=>b.pay-a.pay),prof:last((a,b)=>b.profit-a.profit),profl:last((a,b)=>a.profit-b.profit),drop:(a,b)=>gap(a)===gap(b)?0:gap(b)-gap(a),new:(a,b)=>b.r.date.localeCompare(a.r.date),old:(a,b)=>a.r.date.localeCompare(b.r.date),name:(a,b)=>dropName(a).localeCompare(dropName(b),undefined,{numeric:true})}[D().sort]||((a,b)=>rank(a)-rank(b));
+  return l.slice().sort((a,b)=>by(a,b)||hi(a,b));
+}
 const dropFind=ph=>'<div class="searchw">'+ic("search",18)+'<input class="search" id="dropq" type="search" placeholder="'+ph+'" value="'+esc(D().q)+'" autocomplete="off"></div>';
 function dropCheckCard(){
   const d=D(),l=dropCheckList();if(!l.length)return "";
@@ -3848,7 +3857,7 @@ function dropList(){
   if(d.cid){
     const g=gs.find(g=>g.id===d.cid);if(!g)return "";
     const ks=dropKinds(g);if(d.f&&!ks.some(k=>k[0]===d.f))d.f="";
-    const rank=x=>g.wait.includes(x)?0:g.todo.includes(x)?1:x.done?3:2,l=(d.f?ks.find(k=>k[0]===d.f)[2]:g.l).filter(x=>dropQ(dropName(x),x.r.name,x.it.cert)).slice().sort((a,b)=>rank(a)-rank(b)||b.r.value-a.r.value);
+    const rank=x=>g.wait.includes(x)?0:g.todo.includes(x)?1:x.done?3:2,l=dropSorted((d.f?ks.find(k=>k[0]===d.f)[2]:g.l).filter(x=>dropQ(dropName(x),x.r.name,x.it.cert)),rank);
     return l.length?dropLimit(l,60,dropRowHTML):emptyBox("search","No slab here matches that search.");
   }
   if(!gs.length)return emptyBox("users","No consigner slabs in this file.");
@@ -3887,7 +3896,7 @@ function dropView(){
   if(d.pv&&d.items&&d.pays)return dropPayView();
   const g=d.cid&&d.items?dropGroups().find(g=>g.id===d.cid):null;
   if(g){const ks=dropKinds(g);
-    return '<div class="dsum"><div id="dropsum">'+dropTotals(g)+"</div>"+dropProg(g)+'</div><div class="chips" id="dropchips">'+dropChips(g)+"</div>"+(g.wait.length?dropCheckCard():"")+(g.l.length>8?dropFind("Search name or cert"):"")+'<div id="droplist" class="dgrid">'+dropList()+'</div><button type="button" class="btn sec block" data-act="drop-csv" data-id="'+g.id+'" style="margin-top:12px">'+ic("download",18)+"Payout list for "+esc(g.name)+'</button><p class="hint" style="text-align:center">Safe to send. Only their locked slabs, values and payouts.</p>';
+    return '<div class="dsum"><div id="dropsum">'+dropTotals(g)+"</div>"+dropProg(g)+'</div><div class="chips" id="dropchips">'+dropChips(g)+"</div>"+(g.wait.length?dropCheckCard():"")+(g.l.length>8?dropFind("Search name or cert"):"")+(g.l.length>1?dropSort():"")+'<div id="droplist" class="dgrid">'+dropList()+'</div><button type="button" class="btn sec block" data-act="drop-csv" data-id="'+g.id+'" style="margin-top:12px">'+ic("download",18)+"Payout list for "+esc(g.name)+'</button><p class="hint" style="text-align:center">Safe to send. Only their locked slabs, values and payouts.</p>';
   }
   const rec=d.rows.filter(r=>r.status==="received"),v=sum(rec,r=>r.value),o=dropOurs(),gs=d.items?dropGroups():null,todo=o.hits.length+o.fix.length,ct=gs?sum(gs,g=>g.todo.length+g.wait.length):0,lost=gs?dropLost().l.length:0,late=d.rows.length-rec.length;
   const due=gs&&d.pays?dropDue():null,left=due?dropOwe(due.flatMap(x=>x.l)):0,all=dropOwe(rec);
@@ -4902,7 +4911,7 @@ function startQuickSelect(id){
 document.addEventListener("click",e=>{if(lpSuppress&&e.target.closest("[data-act]")){lpSuppress=false;e.preventDefault();return}const t=e.target.closest("[data-act]");if(!t)return;const fn=actions[t.dataset.act];if(fn){e.preventDefault();fn(t.dataset.id,t,e)}});
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.dv){dropEdit(e.target.dataset.dv,e.target.value);return}if(e.target.id==="dropq"){D().q=e.target.value;D().more=0;dropRedraw();return}if(e.target.id==="q"){ui.q=e.target.value;paintList()}else if(e.target.id==="bq"){(ui.bf=ui.bf||{q:"",show:"",sort:"new"}).q=e.target.value;paintBuys()}else if(e.target.id==="pq"){(ui.pf=ui.pf||{q:"",sort:"new"}).q=e.target.value;paintPays()}});
 function paintBuys(){const box=$("#buylist");if(!box)return render();const w=VW(),cur=(ui.mf||{}).spend||"",list=w.spend,pick=cur==="__loan"?list.filter(x=>x.kind==="loan"):cur?list.filter(x=>x.partner===cur||(x.kind==="loan"&&x.to===cur)):list;box.innerHTML=buysList(pick)}
-document.addEventListener("change",e=>{const id=e.target.id;if(e.target.dataset&&e.target.dataset.pday){const d=D(),k=e.target.dataset.pday;e.target.checked?d.pick.add(k):d.pick.delete(k);const a=document.querySelector("[data-act=drop-pickall]");if(a)a.textContent=dropDue().every(x=>d.pick.has(x.day))?"Clear":"Select all";const b=$("#dropbar");if(b&&!d.pick.size)b.remove();else dropBarPaint();return}if(e.target.dataset&&e.target.dataset.dv){const k=e.target.dataset.dv,x=dropCons().find(x=>x.it.id===k);if(x){if(x.over){D().edits[k]=x.r.value;dropPush(k);toast("LastPack took it at "+money(x.r.value)+", so it can't go higher")}e.target.value=x.c.wait&&!x.ed?"":x.v.toFixed(2)}return}if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
+document.addEventListener("change",e=>{const id=e.target.id;if(e.target.dataset&&e.target.dataset.pday){const d=D(),k=e.target.dataset.pday;e.target.checked?d.pick.add(k):d.pick.delete(k);const a=document.querySelector("[data-act=drop-pickall]");if(a)a.textContent=dropDue().every(x=>d.pick.has(x.day))?"Clear":"Select all";const b=$("#dropbar");if(b&&!d.pick.size)b.remove();else dropBarPaint();return}if(e.target.dataset&&e.target.dataset.dv){const k=e.target.dataset.dv,x=dropCons().find(x=>x.it.id===k);if(x){if(x.over){D().edits[k]=x.r.value;dropPush(k);toast("LastPack took it at "+money(x.r.value)+", so it can't go higher")}e.target.value=x.c.wait&&!x.ed?"":x.v.toFixed(2)}return}if(id==="dropsort"){const d=D();d.sort=e.target.value;d.more=0;dropSave();dropRedraw();return}if(id==="psort"){(ui.pf=ui.pf||{q:"",sort:"new"}).sort=e.target.value;paintPays();return}if(id==="bshow"||id==="bsort"){const f=ui.bf=ui.bf||{q:"",show:"",sort:"new"};if(id==="bshow")f.show=e.target.value;else f.sort=e.target.value;paintBuys();return}if(id==="sortsel"){ui.sort=e.target.value;try{localStorage.setItem("repack-ui",JSON.stringify({sort:ui.sort}))}catch(x){}render()}else if(id==="ownersel"){ui.owner=e.target.value;render()}});
 $("#csvin").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const mode=ui.importMode;const r=new FileReader();r.onload=()=>mode==="drop"?dropFile(String(r.result),f.name):mode==="collectr"||(mode==="new"&&isCollectr(String(r.result)))?importCollectr(String(r.result),f.name):mode!=="new"&&isLastPack(String(r.result))?importLastPack(String(r.result)):mode==="sold"?importSoldCSV(String(r.result)):mode==="triumph"?importTriumphStatus(String(r.result)):importCSVText(String(r.result));r.readAsText(f)});
 let awayAt=0;
 document.addEventListener("visibilitychange",()=>{if(!sb||!me)return;if(document.hidden){awayAt=Date.now();try{pc&&pc.untrack()}catch(e){}lastTrack=""}else{softRefresh();if(awayAt&&Date.now()-awayAt>20000)reconnectLive();else if(pcStatus!=="SUBSCRIBED"||rtStatus!=="SUBSCRIBED")retryLive(true);trackMe(true)}});
