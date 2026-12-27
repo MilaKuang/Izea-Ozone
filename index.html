@@ -702,7 +702,7 @@ canvas.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 <div id="app"></div>
 <input type="file" id="csvin" accept=".csv,text/csv,text/plain" hidden>
 <script src="sound.js"></script>
-<script src="scan-feed.js?v=189"></script>
+<script src="scan-feed.js?v=190"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -1053,7 +1053,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=189;
+const APP_VERSION=190;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -3563,21 +3563,41 @@ const cxCard=(it,who)=>{const game=it.consign_rules&&it.consign_rules.game;
   return{cert:it.cert,desc:[it.card_name,it.grade_label].filter(Boolean).join(" "),mv:+(it.final_value??it.qc_value??it.cl_green??it.estimate_value)||0,who,cat:game==="dbfw"?"dbz":game==="pokemon"?"pokemon":""}};
 // every consigned slab we hold, loaded once when the scanner opens, so a scan does not have to wait for the internet
 async function consignAll(){
-  try{const [a,b]=await Promise.all([withTO(sb.from("consign_items").select(CX_COLS).not("status","in","(draft,denied,paid)").order("seq",{ascending:true}).limit(1000)),withTO(sb.from("profiles").select("id,display_name,email"))]);
+  try{const [a,b]=await Promise.all([withTO(sb.from("consign_items").select(CX_COLS).not("status","in","(draft,denied,qc_failed,paid)").order("seq",{ascending:true}).limit(1000)),withTO(sb.from("profiles").select("id,display_name,email"))]);
     if(!a||a.error)return null;const who=new Map(((b&&b.data)||[]).map(p=>[p.id,p.display_name||p.email||""])),m=new Map();for(const it of a.data||[])m.set(it.cert,cxCard(it,who.get(it.consigner_id)||""));return m}catch(e){return null}}
 async function consignByCert(cert){
-  try{const r=await withTO(sb.from("consign_items").select(CX_COLS).eq("cert",cert).not("status","in","(draft,denied,paid)").order("seq",{ascending:false}).limit(1));
+  try{const r=await withTO(sb.from("consign_items").select(CX_COLS).eq("cert",cert).not("status","in","(draft,denied,qc_failed,paid)").order("seq",{ascending:false}).limit(1));
     const it=r&&!r.error&&(r.data||[])[0];if(!it)return null;
     let who="";try{const p=await withTO(sb.from("profiles").select("display_name,email").eq("id",it.consigner_id).maybeSingle());who=p&&p.data?(p.data.display_name||p.data.email||""):""}catch(e){}
     return cxCard(it,who)}catch(e){return null}}
+// consigner slabs we turned down (denied, or failed QC) can't go to LastPack, even if they were on the list before that.
+// A slab that came back in a newer claim, or that is ours now, still can. Returns cert > why, or null when it can't be checked
+async function sendNo(certs){
+  const by=new Map(),no=new Map(),live=["submitted","approved","received","qc_passed","locked"];
+  try{for(let k=0;k<certs.length;k+=100){const r=await withTO(sb.from("consign_items").select("cert,status,status_reason,card_name").in("cert",certs.slice(k,k+100)).neq("status","draft").order("seq",{ascending:false}),6000);if(r.error)return null;
+    r.data.forEach(i=>{if(!by.has(i.cert))by.set(i.cert,[]);by.get(i.cert).push(i)})}}catch(e){return null}
+  by.forEach((l,c)=>{const x=l[0];if((x.status==="denied"||x.status==="qc_failed")&&!l.some(i=>live.includes(i.status))&&!sendStock(c))no.set(c,(x.status==="denied"?"Denied":"Failed QC")+(x.status_reason?": "+x.status_reason:""))});
+  return no;
+}
+// takes them off the list and says which. True = the list was checked
+async function sendClean(){
+  const l=sendList();if(!l.length)return true;
+  const no=await sendNo(l.map(c=>c.cert));if(!no)return false;
+  const off=sendList().filter(c=>no.has(c.cert));ui.sendOff=(ui.sendOff||[]).filter(x=>!off.some(c=>c.cert===x.cert)).concat(off.map(c=>({cert:c.cert,desc:c.desc,who:c.who,why:no.get(c.cert)})));
+  if(off.length)sendSave(sendList().filter(c=>!no.has(c.cert)));
+  ui.sendOk=Date.now();if(off.length&&ui.tab==="send"&&!document.querySelector(".overlay"))render();
+  return true;
+}
+const sendOffBox=()=>(ui.sendOff||[]).length?'<div class="dupbox">'+ic("alert",16)+"<div><b>"+plural(ui.sendOff.length,"slab")+" taken off the list</b>"+ui.sendOff.map(x=>'<p style="margin:8px 0 0;line-height:1.4"><b style="display:inline">'+esc(x.desc||"Cert "+x.cert)+"</b><br>"+esc("Cert "+x.cert+(x.who?", "+x.who:""))+"<br>"+esc(x.why)+"</p>").join("")+'<button type="button" class="btn sec sm" data-act="send-offok" style="margin-top:10px">OK</button></div></div>':"";
 function sendView(){
+  if(!(ui.sendAsk>Date.now()-20000)){ui.sendAsk=Date.now();setTimeout(sendClean,0)}
   const all=sendList(),cat=sendCat(),ours=all.filter(c=>c.src!=="consign"),cx=all.filter(c=>c.src==="consign");
   const nP=all.filter(c=>catOf(c)==="pokemon").length,nD=all.length-nP;
   // toggle at the top picks which list you see; scanning still sorts each slab onto its own list
   const seg='<div class="seg" style="margin:4px 0 10px">'+SEND_CATS.map(([k,n])=>{const c=k==="dbz"?nD:nP;return'<button type="button" data-act="send-cat" data-id="'+k+'" class="'+(k===cat?"on":"")+'">'+n+(c?" ("+c+")":"")+"</button>"}).join("")+"</div>";
   const k=cat,n=catName(k),l=all.filter(c=>catOf(c)===k);
   const rows=l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><span style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end"><button class="btn sec sm" data-act="send-move" data-id="'+esc(c.cert)+'" aria-label="Move to '+esc(catName(k==="dbz"?"pokemon":"dbz"))+'" style="padding:4px 8px;font-size:11px">'+(k==="dbz"?"To Pokémon":"To DB")+'</button><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="padding:4px 8px">'+ic("trash",15)+"</button></span></div></div>").join("");
-  return seg+'<div class="hero"><span>'+esc(n)+' going to LastPack</span><b class="big">'+l.length+" "+(l.length===1?"slab":"slabs")+'</b><div class="brk"><span>'+money(sum(l,c=>c.mv))+" market</span><span>All lists: Pokémon "+nP+" | Dragon Ball "+nD+" | Ours "+ours.length+" | Consignment "+cx.length+"</span></div></div>"+
+  return seg+sendOffBox()+'<div class="hero"><span>'+esc(n)+' going to LastPack</span><b class="big">'+l.length+" "+(l.length===1?"slab":"slabs")+'</b><div class="brk"><span>'+money(sum(l,c=>c.mv))+" market</span><span>All lists: Pokémon "+nP+" | Dragon Ball "+nD+" | Ours "+ours.length+" | Consignment "+cx.length+"</span></div></div>"+
     '<div class="quick inline"><button class="qbtn" data-act="send-scan">'+ic("scan")+'Scan slabs</button><button class="qbtn" data-act="send-csv" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("download")+esc(n)+' CSV</button>'+(nP&&nD?'<button class="qbtn" data-act="send-csv" data-id="all">'+ic("download")+"Both CSVs</button>":"")+'<button class="qbtn" data-act="send-clear" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("trash")+"Clear</button></div>"+
     (l.length?'<div class="list">'+rows+"</div>":emptyBox("send",all.length?"No "+n+" slabs on the list yet. Scanned slabs go on their own list automatically.":"Scan Pokémon and Dragon Ball slabs together. Each one goes on its own list (ours from any week and consigners' slabs both count). Use the toggle to switch lists, and each list gets its own CSV for LastPack."));
 }
@@ -4894,7 +4914,13 @@ const actions={
   "check-update"(){checkUpdate()},
   "go-menu"(){location.href="index.html?menu=1"},
   "lp-exit"(){try{sessionStorage.removeItem(AREA_S);if(LP_AREAS[localStorage.getItem(AREA_L)])localStorage.removeItem(AREA_L)}catch(e){}location.reload()},
-  "send-csv"(k){const ks=k==="all"||!k?SEND_CATS.map(x=>x[0]):[k],t=fileTag(),files=[],done=[],out=[];
+  "send-offok"(){ui.sendOff=[];render()},
+  async "send-csv"(k){
+    if(!(ui.sendOk>Date.now()-15000)){
+      const n=sendList().length,ok=await sendClean();
+      if(ok&&sendList().length<n){toast(plural(n-sendList().length,"slab")+" we turned down taken off. Check the list, then tap again");return}
+      if(!ok&&!confirm("Couldn't check for denied slabs, no connection.\n\nExport the list anyway?"))return}
+    const ks=k==="all"||!k?SEND_CATS.map(x=>x[0]):[k],t=fileTag(),files=[],done=[],out=[];
     ks.forEach(kk=>{const l=sendList().filter(c=>catOf(c)===kk);if(!l.length)return;const nm=kk==="dbz"?"dragonball":"pokemon";
       files.push({name:"lastpack-"+nm+"-certs-"+t+".csv",text:l.slice().reverse().map(c=>c.cert).join("\r\n")+"\r\n",mime:"text/csv"},{name:"lastpack-"+nm+"-invoice-"+t+".txt",text:sendInvoice(l,catName(kk))});done.push(plural(l.length,catName(kk)+" cert"));out.push(...l)});
     if(!files.length)return;exportFiles(files).then(ok=>{if(ok)sentPush(out.map(c=>({cert:c.cert,repacker:"LastPack",sent_on:todayISO(),name:c.desc||"",who:c.src==="consign"?c.who||"":"Ours",value:+c.mv||null,by_name:me&&me.name||""})))});toast("Exported "+done.join(" and ")+" + invoice"+(done.length>1?"s":""))},

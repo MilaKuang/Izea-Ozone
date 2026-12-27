@@ -526,7 +526,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=189"></script>
+<script src="../scan-feed.js?v=190"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -641,7 +641,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=189;
+const APP_VERSION=190;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -2162,13 +2162,13 @@ function lpSheet(sel){
     (noCert?'<p class="pdiff">'+plural(noCert,"slab")+" left out: no cert number or the same cert twice.</p>":"")+
     (notQC?'<p class="tiny" style="margin:12px 2px 0">'+(notQC===1?"1 slab hasn't":notQC+" slabs haven't")+" been priced yet. If you import LastPack's file before pricing, the consigner is paid on LastPack's value instead of your QC price.</p>":"")+
     '<div class="actions" style="flex-direction:column"><button class="btn block" id="lpg"></button><button class="btn sec block" id="lpa">Add to the Send to LastPack list</button></div><p class="tiny" style="margin:8px 2px 0">The list is the one in Menu > Send to LastPack on this phone. Use it to send these together with your own slabs.</p><button class="btn sec block" style="margin-top:14px" data-close>Cancel</button>');
-  const x=$("#lpx",el),list=()=>x&&x.checked?all.filter(i=>!sent[i.cert]):all,cats=l=>LP_CATS.map(([k,n,f])=>({k,n,f,l:l.filter(i=>lpCat(i)===k)})).filter(c=>c.l.length);
+  const x=$("#lpx",el),list=()=>all.filter(i=>LPOK.includes((itemById(i.id)||{}).status)&&!(x&&x.checked&&sent[i.cert])),cats=l=>LP_CATS.map(([k,n,f])=>({k,n,f,l:l.filter(i=>lpCat(i)===k)})).filter(c=>c.l.length);
   const paint=()=>{const l=list(),c=cats(l),m=round2(sum(l,lpMkt));$("#lph",el).textContent=unit(l)+(c.length>1?" in two files, since LastPack takes Pokemon and Dragon Ball separately.":" with one cert per line, the way LastPack takes them.");
     $("#lpc",el).innerHTML=c.map(v=>"<div><span>"+v.n+"<small>"+unit(v.l)+'</small></span><b class="num">'+money(sum(v.l,lpMkt))+"</b></div>").join("")+(lpRate()?'<div class="tot"><span>At '+lpRate()+'%<small>what LastPack should pay</small></span><b class="num">'+money(round2(m*lpRate()/100))+"</b></div>":"");
     $("#lpg",el).innerHTML=ic("download",18)+(c.length>1?"Get both CSVs":"Get the CSV");$("#lpg",el).disabled=$("#lpa",el).disabled=!l.length};
   if(x)x.addEventListener("change",paint);paint();
   const done=(l,t)=>{lpMark(l);closeSheet(el);selOff();redraw();toast(t)};
-  $("#lpg",el).addEventListener("click",async()=>{const l=list(),t=todayISO(),inv=$("#lpi",el).checked,files=[];
+  $("#lpg",el).addEventListener("click",async()=>{const l=list();if(!l.length){toast("These slabs changed. Close this and pick them again");return}const t=todayISO(),inv=$("#lpi",el).checked,files=[];
     cats(l).forEach(c=>{files.push({name:"lastpack-"+c.f+"-certs-"+t+".csv",text:c.l.map(i=>i.cert).join("\r\n")+"\r\n",mime:"text/csv"});if(inv)files.push({name:"lastpack-"+c.f+"-invoice-"+t+".txt",text:lpInvoice(c.l,c.n),mime:"text/plain"})});
     if(await saveFiles(files)){sentPush(l.map(i=>sentRow(i,todayISO())));done(l,plural(l.length,"cert")+" exported for LastPack")}});
   $("#lpa",el).addEventListener("click",()=>{const l=list();try{const cur=JSON.parse(localStorage.getItem(LP_LIST)||"[]"),have=new Set(cur.map(c=>c.cert)),add=l.filter(i=>!have.has(i.cert));
