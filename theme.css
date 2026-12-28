@@ -37,6 +37,8 @@
 }}
 
 /* ---------- type ---------- */
+/* iPhones enlarge some text by themselves, page by page. Keep every size as set */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{font-family:var(--font);font-feature-settings:"tnum" 1,"ss01" 1;letter-spacing:-.005em}
 b,strong{font-weight:700}
 h1,h2,h3{letter-spacing:-.02em}
@@ -52,7 +54,8 @@ th{font-size:12px}
 
 /* ---------- chrome ---------- */
 header{border-bottom:1px solid transparent}
-header h1{font-weight:800;font-size:17.5px}
+header h1,header .ht h1{font-weight:800;font-size:18px;letter-spacing:-.01em;line-height:1.4}
+header p,header .ht p{font-size:12.5px;line-height:1.4}
 header .logo{border-radius:10px;box-shadow:0 0 0 1px var(--line)}
 nav{border-top:1px solid var(--line)}
 nav button{font-weight:600;font-size:11.5px}
