@@ -468,7 +468,7 @@ div.thumb{cursor:zoom-in}
 .gdots i.on{background:#fff;transform:scale(1.2)}
 .gnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:99px;border:0;background:rgba(255,255,255,.14);color:#fff;display:none;place-items:center;cursor:pointer}
 .gprev{left:12px}.gnext{right:12px}
-@media(hover:hover){.gnav{display:grid}}
+.gnav{display:grid}
 .thumbsm.tphoto{position:relative;cursor:zoom-in}.thumbsm.tphoto i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:10px;font-weight:700;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;padding:0 5px;line-height:1.5}
 .lightbox img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:10px;user-select:none;-webkit-user-drag:none}
 .lightbox .bar{display:flex;gap:10px;margin-top:14px}
@@ -690,6 +690,7 @@ canvas.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js" defer></script>
+<script src="a11y.js" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""></div>
@@ -702,7 +703,7 @@ canvas.freeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 <div id="app"></div>
 <input type="file" id="csvin" accept=".csv,text/csv,text/plain" hidden>
 <script src="sound.js"></script>
-<script src="scan-feed.js?v=191"></script>
+<script src="scan-feed.js?v=194"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -1053,7 +1054,7 @@ function conflictsModal(){
 }
 
 // ---------- realtime ----------
-const APP_VERSION=191;
+const APP_VERSION=194;
 let pc=null,rtStatus="",pcStatus="",rtErr="",pcErr="",retryT=null;
 function subscribe(){
   if(!sb||!me)return;
@@ -1260,8 +1261,8 @@ const weekLabelCurrent=()=>{const l=String(state.week.label||"").trim();return l
 
 // ---------- toast / modal ----------
 let toastT;
-function toast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3200)}
-function modal(html){closeModal();const o=document.createElement("div");o.className="overlay";o.innerHTML='<div class="sheet" role="dialog"><div class="grab"></div>'+html+"</div>";o.addEventListener("mousedown",e=>{if(e.target===o)closeModal()});document.body.appendChild(o);swipeClose(o,o.firstChild);document.body.classList.add("noscroll");return o.firstChild}
+function toast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),Math.max(3200,1500+String(msg).length*60))}
+function modal(html){closeModal();const o=document.createElement("div");o.className="overlay";o.innerHTML='<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div>'+html+"</div>";o.addEventListener("mousedown",e=>{if(e.target===o)closeModal()});document.body.appendChild(o);swipeClose(o,o.firstChild);document.body.classList.add("noscroll");return o.firstChild}
 function swipeClose(o,sh){
   let y0=null,x0=0,dy=0,t0=0,drag=false;
   sh.addEventListener("touchstart",e=>{if(sh.classList.contains("fullscan")||e.touches.length!==1||sh.scrollTop>0||e.target.closest("video,.chips,input[type=range]")){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;drag=false},{passive:true});
@@ -1408,7 +1409,7 @@ const ICON={
 const ic=(n,s)=>'<svg class="ic" viewBox="0 0 24 24" width="'+(s||20)+'" height="'+(s||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+"</svg>";
 const ownerCls=o=>{const P=state.settings.partners;return o===P[0]?"o0":o===P[1]?"o1":"os"};
 const daysIn=c=>{if(!c.date)return null;const d=Math.round((parseISO(todayISO())-parseISO(c.date))/864e5);return d>=0?d:null};
-const AVC=["#6366f1","#f97316","#0d9488","#e11d48","#0ea5e9","#a855f7"];
+const AVC=["#4f46e5","#c2410c","#0f766e","#be123c","#0369a1","#9333ea"];
 const avColor=n=>{let h=0;for(const ch of String(n||""))h=(h*31+ch.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
 const REPACK={pending:"Pending at repacker",accepted:"Accepted by repacker",rejected:"Rejected by repacker"};
 const RPV={pending:"Pending at",accepted:"Accepted by",rejected:"Rejected by"};
@@ -1520,7 +1521,7 @@ function render(){
   if(!cfg()||!sb){renderSetup();return}
   if(ui.recovery){renderNewPassword();return}
   if(!me){renderLogin();return}
-  if(!state){$("#app").innerHTML='<div class="skel" aria-label="Loading"><div class="sk h"></div><div class="sk b"></div><div class="sk r"></div><div class="sk r"></div><div class="sk r"></div><p class="hint" style="text-align:center">Loading...</p></div>';return}
+  if(!state){$("#app").innerHTML='<div class="skel" role="status" aria-label="Loading"><div class="sk h"></div><div class="sk b"></div><div class="sk r"></div><div class="sk r"></div><div class="sk r"></div><p class="hint" style="text-align:center">Loading...</p></div>';return}
   const prev=$("#scroller"),key=ui.hist?"h:"+ui.hist:ui.lpOnly==="drop"?"drop:"+(D().pv?"pay":D().cid||D().tab):ui.tab+(ui.vw?":"+ui.vw:"");
   // remember where each screen was scrolled to; iPhones can drop a single scrollTop set after a redraw
   if(!ui.pos)ui.pos={};
@@ -1828,7 +1829,7 @@ function tradeModal(opt){
   const v0=c=>c.saleType==="traded"&&c.soldPrice!==""&&c.soldPrice!=null?c.soldPrice:(c.mv===""?"":c.mv);
   const el=modal('<div class="trwrap"><div class="ehead"><div class="lotic">'+ic("swap",22)+"<i>"+out.length+'</i></div><div style="min-width:0"><div class="lotk">'+(lot?"Trade":"New trade")+'</div><h2 style="margin:0">'+(lot?esc(li.name):"Trade "+plural(out.length,"slab"))+'</h2><div class="hint">Slabs out, slabs in, and cash going either way.</div></div></div>'+
     '<form id="tf"><div class="trnet" id="trnet"></div>'+
-    (bad.length?'<p class="hint" style="color:var(--warn)">'+plural(bad.length,"slab")+" will leave the lot they are in now.</p>":"")+
+    (bad.length?'<p class="hint" style="color:var(--warn-ink)">'+plural(bad.length,"slab")+" will leave the lot they are in now.</p>":"")+
     '<div class="trsec"><h3><span>We gave ('+out.length+')</span><span>Trade value</span></h3>'+out.map(c=>'<div class="trrow"><div><div class="nm">'+esc(c.desc||"(no description)")+'</div><div class="mt">'+(c.cert?"Cert "+esc(c.cert)+" | ":"")+"mkt "+money(+c.mv||0)+'</div></div><input type="number" step="any" min="0" inputmode="decimal" name="tv_'+c.id+'" value="'+esc(v0(c))+'" placeholder="0" aria-label="Trade value"></div>').join("")+
       '<p class="hint" style="margin:6px 0 0">What each slab counted for in the deal. Starts at market value.</p></div>'+
     '<div class="trsec"><h3><span>Cash</span></h3>'+field("",'<div class="seg" data-for="cmode">'+[["none","No cash","Straight swap."],["in","They paid","They added cash. Counts as money received."],["out","We paid","We added cash. Counts as spending by whoever paid, so they get it back first."]].map(o=>'<button type="button" data-v="'+o[0]+'" data-h="'+o[2]+'">'+o[1]+"</button>").join("")+'</div><div class="seghint"></div><select name="cmode" class="hidesel">'+["none","in","out"].map(k=>'<option value="'+k+'"'+(k===mode0?" selected":"")+">"+k+"</option>").join("")+"</select>")+
@@ -2379,9 +2380,9 @@ function scanModal(mode,opt){
   const session=[],pending=new Set();
   const owners=["Shared",...state.settings.partners];
   const el=modal('<video id="scv" class="fs-video" playsinline muted autoplay></video><div class="fs-tap" id="sctap" role="button" aria-label="Tap to scan"></div><div class="fs-guide" id="scguide"><i class="fs-c tl"></i><i class="fs-c tr"></i><i class="fs-c bl"></i><i class="fs-c br"></i><span>'+(autoSnapOn()?"Point at the barcode on the label":"Fit the label in the frame, then tap")+'</span></div>'+
-    '<div class="fs-msg" id="scmsg" hidden><p>The camera is off. Allow it for this site, or use From a photo or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
-    '<div class="fs-flash" id="scflash"></div>'+
-    '<div class="fs-ask" id="scask" hidden><p id="scaskq"></p><b id="scaskc"></b><div class="fs-askb"><button class="btn sec sm" id="scaskno" type="button">Not it</button><button class="btn sm" id="scaskok" type="button">Add it</button></div></div>'+
+    '<div class="fs-msg" id="scmsg" role="alert" hidden><p>The camera is off. Allow it for this site, or use From a photo or Type a cert.</p><button class="btn sm" id="scretry" type="button">Try camera again</button></div>'+
+    '<div class="fs-flash" id="scflash" role="status"></div>'+
+    '<div class="fs-ask" id="scask" role="alert" hidden><p id="scaskq"></p><b id="scaskc"></b><div class="fs-askb"><button class="btn sec sm" id="scaskno" type="button">Not it</button><button class="btn sm" id="scaskok" type="button">Add it</button></div></div>'+
     '<div class="fs-top"><button class="fs-ib" '+(collect?'id="scx"':'data-act="close-modal"')+' type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button><div class="fs-title"><h2>'+(collect?"Scan slabs into the lot":find?"Scan to find":send?"Scan for LastPack":pick?"Scan to select":sell?"Scan to sell":tw===state.week?"Scan certs":"Scan into "+esc(weekRange(tw)))+'</h2><small id="scsum"'+(sell?" hidden":"")+'></small></div><button class="fs-ib" id="scopt" type="button" aria-label="Scan settings"'+(sell?' style="visibility:hidden"':"")+'>'+ic("sliders",20)+"</button></div>"+
     '<div class="fs-extra" id="scopts" hidden><div class="two"><div>'+field("Owner",'<select id="scown">'+owners.map(o=>"<option>"+esc(o)+"</option>").join("")+"</select>")+"</div><div>"+field("Consignor %",'<input id="scpct" type="number" step="0.1" inputmode="decimal" value="'+state.settings.defaultPct+'">')+'</div></div><label class="chk"><input type="checkbox" id="scauto"'+(autoSnapOn()?" checked":"")+'>Read the label by itself (no tapping)</label><label class="chk"><input type="checkbox" id="scdig"'+(digitsOn()?" checked":"")+'>If the barcode won\'t read, use the printed cert number (you check it)</label><label class="chk"><input type="checkbox" id="scocr"'+(ocrOn()?" checked":"")+'>Also read the card name from the label (slower; "run PSA" fills names)</label><div id="sccamw" hidden>'+field("Camera",'<select id="sccam"></select>')+'</div><label class="chk"><input type="checkbox" id="sckeep"'+(keepPhotoOn()?" checked":"")+'>Keep a photo of each slab on its card</label><label class="chk"><input type="checkbox" id="scpsa"'+(psaAutoOn()?" checked":"")+'>Look up PSA name, grade and photos</label><p class="tiny" id="scinfo" style="margin:10px 0 0"></p><button class="btn block sm" id="scoptok" type="button" style="margin-top:10px">Done</button></div>'+
     '<div class="fs-extra" id="sctype" hidden><div class="certrow"><input id="scin" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Type a cert number"><button class="btn" id="scadd" type="button">Add</button></div><p class="tiny">A Bluetooth or USB barcode scanner works without opening this.</p></div>'+
@@ -3004,7 +3005,7 @@ function openGallery(list,start,opts){
   if(!list||!list.length)return;
   const o=opts||{};
   const g=document.createElement("div");g.className="gallery";g.setAttribute("role","dialog");
-  g.innerHTML='<div class="gtop"><span class="gcount"></span>'+(o.onDelete?'<button class="fs-ib gdel" type="button" aria-label="Delete photo">'+ic("trash",20)+"</button>":"")+'<button class="fs-ib gx" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button></div><div class="gscroll">'+list.map(a=>'<div class="gslide"><img alt="" data-p="'+esc(a.path)+'"><span class="gspin"></span></div>').join("")+"</div>"+(list.length>1?'<div class="gdots">'+list.map(()=>"<i></i>").join("")+"</div>":"")+(list.length>1?'<button class="gnav gprev" type="button" aria-label="Previous">'+ic("back",22)+'</button><button class="gnav gnext" type="button" aria-label="Next">'+ic("back",22).replace("<svg ",'<svg style="transform:rotate(180deg)" ')+"</button>":"");
+  g.innerHTML='<div class="gtop"><span class="gcount"></span>'+(o.onDelete?'<button class="fs-ib gdel" type="button" aria-label="Delete photo">'+ic("trash",20)+"</button>":"")+'<button class="fs-ib gx" type="button" aria-label="Close">'+ic("plus",22).replace("<svg ",'<svg style="transform:rotate(45deg)" ')+'</button></div><div class="gscroll" tabindex="0" role="group" aria-label="Photos, use the arrow keys">'+list.map((a,i)=>'<div class="gslide"><img alt="Photo '+(i+1)+" of "+list.length+'" data-p="'+esc(a.path)+'"><span class="gspin"></span></div>').join("")+"</div>"+(list.length>1?'<div class="gdots">'+list.map(()=>"<i></i>").join("")+"</div>":"")+(list.length>1?'<button class="gnav gprev" type="button" aria-label="Previous">'+ic("back",22)+'</button><button class="gnav gnext" type="button" aria-label="Next">'+ic("back",22).replace("<svg ",'<svg style="transform:rotate(180deg)" ')+"</button>":"");
   document.body.appendChild(g);
   const sc=g.querySelector(".gscroll"),cnt=g.querySelector(".gcount"),dots=[...g.querySelectorAll(".gdots i")];
   let cur=-1;
@@ -3182,7 +3183,7 @@ const photoHTML=label=>"<label>"+label+'</label><div class="thumbs" id="thumbs">
 function photoWidget(el,kind,entityId){
   const pending=[];const box=$("#thumbs",el);
   const paint=()=>{
-    box.innerHTML=attachList(entityId).map(a=>'<button type="button" class="thumb" data-aid="'+a.id+'"><img data-path="'+esc(a.path)+'" alt=""></button>').join("")+pending.map((p,i)=>'<div class="thumb" data-pend="'+i+'" role="button" tabindex="0" aria-label="View photo"><img src="'+p.url+'" alt=""><button type="button" class="x" data-rm="'+i+'" aria-label="Remove photo">x</button></div>').join("");
+    box.innerHTML=attachList(entityId).map(a=>'<button type="button" class="thumb" aria-label="View photo" data-aid="'+a.id+'"><img data-path="'+esc(a.path)+'" alt=""></button>').join("")+pending.map((p,i)=>'<div class="thumb" data-pend="'+i+'" role="button" tabindex="0" aria-label="View photo"><img src="'+p.url+'" alt=""><button type="button" class="x" data-rm="'+i+'" aria-label="Remove photo">x</button></div>').join("");
     hydrateThumbs(box);
   };
   box.addEventListener("click",e=>{
@@ -3414,7 +3415,7 @@ function viewCardModal(id){
     (from?kv("Received in trade for",esc(cardLabel(from))):"")+(recv.length?kv("Received in this trade",recv.map(y=>esc(y.desc||y.cert)).join(", ")):"")+(c.notes?kv("Notes",esc(c.notes)):"")+recentSales(c)+
     '<label>Photos</label><div class="thumbs" id="thumbs"></div><p class="hint">'+whoText(c)+'</p><div class="actions"><button class="btn sec" data-act="close-modal">Close</button></div>');
   const box=$("#thumbs",el),list=attachList(id);
-  box.innerHTML=list.length?list.map(a=>'<button type="button" class="thumb" data-aid="'+a.id+'"><img data-path="'+esc(a.path)+'" alt=""></button>').join(""):'<span class="hint">No photos.</span>';
+  box.innerHTML=list.length?list.map(a=>'<button type="button" class="thumb" aria-label="View photo" data-aid="'+a.id+'"><img data-path="'+esc(a.path)+'" alt=""></button>').join(""):'<span class="hint">No photos.</span>';
   hydrateThumbs(box);
   box.addEventListener("click",e=>{const t=e.target.closest(".thumb");if(!t)return;const a=list.find(x=>x.id===t.dataset.aid);if(a)openLightbox(a,false)});
 }
@@ -3596,7 +3597,7 @@ function sendView(){
   // toggle at the top picks which list you see; scanning still sorts each slab onto its own list
   const seg='<div class="seg" style="margin:4px 0 10px">'+SEND_CATS.map(([k,n])=>{const c=k==="dbz"?nD:nP;return'<button type="button" data-act="send-cat" data-id="'+k+'" class="'+(k===cat?"on":"")+'">'+n+(c?" ("+c+")":"")+"</button>"}).join("")+"</div>";
   const k=cat,n=catName(k),l=all.filter(c=>catOf(c)===k);
-  const rows=l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><span style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end"><button class="btn sec sm" data-act="send-move" data-id="'+esc(c.cert)+'" aria-label="Move to '+esc(catName(k==="dbz"?"pokemon":"dbz"))+'" style="padding:4px 8px;font-size:11px">'+(k==="dbz"?"To Pokémon":"To DB")+'</button><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="padding:4px 8px">'+ic("trash",15)+"</button></span></div></div>").join("");
+  const rows=l.map(c=>'<div class="row static"><div class="main"><div class="desc">'+esc(c.desc||"(no name yet)")+'</div><div class="sub one">Cert '+esc(c.cert)+" | "+esc(sendSrc(c))+'</div></div><div class="amt"><b>'+money(+c.mv||0)+'</b><span style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end"><button class="btn sec sm" data-act="send-move" data-id="'+esc(c.cert)+'" aria-label="'+(k==="dbz"?"To Pokémon":"To DB, Dragon Ball")+', cert '+esc(c.cert)+'" style="padding:4px 8px;font-size:11px">'+(k==="dbz"?"To Pokémon":"To DB")+'</button><button class="btn sec sm" data-act="send-del" data-id="'+esc(c.cert)+'" aria-label="Remove '+esc(c.cert)+'" style="padding:4px 8px">'+ic("trash",15)+"</button></span></div></div>").join("");
   return seg+sendOffBox()+'<div class="hero"><span>'+esc(n)+' going to LastPack</span><b class="big">'+l.length+" "+(l.length===1?"slab":"slabs")+'</b><div class="brk"><span>'+money(sum(l,c=>c.mv))+" market</span><span>All lists: Pokémon "+nP+" | Dragon Ball "+nD+" | Ours "+ours.length+" | Consignment "+cx.length+"</span></div></div>"+
     '<div class="quick inline"><button class="qbtn" data-act="send-scan">'+ic("scan")+'Scan slabs</button><button class="qbtn" data-act="send-csv" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("download")+esc(n)+' CSV</button>'+(nP&&nD?'<button class="qbtn" data-act="send-csv" data-id="all">'+ic("download")+"Both CSVs</button>":"")+'<button class="qbtn" data-act="send-clear" data-id="'+k+'"'+(l.length?"":" disabled")+'>'+ic("trash")+"Clear</button></div>"+
     (l.length?'<div class="list">'+rows+"</div>":emptyBox("send",all.length?"No "+n+" slabs on the list yet. Scanned slabs go on their own list automatically.":"Scan Pokémon and Dragon Ball slabs together. Each one goes on its own list (ours from any week and consigners' slabs both count). Use the toggle to switch lists, and each list gets its own CSV for LastPack."));
@@ -3951,7 +3952,7 @@ function dropView(){
   const rec=d.rows.filter(r=>r.status==="received"),v=sum(rec,r=>r.value),o=dropOurs(),gs=d.items?dropGroups():null,todo=o.hits.length+o.fix.length,ct=gs?sum(gs,g=>g.todo.length+g.wait.length):0,lost=gs?dropLost().l.length:0,late=d.rows.length-rec.length;
   const due=gs&&d.pays?dropDue():null,left=due?dropOwe(due.flatMap(x=>x.l)):0,all=dropOwe(rec);
   const tab=(k,n,c,s,hot)=>'<button type="button" role="tab" aria-selected="'+(d.tab===k)+'" data-act="drop-tab" data-id="'+k+'"><span>'+n+"</span><b>"+c+"</b><small"+(hot?' class="hot"':"")+">"+s+"</small></button>";
-  return '<div class="hero dhero"><div class="dhr"><span>'+(due?"LastPack still owes us":"LastPack pays us")+'</span><button type="button" data-act="drop-pick">'+ic("upload",15)+'New file</button></div><div class="dhr dhb"><b class="big">'+money(due?left:all)+'</b><button type="button" data-act="drop-rate" aria-label="Change what LastPack pays">'+d.rate+"% of "+money(v)+ic("edit",13)+'</button></div><small class="dhf">'+(due?money(round2(all-left))+" of "+money(all)+" paid | ":"")+plural(rec.length,"slab")+" | "+(due&&d.at?"loaded "+shortD(localDay(d.at))+(d.from?" by "+esc(d.from):""):esc(d.file))+"</small></div>"+
+  return '<div class="hero dhero"><div class="dhr"><span>'+(due?"LastPack still owes us":"LastPack pays us")+'</span><button type="button" data-act="drop-pick">'+ic("upload",15)+'New file</button></div><div class="dhr dhb"><b class="big">'+money(due?left:all)+'</b><button type="button" data-act="drop-rate" aria-label="'+d.rate+"% of "+money(v)+', change what LastPack pays">'+d.rate+"% of "+money(v)+ic("edit",13)+'</button></div><small class="dhf">'+(due?money(round2(all-left))+" of "+money(all)+" paid | ":"")+plural(rec.length,"slab")+" | "+(due&&d.at?"loaded "+shortD(localDay(d.at))+(d.from?" by "+esc(d.from):""):esc(d.file))+"</small></div>"+
     (due?'<button type="button" class="dcheck dgo" data-act="drop-pays"><span class="dci">'+ic(due.length?"money":"check",20)+"</span><div><b>"+(due.length?plural(due.length,"drop")+" not paid yet":"LastPack is paid up")+"</b><small>"+(due.length?"Log payments as they come in":"Every drop in this file is covered")+"</small></div>"+ic("open",18)+"</button>":"")+
     '<div class="dtabs" role="tablist">'+tab("ours","Ours",o.hits.length+o.already.length,todo?todo+" to update":"All done",todo)+tab("cons","Consigners",gs?sum(gs,g=>g.l.length):"...",gs?ct?ct+" to do":"All done":"Matching",ct)+tab("miss","To check",gs?lost+late:"...",gs?lost?lost+" missing":late?"Not received":"Nothing missing":"Matching",lost)+"</div>"+
     (d.tab==="cons"&&d.items?dropCheckCard():"")+dropFind("Search name or cert")+'<div id="droplist"'+(d.tab==="cons"?' class="dgrid"':"")+">"+dropList()+"</div>";

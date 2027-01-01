@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="../theme.css">
 <script src="../theme.js" defer></script>
+<script src="../a11y.js" defer></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -111,7 +112,7 @@ textarea{min-height:70px;resize:vertical}
 .slab{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line) inset,var(--shadow);padding:10px 12px;cursor:pointer;width:100%;border:0;text-align:left;font:inherit;color:inherit}
 .slab:active{transform:scale(.995)}
 .box .slab{box-shadow:none;padding:10px 0;border-radius:0;border-top:1px solid var(--line)}
-.box .slab:first-of-type{border-top:0}
+.box .slab:first-of-type,.box .boxh+.slab{border-top:0}
 .thumb{width:40px;height:56px;border-radius:7px;background:var(--chip);flex:0 0 auto;overflow:hidden;display:grid;place-items:center;color:var(--mute)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .slab .main{min-width:0;flex:1;display:block}
@@ -431,8 +432,8 @@ body.chatfix.kbd nav{display:none}
 
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:50;background:var(--ink);color:var(--bg);
-  padding:12px 16px;border-radius:12px;font-size:14.5px;font-weight:600;max-width:calc(100% - 32px);box-shadow:var(--shadow2);transition:opacity .2s,transform .2s;pointer-events:none}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+  padding:12px 16px;border-radius:12px;font-size:14.5px;font-weight:600;max-width:calc(100% - 32px);box-shadow:var(--shadow2);transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none;visibility:hidden}
+#toast.show{visibility:visible;opacity:1;transform:translate(-50%,0)}
 #toast.act{display:flex;align-items:center;gap:14px}#toast.act.show{pointer-events:auto}
 #toast button{border:0;background:transparent;color:#7fe3be;font:inherit;font-weight:800;padding:4px 2px;cursor:pointer}
 @media(prefers-color-scheme:dark){#toast button{color:#0b5a44}}
@@ -523,10 +524,10 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 </style>
 </head>
 <body>
-<div id="app"><div class="boot" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="app"><div class="boot" role="status" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
+<div id="toast"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=191"></script>
+<script src="../scan-feed.js?v=194"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -593,9 +594,9 @@ const ICON={
 };
 const ic=(n,s)=>'<svg class="ic" viewBox="0 0 24 24" width="'+(s||20)+'" height="'+(s||20)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[n]||"")+"</svg>";
 let toastT=0;
-function toast(msg,undo){const t=$("#toast");t.textContent=msg;t.classList.toggle("act",!!undo);
+function toast(msg,undo){const t=$("#toast");t.textContent=msg;if(window.A11Y)A11Y.say(msg+(undo?". Undo button available":""));t.classList.toggle("act",!!undo);
   if(undo){const b=document.createElement("button");b.type="button";b.textContent="Undo";b.onclick=()=>{t.classList.remove("show","act");b.onclick=null;undo()};t.appendChild(b)}
-  t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("show","act");const b=t.querySelector("button");if(b)b.onclick=null},undo?7000:3200)}
+  t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("show","act");const b=t.querySelector("button");if(b)b.onclick=null},undo?10000:Math.max(3200,1500+String(msg).length*60))}
 const errText=e=>{const m=String((e&&(e.message||e.error_description||e.error))||e||"Something went wrong");
   if(/consign_cert_once|duplicate key/i.test(m))return"This cert is already in a claim that is not finished yet";
   if(/Failed to fetch|NetworkError|network/i.test(m))return"No connection. Check your signal and try again";
@@ -641,7 +642,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=191;
+const APP_VERSION=194;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -845,10 +846,12 @@ const draftItems=()=>mine().filter(i=>i.status==="draft");
 const statusPill=(it,admin)=>{const s=STATUS[it.status]||{l:it.status,t:""};return'<span class="pill '+s.t+'">'+esc(admin?ADMIN_STATUS[it.status]:s.l)+"</span>"};
 function slabRow(it,opt){
   const v=valOf(it),g=gradeOf(it);
-  return'<button class="slab" data-item="'+it.id+'" type="button"><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||(it.cert?"Cert "+it.cert:""))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+(opt&&opt.admin&&dupsOf(it).some(x=>/^Duplicate/.test(x))?'<span class="pill bad">Duplicate</span>':"")+'</span></span>'+
+  // with a remove button inside, the row itself can't be a button too (a11y.js makes its text one)
+  const rm=opt&&opt.rm,tag=rm?"div":"button";
+  return'<'+tag+' class="slab" data-item="'+it.id+'"'+(rm?"":' type="button"')+'><span class="thumb">'+(picOf(it)?'<img src="'+esc(picOf(it))+'" alt="" loading="lazy">':ic("cards",18))+'</span><span class="main"><span class="nm">'+esc(nameOf(it))+'</span><span class="st">'+esc(setLine(it)||(it.cert?"Cert "+it.cert:""))+'</span><span class="pills">'+statusPill(it,opt&&opt.admin)+(it.status==="denied"||it.status==="qc_failed"?'<span class="pill">'+esc(it.status_reason)+"</span>":"")+(opt&&opt.admin&&it.ineligible&&["submitted","approved","draft"].includes(it.status)?'<span class="pill bad">'+esc(it.ineligible)+"</span>":"")+(opt&&opt.admin&&dupsOf(it).some(x=>/^Duplicate/.test(x))?'<span class="pill bad">Duplicate</span>':"")+'</span></span>'+
     (g?'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(g)+"</b></span>":"")+
     '<span class="amt"><b>'+(v.p!=null?money(v.p):'<span class="tiny">Pending</span>')+"</b><small>"+esc(v.k==="Price pending"?"price pending":it.status==="paid"?"paid":v.k.toLowerCase())+"</small></span>"+
-    (opt&&opt.rm?'<span class="rm" data-act="rm-item" data-id="'+it.id+'" role="button" aria-label="Remove">'+ic("x",18)+"</span>":"")+"</button>";
+    (rm?'<button class="rm" type="button" data-act="rm-item" data-id="'+it.id+'" aria-label="Remove '+esc(nameOf(it))+'">'+ic("x",18)+"</button>":"")+"</"+tag+">";
 }
 function weekSummary(items,payouts){
   const live=items.filter(i=>LIVE.includes(i.status));
@@ -1083,7 +1086,7 @@ function cProfile(){
   let h='<div class="me"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||"")+"</small>"+
     ('<div class="avb"><button class="btn sec sm" data-act="avatar-pick">'+ic("camera",17)+(p.avatar_path?"Change photo":"Add a photo")+"</button>"+(p.avatar_path?'<button class="btn sec sm" data-act="avatar-rm">Remove</button>':"")+"</div>")+"</div></div>";
   h+='<div class="box"><h3>Payout method</h3><p class="hint">How we send your money once your slabs are paid.</p>'+(
-    '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
+    '<form id="payf"><label for="pt">Method</label><select id="pt" name="type">'+'<option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="ph">Send to</label><input id="ph" name="handle" value="'+esc(p.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===p.payout_type)||["","","@username"])[2])+'"><label for="pp">Phone (optional)</label><input id="pp" name="phone" type="tel" autocomplete="tel" value="'+esc(p.phone||"")+'"><div class="actions"><button class="btn block" type="submit">Save payout method</button></div></form>')+"</div>";
   {
     if(S.acct){const pend=f=>S.acct.find(q=>q.user_id===p.id&&q.field===f&&q.status==="pending"),row=(f,l,icn)=>{const q=pend(f);return'<button class="mi" data-act="ask-'+f+'">'+ic(icn)+"<span>"+(q?l+" change requested":"Request "+(f==="email"?"an email":"a name")+" change")+"</span><em>"+esc(q?q.value:f==="email"?p.email||"":p.display_name)+"</em></button>"};
       h+='<div class="menu">'+row("name","Name","user")+row("email","Email","edit")+"</div>"}
@@ -1104,7 +1107,7 @@ function askChange(f){
   const p=profOf(S.me.id),em=f==="email",q=(S.acct||[]).find(x=>x.user_id===p.id&&x.field===f&&x.status==="pending"),last=(S.acct||[]).find(x=>x.user_id===p.id&&x.field===f&&x.status==="denied");
   const el=sheet("<h2>"+(em?"Change your email":"Change your name")+'</h2><p class="hint">'+(em?"This is the email you sign in with. We approve the change first, and your password stays the same.":"This is the name we see on your claims and payouts. We approve the change first.")+"</p>"+
     (q?'<div class="verdict wait"><div class="vt">'+ic("history",18)+"Waiting for approval</div><p>"+esc(q.value)+"</p></div>":last&&daysOld(last.decided_at)<14?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+esc(last.value)+" wasn't approved</div>"+(last.reason?"<p>"+esc(last.reason)+"</p>":"")+"</div>":"")+
-    '<label for="acv">'+(em?"New email":"New name")+'</label><input id="acv" type="'+(em?"email":"text")+'" autocapitalize="'+(em?"none":"words")+'" autocomplete="off" maxlength="120" placeholder="'+esc(em?p.email:p.display_name)+'"><div class="actions"><button class="btn" id="acg">'+(q?"Send a new request":"Send request")+'</button><button class="btn sec" data-close>Close</button></div>'+(q?'<button class="linkbad" type="button" id="acx">Cancel this request</button>':""));
+    '<label for="acv">'+(em?"New email":"New name")+'</label><input id="acv" type="'+(em?"email":"text")+'" autocapitalize="'+(em?"none":"words")+'" autocomplete="'+(em?"email":"name")+'" maxlength="120" placeholder="'+esc(em?p.email:p.display_name)+'"><div class="actions"><button class="btn" id="acg">'+(q?"Send a new request":"Send request")+'</button><button class="btn sec" data-close>Close</button></div>'+(q?'<button class="linkbad" type="button" id="acx">Cancel this request</button>':""));
   $("#acg",el).addEventListener("click",async e=>{const v=$("#acv",el).value.trim(),b=e.currentTarget;if(!v){toast(em?"Enter the new email":"Enter the new name");return}b.disabled=true;
     if(await api(sb.rpc("consign_request_change",{p_field:f,p_value:v}))){closeSheet(el);toast("Request sent");await loadAll();render()}else b.disabled=false});
   if(q)$("#acx",el).addEventListener("click",()=>{closeSheet(el);ACT["ask-stop"]({id:q.id})});
@@ -1137,7 +1140,7 @@ function welcomeFlow(steps){
     const b=$("#welb",el),st=steps[i],pr=p();
     if(st==="pay"){
       b.innerHTML=dots()+'<h2>'+(steps.length>1?"Welcome, "+esc((pr.display_name||"").split(" ")[0])+"!":"How should we pay you?")+'</h2><p class="hint">'+(steps.length>1?"First, how should we pay you? We send your money here once your slabs are paid for.":"We send your money here once your slabs are paid for.")+'</p>'+
-        '<label for="wpt">Method</label><select id="wpt"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(pr.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="wph">Send to</label><input id="wph" value="'+esc(pr.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===pr.payout_type)||["","","@username"])[2])+'" autocomplete="off"><label for="wpp">Phone (optional)</label><input id="wpp" type="tel" value="'+esc(pr.phone||"")+'">'+
+        '<label for="wpt">Method</label><select id="wpt"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'"'+(pr.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select><label for="wph">Send to</label><input id="wph" value="'+esc(pr.payout_handle||"")+'" placeholder="'+esc((PAYTYPES.find(t=>t[0]===pr.payout_type)||["","","@username"])[2])+'" autocomplete="off"><label for="wpp">Phone (optional)</label><input id="wpp" type="tel" autocomplete="tel" value="'+esc(pr.phone||"")+'">'+
         '<div class="actions"><button class="btn block" id="wgo">'+(steps.length>1?"Save and continue":"Save")+'</button></div>'+(pr.payout_type?'<button class="btn sec block" id="wskip" style="margin-top:8px">Keep this method</button>':'<p class="tiny" style="margin:8px 2px 0">Needed so we can pay you. It only takes a second.</p>');
       $("#wpt",b).addEventListener("change",e=>{$("#wph",b).placeholder=(PAYTYPES.find(t=>t[0]===e.target.value)||["","",""])[2]});
       $("#wgo",b).addEventListener("click",async e=>{const t=$("#wpt",b).value,h=$("#wph",b).value.trim();if(!t||!h){toast("Pick a method and where to send it");return}e.target.disabled=true;
@@ -1402,7 +1405,7 @@ let scanState=null;
 async function openScanner(opt){
   if(!opt)return claimScan();
   const o=document.createElement("div");o.className="scan haspanel";
-  o.innerHTML='<video playsinline muted autoplay></video><div class="guide"><i class="ga"></i><i class="gb"></i><i class="gc"></i><i class="gd"></i><span id="sctip" hidden></span></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm"></div>'+
+  o.innerHTML='<video playsinline muted autoplay></video><div class="guide"><i class="ga"></i><i class="gb"></i><i class="gc"></i><i class="gd"></i><span id="sctip" role="status" hidden></span></div><div class="top"><button class="ib" id="scx" aria-label="Close">'+ic("x",22)+'</button><div><b>'+esc(opt.title||"Scan a slab")+"</b><small>"+esc(opt.sub||"Fit the barcode or QR code inside the box")+'</small></div><span style="width:42px"></span></div><div class="msg" id="scm" role="status"></div>'+
     '<div class="bot pnl"><div class="zoomb" id="scz" hidden></div><div class="pk"><div id="scp" class="pkw"></div><div class="pktype"><input id="pkc" inputmode="numeric" enterkeyhint="done" placeholder="Or type a cert" autocomplete="off"><button class="btn sm sec" id="pkgo">'+esc(opt.typeLabel||"Check")+"</button></div></div></div>";
   document.body.appendChild(o);document.body.classList.add("noscroll");
   const st=scanState={o,stop:false,stream:null,last:"",lastAt:0,batch:!!opt.batch};
@@ -1740,7 +1743,7 @@ const profitOf=it=>{const x=saleOf(it);return x&&it.final_payout!=null?round2(+x
 // (the repacker's value once sold, otherwise Card Ladder). Consigners never see the reference value.
 const markOf=it=>{if(!S.admin||S.viewAs)return null;const x=saleOf(it),ref=x?+x.value:(it.cl_green!=null?+it.cl_green:null),v=valOf(it).v;
   if(!(ref>0)||v==null||!(ref-v>0.004))return null;return{ref,refK:x?x.repacker+" value":"Card Ladder",v,diff:round2(ref-v),pct:Math.round((ref-v)/ref*1000)/10}};
-const markLine=it=>{const m=markOf(it);return m?'<div class="st" style="color:var(--warn,#d8a03a)">Marked down '+money(m.diff)+" ("+m.pct+"%) from "+esc(m.refK)+" "+money(m.ref)+"</div>":""};
+const markLine=it=>{const m=markOf(it);return m?'<div class="st" style="color:var(--warn-ink)">Marked down '+money(m.diff)+" ("+m.pct+"%) from "+esc(m.refK)+" "+money(m.ref)+"</div>":""};
 // what consigners see as the source of a price: drop the admin's note on where it came from
 const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;if(/lastpack|triumph/i.test(t))return"Set when it sold";const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
 const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+(holdOf(it)?" owes us ":" paid ")+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"+(it.status==="locked"&&holdOf(it)?'<div class="flag hold">Waiting on LastPack\'s payment</div>':"")};
@@ -2016,7 +2019,7 @@ function editConsigner(p){
     if(await api(sb.from("profiles").update({display_name:f.name.value.trim(),payout_type:f.type.value||null,payout_handle:f.handle.value.trim(),phone:f.phone.value.trim()}).eq("id",p.id))){closeSheet(el);toast("Saved");await loadAll();render()}});
 }
 function setPassword(p){
-  const el=sheet('<h2>New password for '+esc(p.display_name)+'</h2><input id="npw" type="text" value="'+esc(tempPw())+'" autocomplete="off"><p class="tiny">Send it to them. They can change it in Profile.</p><div class="actions"><button class="btn" id="spw">Set password</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>New password for '+esc(p.display_name)+'</h2><input id="npw" type="text" aria-label="New password" value="'+esc(tempPw())+'" autocomplete="off"><p class="tiny">Send it to them. They can change it in Profile.</p><div class="actions"><button class="btn" id="spw">Set password</button><button class="btn sec" data-close>Cancel</button></div>');
   $("#spw",el).addEventListener("click",async()=>{const r=await sb.functions.invoke("consign-admin",{body:{action:"set_password",user_id:p.id,password:$("#npw",el).value}});
     if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}closeSheet(el);toast("Password set")});
 }
@@ -2038,14 +2041,14 @@ function slabPic(it){
   if(isLot(it))return'<span class="grade lotg">'+ic("cards",20)+"<small>"+lotN(it).toLocaleString("en-US")+"</small></span>";
   const u=picOf(it),g='<span class="gtag">'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+"</span>";
   if(!u)return'<span class="grade"><small>'+esc(it.grader||"PSA")+"</small><b>"+esc(gradeOf(it)||"?")+"</b></span>";
-  return'<button type="button" class="athumb" data-photo="'+it.id+'" aria-label="See the photos"><img src="'+esc(u)+'" alt="" loading="lazy">'+g+"</button>";
+  return'<button type="button" class="athumb" data-photo="'+it.id+'" aria-label="'+esc((it.grader||"PSA")+" "+(gradeOf(it)||"?"))+', see the photos of '+esc(nameOf(it))+'"><img src="'+esc(u)+'" alt="" loading="lazy">'+g+"</button>";
 }
 function photoSheet(it,list,under){
   list=(list||[]).filter(x=>S.items.some(i=>i.id===x));const at=list.indexOf(it.id);
   const scan=it.photo_path&&S.purl.get(it.photo_path),pics=[];
   if(it.image_url)pics.push([it.image_url,it.cert?"PSA front":"Card"]);
   if(scan)pics.push([scan.url,"Photo from the scan"]);
-  const strip=l=>l.map(x=>'<figure><img src="'+esc(x[0])+'" alt=""><figcaption>'+esc(x[1])+"</figcaption></figure>").join("");
+  const strip=l=>l.map(x=>'<figure><img src="'+esc(x[0])+'" alt="'+esc(x[1])+'"><figcaption>'+esc(x[1])+"</figcaption></figure>").join("");
   const el=sheet('<div class="bigpic" id="bp">'+strip(pics)+'</div><p class="hint" style="text-align:center">'+esc(nameOf(it))+" | "+esc((it.grader||"PSA")+" "+(gradeOf(it)||""))+" | cert "+esc(it.cert||"")+'</p><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   // admins also get PSA's back photo
   if(S.admin&&!S.viewAs&&it.cert)sb.from("psa_cache").select("images").eq("cert",it.cert).maybeSingle().then(r=>{const im=((r.data&&r.data.images)||[]).slice().sort((a,b)=>Number(b.front)-Number(a.front));
@@ -2058,7 +2061,7 @@ function photoSheet(it,list,under){
 function sheetNav(el,list,at,open){
   if(at<0||list.length<2)return;
   const nav=document.createElement("div");nav.className="inav";
-  nav.innerHTML='<button type="button" class="btn sec sm" data-nv="-1" '+(at>0?"":"disabled")+' aria-label="Previous slab">'+ic("prev",18)+'Prev</button><span class="tiny">'+(at+1)+" of "+list.length+'</span><button type="button" class="btn sec sm" data-nv="1" '+(at<list.length-1?"":"disabled")+' aria-label="Next slab">Next'+ic("next",18)+"</button>";
+  nav.innerHTML='<button type="button" class="btn sec sm" data-nv="-1" '+(at>0?"":"disabled")+' aria-label="Prev slab">'+ic("prev",18)+'Prev</button><span class="tiny">'+(at+1)+" of "+list.length+'</span><button type="button" class="btn sec sm" data-nv="1" '+(at<list.length-1?"":"disabled")+' aria-label="Next slab">Next'+ic("next",18)+"</button>";
   el.insertBefore(nav,el.children[1]);
   const go=d=>{const n=list[at+d];if(!n)return;document.removeEventListener("keydown",key);el.closest(".overlay").remove();open(n)};
   const key=e=>{if(!document.body.contains(el)){document.removeEventListener("keydown",key);return}if(e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1)};

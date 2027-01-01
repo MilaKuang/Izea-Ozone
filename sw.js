@@ -1,8 +1,8 @@
 // one number per release: here, APP_VERSION and the scan-feed.js?v= line in index.html and partner/index.html
-const V = "191", CACHE = "repack-ledger-v" + V;
+const V = "194", CACHE = "repack-ledger-v" + V;
 // the card name reader is large and rarely changes, so it lives in its own cache that app updates keep
 const OCR_CACHE = "repack-ocr-1";
-const ASSETS = ["./", "./index.html", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-mask-192.png", "./icon-mask-512.png", "./theme.css", "./theme.js", "./sound.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];
+const ASSETS = ["./", "./index.html", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-mask-192.png", "./icon-mask-512.png", "./theme.css", "./theme.js", "./a11y.js", "./sound.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];
 // the barcode reader. Its address carries the version, so the kept copy is always the right one and is used without asking the network
 const SCAN = ["./scan-feed.js", "./scan-worker.js", "./scan-core.js"].map(u => new Request(u + "?v=" + V, { cache: "reload" }));
 // the barcode engine (versioned folder, never changes) is kept with the name reader so updates do not download it again

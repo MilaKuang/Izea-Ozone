@@ -82,7 +82,6 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 /* ---------- controls ---------- */
 .btn{border-radius:12px;font-weight:700;letter-spacing:-.005em;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 1px 2px rgba(23,32,51,.12)}
 .btn.sec{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line2) inset}
-.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible,nav button:focus-visible,.row:focus-visible{outline:none;box-shadow:var(--focus)}
 .chip{background:var(--card);box-shadow:0 0 0 1px var(--line) inset;font-weight:650;color:var(--ink2)}
 .chip.on{background:var(--ink);color:var(--bg);box-shadow:none}
 .seg{background:var(--chip);border-color:transparent;border-radius:12px}
@@ -127,7 +126,7 @@ label{font-weight:600;color:var(--ink2)}
 /* " | " separators drawn as a thin rule (theme.js); the pipe stays in the text for copying */
 .sep{display:inline-block;width:1px;height:.85em;margin:0 .5em;vertical-align:-.08em;background:rgba(128,138,155,.55);color:transparent;overflow:hidden;white-space:nowrap;font-size:inherit;line-height:1;text-indent:-9px}
 .sep.w{display:inline!important;width:auto;height:auto;margin:0;vertical-align:baseline;overflow:visible;white-space:inherit;text-indent:0;line-height:inherit;word-spacing:.72em;background:linear-gradient(rgba(128,138,155,.55),rgba(128,138,155,.55)) center/1px .85em no-repeat}
-.sep x-p{font-size:0;word-spacing:0}
+.sep.w x-p{font-size:0;word-spacing:0}
 x-n{white-space:nowrap}
 
 /* iPhone home-screen app with the translucent status bar: on pages shorter than the screen, iOS lifts the
@@ -138,3 +137,43 @@ body{min-height:100vh}
 
 /* no moving scan line in the ledger's scanner either; the corner brackets and the green flash on a read are enough */
 .fs-sweep{display:none!important}
+
+/* ---------- accessibility (WCAG 2.1 AA), together with a11y.js ---------- */
+:root{--field:#8b94a4;--ring:var(--acc);--alert:#c2333a}
+@media(prefers-color-scheme:dark){:root{--field:#667085}}
+/* read out by screen readers, never seen */
+.ay-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* a clear ring on whatever the keyboard is on; taps don't show it */
+html :is(a,button,summary,input,select,textarea,[tabindex],[role=button],[role=checkbox]):focus-visible{outline:2.5px solid var(--ring);outline-offset:2px}
+html :is(.chips,.seg,.subt,.dtabs,.menu,nav,.sheet,.list,.tiles,.lot,.wklist,.kebab) :is(button,a,[tabindex]):focus-visible{outline-offset:-2px}
+html :is(.hero,.scan,.fullscan,.gallery,.lightbox,.selbar) :focus-visible{--ring:#fff}
+html :is(.fs-panel,.fs-extra,.fs-ask,.pnl) :focus-visible{--ring:var(--acc)}
+html [data-ay-in]:focus-visible{outline:none}
+html :is(.row,.loth,.arow):has([data-ay-in]:focus-visible){outline:2.5px solid var(--ring);outline-offset:-2px;border-radius:12px}
+html [data-ay-quiet]:focus-visible,html :is(.sheet,.gallery,.lightbox,.scan,h1):focus-visible{outline:none}
+/* boxes you type in or tick have an edge everyone can see (3:1) */
+html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){border-color:var(--field)}
+html :is(input,select,textarea):focus{border-color:var(--acc)}
+html .dedit>span{box-shadow:0 0 0 1px var(--field) inset}
+html :is(.selc,.pkl i):not(.on){border-color:var(--field)}
+html ::placeholder{color:var(--mute);opacity:1}
+/* small text that was too faint (4.5:1) */
+html .wkctl .chip i,html :is(.chip,.subt,.mseg button,.kseg button,.hgrid b em) i,html .hgrid b em{opacity:.88}
+html .kseg button i,html .nx{opacity:1}
+html .grade small,html .tbr .grade small{color:inherit;opacity:.92}html .dp.win small{opacity:.92}
+html .person.off{opacity:.9}
+html .searchw .qscan,html .searchw .qscan .ic{color:var(--acc-ink)}
+html :is(.btn.dangerf,.cnt:not(.q),.ub,.crseg button.on.bad){background:var(--alert);color:#fff}
+html .lot.upl .lotk{color:#b45309}html .lot.buy .lotk{color:#0e7490}
+@media(prefers-color-scheme:dark){html .lot.upl .lotk,html .lot.buy .lotk{color:var(--lot)}}
+html .tiles .row.sold .thumbsm{opacity:1}html .tiles .row.sold .thumbsm>:is(img,.ic){opacity:.5}
+html .sheet .arow:not([data-item]){cursor:default}
+/* zoomed in, or with wider letter spacing: things wrap instead of getting cut off */
+html .mvpair{display:flex;flex-wrap:wrap}html .mvpair>div{flex:1 1 0;min-width:max-content}
+html .seg[data-for]{flex-wrap:wrap}html .seg[data-for] button{min-width:max-content}
+html .kv x-n{display:inline-block;white-space:normal;max-width:100%}html .kv span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){header .logo,header .brand{display:none}html .kv,html .selbar,html .sech,html .shr{flex-wrap:wrap}}
+/* people who ask for less motion get none */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-iteration-count:1!important;scroll-behavior:auto!important}}
+/* Windows high contrast drops backgrounds: show what is on with an outline */
+@media(forced-colors:active){.on,[aria-pressed=true],[aria-selected=true],[aria-checked=true]{outline:2px solid Highlight;outline-offset:-2px}.sep{forced-color-adjust:none}}
