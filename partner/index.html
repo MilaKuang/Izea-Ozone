@@ -528,7 +528,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" role="status" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=197"></script>
+<script src="../scan-feed.js?v=198"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -643,7 +643,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["wire","Wire","Name on the bank account"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=197;
+const APP_VERSION=198;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -2260,7 +2260,7 @@ async function selDo(k){
   if(k==="price")return qcBulk(ids);
   if(k==="deny")return denySheet(ids);
   if(k==="fail")return qcFail(ids);
-  if(k==="pay"){if(new Set(l.map(i=>i.claim_id)).size>1){toast("A payout covers one claim. Select slabs from one claim");return}return paySheet(ids)}
+  if(k==="pay"){if(new Set(l.map(i=>i.consigner_id)).size>1){toast("Pay one consigner at a time");return}const no=l.filter(i=>i.status!=="locked");if(no.length){toast(unit(no)+" selected "+(no.length===1?"isn't":"aren't")+" locked yet. Take "+(no.length===1?"it":"them")+" off, then pay");return}return paySheet(ids)}
   const to={unapprove:["submitted","back in review"],unreceive:["approved","back to waiting to arrive"],lock:["locked"],unlock:["qc_passed"]}[k];if(!to)return;
   selOff();await setStatus(ids,to[0],null,!!to[1]);if(to[1])toast(unit(ids)+" "+to[1]);
 }
@@ -2597,9 +2597,16 @@ function fxPaySheet(){
   $("#fgo",el).addEventListener("click",async()=>{const a=round2($("#fa",el).value);if(!(a>0)){toast("Enter the amount sent");return}
     if(await api(sb.from("consign_partner_payouts").insert({amount:a,paid_date:$("#fd",el).value||todayISO(),method:$("#fm",el).value.trim(),note:$("#fn",el).value.trim(),created_by:S.me.name}))){closeSheet(el);toast("Payment to Ferex saved");await loadAll();render()}});
 }
+// one payment can cover several claims. Each claim keeps its own payout record: what's owed on it, with any difference on the biggest one
+function paySplit(l,amt){
+  const g=[...new Set(l.map(i=>i.claim_id))].map(c=>{const x=l.filter(i=>i.claim_id===c);return{c,seq:+claimOf(x[0]).seq||0,ids:x.map(i=>i.id),owed:round2(sum(x,i=>i.final_payout))}}).sort((a,b)=>a.seq-b.seq);
+  g.forEach(x=>{x.amt=x.owed});let d=round2(amt-sum(g,x=>x.owed));
+  for(const x of g.slice().sort((a,b)=>b.owed-a.owed)){if(!d)break;const n=Math.max(0,round2(x.amt+d));d=round2(d-(n-x.amt));x.amt=n}
+  return g;
+}
 function paySheet(ids){
-  const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout)),held=l.filter(holdOf);
-  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+unit(l)+" | claim #"+esc(claimOf(l[0]).seq||"")+'. Only mark this once the money is actually sent.</p>'+(held.length?'<div class="verdict wait" style="margin-top:12px"><div class="vt">'+ic("alert",18)+"LastPack hasn't paid us yet</div><p>"+(held.length===l.length?"No payment is logged for "+(l.length===1?"this slab":"these slabs"):unit(held)+" here "+(held.length===1?"has":"have")+" no payment logged")+". Ozone would be covering "+money(sum(held,i=>i.final_payout))+" until it does.</p></div>":"")+'<div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><select id="pm"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[1]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select></div></div><input id="pmo" autocomplete="off" placeholder="What did you send it with?" aria-label="What did you send it with?" style="margin-top:8px" hidden><label class="ck" id="pwf" style="margin-top:12px" hidden><input type="checkbox" id="pwx" checked> <span id="pwt"></span></label><p class="pdiff" id="pdf" hidden></p><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn" id="pnl">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn'+(held.length?" sec":"")+'" id="pgo">'+ic("check",20)+(held.length?"Pay anyway":"Mark paid")+'</button><button class="btn sec" data-close>Cancel</button></div>');
+  const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout)),held=l.filter(holdOf),G=paySplit(l,tot),many=G.length>1;
+  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+unit(l)+" | "+(many?G.length+" claims":"claim #"+esc(G[0].seq||""))+'. Only mark this once the money is actually sent.</p>'+(held.length?'<div class="verdict wait" style="margin-top:12px"><div class="vt">'+ic("alert",18)+"LastPack hasn't paid us yet</div><p>"+(held.length===l.length?"No payment is logged for "+(l.length===1?"this slab":"these slabs"):unit(held)+" here "+(held.length===1?"has":"have")+" no payment logged")+". Ozone would be covering "+money(sum(held,i=>i.final_payout))+" until it does.</p></div>":"")+(many?'<div class="calc" style="margin-top:12px">'+G.map(g=>"<div><span>Claim #"+esc(g.seq)+"<small>"+unit(g.ids)+'</small></span><b class="num">'+money(g.owed)+"</b></div>").join("")+'</div><p class="tiny">One payment, saved under each claim.</p>':"")+'<div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><select id="pm"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[1]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select></div></div><input id="pmo" autocomplete="off" placeholder="What did you send it with?" aria-label="What did you send it with?" style="margin-top:8px" hidden><label class="ck" id="pwf" style="margin-top:12px" hidden><input type="checkbox" id="pwx" checked> <span id="pwt"></span></label><p class="pdiff" id="pdf" hidden></p><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn" id="pnl">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn'+(held.length?" sec":"")+'" id="pgo">'+ic("check",20)+(held.length?"Pay anyway":"Mark paid")+'</button><button class="btn sec" data-close>Cancel</button></div>');
   let by="Ozone";$$("#pb button",el).forEach(b=>b.addEventListener("click",()=>{by=b.dataset.v;$$("#pb button",el).forEach(x=>x.classList.toggle("on",x===b))}));
   // sending a different amount than what's owed is fine, but the record has to say why
   const off=()=>round2((round2($("#pa",el).value)||0)-tot),chk=()=>{const d=off(),x=$("#pdf",el);x.hidden=!d;x.textContent=d?money(Math.abs(d))+(d>0?" more":" less")+" than the "+money(tot)+" owed. Add a note saying why.":"";$("#pnl",el).textContent=d?"Note":"Note (optional)"};
@@ -2612,9 +2619,21 @@ function paySheet(ids){
   $("#pgo",el).addEventListener("click",async()=>{const a=round2($("#pa",el).value),b=$("#pgo",el);if(!(a>=0)||$("#pa",el).value===""){toast("Enter the amount sent");return}
     if(off()&&!$("#pn",el).value.trim()){toast("Add a note saying why the amount is different");$("#pn",el).focus();return}
     if(!pm.value){toast("Pick how you sent it");pm.focus();return}
-    const fee=wire()&&$("#pwx",el).checked;
-    b.disabled=true;setTimeout(()=>{b.disabled=false},8000);
-    if(await api(sb.rpc(wire()&&!fee?"consign_pay_nofee":"consign_pay",{p_items:ids,p_amount:a,p_date:$("#pd",el).value,p_paid_by:by,p_method:pm.value==="Other"&&$("#pmo",el).value.trim()||pm.value,p_note:$("#pn",el).value}))){closeSheet(el);selOff();toast(fee?"Payout recorded | $25 wire fee added to the ledger":"Payout recorded");await loadAll();render()}else b.disabled=false});
+    const fee=wire()&&$("#pwx",el).checked,g=paySplit(l,a),note=$("#pn",el).value.trim(),d=$("#pd",el).value,m=pm.value==="Other"&&$("#pmo",el).value.trim()||pm.value,done=[];let err="";
+    const part=many?"Part of one "+money(a)+" payment for claims "+g.map(x=>"#"+x.seq).join(", "):"";
+    b.disabled=true;if(!many)setTimeout(()=>{b.disabled=false},8000);
+    for(const x of g){if(many)b.innerHTML='<span class="spin"></span> Saving '+(done.length+1)+" of "+g.length;
+      // one wire costs one fee, so only the first claim carries it
+      const r=await sb.rpc(wire()&&!(fee&&x===g[0])?"consign_pay_nofee":"consign_pay",{p_items:x.ids,p_amount:x.amt,p_date:d,p_paid_by:by,p_method:m,p_note:[note,part].filter(Boolean).join(" | ")}).then(x=>x,e=>({error:e}));
+      if(r.error){err=errText(r.error);break}done.push(x)}
+    if(err&&!done.length){toast(err);b.disabled=false;b.innerHTML=ic("check",20)+(held.length?"Pay anyway":"Mark paid");return}
+    closeSheet(el);
+    if(err){await loadAll();render();
+      // a save can go through even when its answer gets lost, so go by what the server says now
+      const saved=g.filter(x=>done.includes(x)||x.ids.every(k=>(itemById(k)||{}).status==="paid")),left=g.filter(x=>!saved.includes(x));
+      if(!left.length){selOff();toast(g.length+" claims paid, "+money(a));return}
+      sheet("<h2>Only part of it saved</h2><p class=\"hint\">Saved: claim "+saved.map(x=>"#"+esc(x.seq)).join(", ")+", "+money(sum(saved,x=>x.amt))+".<br>Not saved: claim "+left.map(x=>"#"+esc(x.seq)).join(", ")+", "+money(sum(left,x=>x.amt))+'.</p><p class="hint">'+esc(err)+'</p><p class="hint">What\'s left is still selected. Tap Pay again to finish it.</p><div class="actions"><button class="btn block" data-close>OK</button></div>');return}
+    selOff();toast((many?g.length+" claims paid, "+money(a):"Payout recorded")+(fee?" | $25 wire fee added to the ledger":""));await loadAll();render()});
 }
 
 // ---------- admin: settings ----------
