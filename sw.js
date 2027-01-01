@@ -1,5 +1,5 @@
 // one number per release: here, APP_VERSION and the scan-feed.js?v= line in index.html and partner/index.html
-const V = "198", CACHE = "repack-ledger-v" + V;
+const V = "199", CACHE = "repack-ledger-v" + V;
 // the card name reader is large and rarely changes, so it lives in its own cache that app updates keep
 const OCR_CACHE = "repack-ocr-1";
 const ASSETS = ["./", "./index.html", "./supabase.js", "./config.js", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-mask-192.png", "./icon-mask-512.png", "./theme.css", "./theme.js", "./a11y.js", "./sound.js", "./partner/", "./partner/index.html", "./partner/manifest.webmanifest"];

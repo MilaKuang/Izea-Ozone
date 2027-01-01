@@ -339,7 +339,7 @@ body.selmode #toast{bottom:calc(190px + env(safe-area-inset-bottom))}body.selmod
 .bigpic figcaption{font-size:12.5px;color:var(--mute);margin-top:6px}
 .arow .nm{font-weight:700;font-size:14.5px;line-height:1.25}
 .arow .st{color:var(--mute);font-size:12.5px;margin-top:2px}
-.arow .flag{color:var(--neg);font-size:12.5px;font-weight:700;margin-top:3px}.arow .flag.hold{color:var(--warn-ink)}
+.arow .flag{color:var(--neg);font-size:12.5px;font-weight:700;margin-top:3px}
 .arow .ops{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .arow .ops .btn{flex:1 1 auto}
 .qcin{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
@@ -528,7 +528,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" role="status" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=198"></script>
+<script src="../scan-feed.js?v=199"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -643,7 +643,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["wire","Wire","Name on the bank account"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=198;
+const APP_VERSION=199;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -718,9 +718,7 @@ async function loadAll(){
   // announcements: quietly empty until consign-10.sql has been run
   // Ferex profit payments: quietly empty until consign-13.sql has been run
   if(S.admin){try{const f=await sb.from("consign_partner_payouts").select("*").order("paid_date",{ascending:false}).order("seq",{ascending:false});S.ppay=f.error?null:f.data||[]}catch(e){S.ppay=null}
-    // what LastPack paid us and what we sent it: quietly off until consign-19.sql has been run
-    try{const f=await allRows(()=>sb.from("repacker_payments").select("*").order("paid_on",{ascending:false}).order("id"));S.lpays=f.error?null:f.data||[]}catch(e){S.lpays=null}
-    S.lpcov=new Map();(S.lpays||[]).forEach(p=>Object.entries(p.certs||{}).forEach(([c,d])=>{S.lpcov.has(c)?S.lpcov.get(c).push(dayN(d)):S.lpcov.set(c,[dayN(d)])}));
+    // what we sent LastPack: quietly off until consign-19.sql has been run
     try{const f=await allRows(()=>sb.from("repacker_sent").select("cert,sent_on").order("cert"));S.sent=f.error?null:new Map((f.data||[]).map(x=>[x.cert,x.sent_on]))}catch(e){S.sent=null}
     if(S.sent)sentPush(sentOld())}
   // name and email requests: off until consign-24.sql has been run
@@ -774,7 +772,7 @@ document.addEventListener("focusout",flushDirty);
 const typingIn=()=>{const a=document.activeElement;return!!a&&a.matches&&a.matches("#app input,#app select,#app textarea")};
 function subscribe(){
   const ch=sb.channel("consign-live");
-  ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"].concat(S.lpays?["repacker_payments"]:[]):[]).concat(S.acct?["consign_account_requests"]:[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
+  ["consign_items","consign_claims","consign_payouts","consign_rules","profiles"].concat(S.admin?["consign_sales"]:[]).concat(S.acct?["consign_account_requests"]:[]).forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t},softReload));
   ch.on("postgres_changes",{event:"INSERT",schema:"public",table:"consign_messages"},e=>gotMessage(e.new));
   ch.subscribe();
 }
@@ -935,10 +933,9 @@ function books(items){
   const paid=passed.filter(i=>i.status==="paid"),locked=passed.filter(i=>i.status==="locked"),waiting=passed.filter(i=>i.status==="qc_passed");
   const pipe=items.filter(i=>["submitted","approved","received"].includes(i.status));
   const repPaid=round2(sum(sold,i=>+saleOf(i).amount)),profit=round2(sum(sold,i=>+saleOf(i).amount-owedOf(i)));
-  const held=sold.filter(holdOf),repDue=round2(sum(held,i=>+saleOf(i).amount)),holdOwed=round2(sum(held.filter(i=>i.status==="locked"),owedOf)),profitIn=round2(profit-sum(held,i=>+saleOf(i).amount-owedOf(i)));
   const pct=repPct(),expected=pct?round2(sum(passed.filter(i=>!saleOf(i)),i=>mktOf(i)*pct/100-owedOf(i))):0;
   return{n:passed.length,market:round2(sum(passed,mktOf)),paid:round2(sum(paid,owedOf)),owed:round2(sum(locked,owedOf)),waiting:round2(sum(waiting,owedOf)),
-    soldN:sold.length,repPaid,repDue,dueN:held.length,holdOwed,holdN:held.filter(i=>i.status==="locked").length,profit,profitIn,margin:repPaid?Math.round(profit/repPaid*1000)/10:null,expected,unsoldN:passed.length-sold.length,
+    soldN:sold.length,repPaid,profit,margin:repPaid?Math.round(profit/repPaid*1000)/10:null,expected,unsoldN:passed.length-sold.length,
     pipeN:pipe.length,pipe:round2(sum(pipe,i=>valOf(i).p||0)),
     // everything still with us: QC'd slabs at their QC price, the rest at today's estimate
     allMkt:round2(sum(passed,mktOf)+sum(pipe,i=>valOf(i).v||0))};
@@ -1320,7 +1317,7 @@ function itemSheet(id,list){
     (admin&&markOf(it)?'<div class="sech"><h3>Markdown</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(markOf(it).refK)+'</span><b class="num">'+money(markOf(it).ref)+'</b></div><div><span>Consigner value</span><b class="num">'+money(markOf(it).v)+'</b></div><div class="tot"><span>Marked down</span><b class="num">'+money(markOf(it).diff)+" ("+markOf(it).pct+'%)</b></div></div>':"")+
     '<div class="sech"><h3>Claim #'+esc(cl.seq||"")+'</h3></div><div class="kv">'+(admin?"<span>Consigner</span><b>"+esc(profOf(it.consigner_id).display_name)+"</b>":"")+"<span>Week</span><b>"+esc(weekLabel(it.week_start))+"</b><span>Delivery</span><b>"+esc(cl.delivery==="ship"?"Ship":cl.delivery==="dropoff"?"Drop-off":"Not chosen")+"</b>"+(cl.delivery==="ship"?"<span>Tracking</span><b>"+esc(cl.tracking||"Not added")+"</b>":"")+"<span>Last update</span><b>"+esc(when(it.status_at))+"</b></div>"+
     (!admin&&cl.status==="submitted"&&cl.delivery==="ship"&&["submitted","approved"].includes(it.status)?'<div class="actions"><button class="btn sec block" id="trk">'+ic("edit",18)+"Update tracking number</button></div>":"")+
-    (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>'+(holdOf(it)?"They owe us":"They paid us")+' ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
+    (admin&&saleOf(it)?'<div class="sech"><h3>Sold to '+esc(saleOf(it).repacker)+'</h3><span class="tiny">only admins see this</span></div><div class="calc"><div><span>'+esc(saleOf(it).repacker)+' value</span><b class="num">'+money(saleOf(it).value)+'</b></div><div><span>'+'They paid us ('+(+saleOf(it).pct)+'%)</span><b class="num">'+money(saleOf(it).amount)+'</b></div><div><span>Consigner gets ('+(+it.pay_pct)+'%)</span><b class="num">'+money(it.final_payout)+'</b></div><div class="tot"><span>Our profit</span><b class="num">'+money(profitOf(it))+"</b></div></div>":"")+
     (canEdit([it])?'<div class="actions"><button class="btn sec block" type="button" id="itb">'+ic("edit",18)+"Move or remove this slab</button></div>":"")+
     (admin?adminItemOps(it)+'<div id="ihist"></div>':"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   el._nav=list;sheetNav(el,list,at,n=>itemSheet(n,list));
@@ -1738,8 +1735,7 @@ async function saveBlob(name,blob){
 // what we made on a slab a repacker took: what they paid us minus what the consigner gets
 const saleOf=it=>S.admin&&!S.viewAs?S.sales.get(it.id):null;
 const dayN=d=>Math.round(Date.parse(d+"T00:00:00Z")/864e5);
-// LastPack took it but its payment to us isn't logged yet (Drop off > Payments), so the consigner's payout waits. Admins only
-const holdOf=it=>{const x=saleOf(it);if(!x||!S.lpays||!/^lastpack$/i.test(x.repacker))return false;const l=S.lpcov.get(String(it.cert));return!(l&&l.some(d=>Math.abs(d-dayN(x.sold_date))<=1))};
+// a price from a repacker's file means they paid us for it, so there is no payment to wait for
 const profitOf=it=>{const x=saleOf(it);return x&&it.final_payout!=null?round2(+x.amount-+it.final_payout):null};
 // markdowns (admins only): the consigner's value set below what the slab is worth to us
 // (the repacker's value once sold, otherwise Card Ladder). Consigners never see the reference value.
@@ -1748,7 +1744,7 @@ const markOf=it=>{if(!S.admin||S.viewAs)return null;const x=saleOf(it),ref=x?+x.
 const markLine=it=>{const m=markOf(it);return m?'<div class="st" style="color:var(--warn-ink)">Marked down '+money(m.diff)+" ("+m.pct+"%) from "+esc(m.refK)+" "+money(m.ref)+"</div>":""};
 // what consigners see as the source of a price: drop the admin's note on where it came from
 const srcFor=t=>{t=String(t||"");if(S.admin&&!S.viewAs)return t;if(/lastpack|triumph/i.test(t))return"Set when it sold";const m=t.match(/^Set by ([^|]+)/);return m?"Set by "+m[1].trim():t};
-const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+(holdOf(it)?" owes us ":" paid ")+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"+(it.status==="locked"&&holdOf(it)?'<div class="flag hold">Waiting on LastPack\'s payment</div>':"")};
+const profitLine=it=>{const x=saleOf(it);if(!x)return"";const pr=profitOf(it);return'<div class="st" style="color:var(--ink2)">'+esc(x.repacker)+" paid "+money(x.amount)+" ("+(+x.pct)+"% of "+money(x.value)+") | consigner "+money(it.final_payout)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>"};
 
 // ---------- admin: overview ----------
 const allConsigners=()=>S.profiles.filter(p=>p.role==="consigner");
@@ -1766,9 +1762,8 @@ async function setLogin(id,on){
 function todos(){
   const by=st=>S.items.filter(i=>st.includes(i.status)),cl=l=>new Set(l.map(i=>i.claim_id)).size,old=l=>{const t=l.map(i=>claimOf(i).submitted_at).filter(Boolean).sort()[0],d=daysOld(t);return d>1?"oldest is "+d+" days":""},T=[];
   const add=(k,icn,t,sub,amt,hot)=>T.push({k,icn,t,sub,amt,hot});
-  const owed=by(["locked"]).filter(i=>!holdOf(i)),held=by(["locked"]).filter(holdOf),who=new Set(owed.map(i=>i.consigner_id)),qc=by(["received"]),rv=by(["submitted"]),way=by(["approved"]),sell=by(["qc_passed"]),noP=rv.concat(qc).filter(i=>i.estimate_value==null&&i.qc_value==null&&i.qc_suggest==null),chat=adminUnread(),mc=moneyIssues().filter(x=>x.hot).length;
+  const owed=by(["locked"]),who=new Set(owed.map(i=>i.consigner_id)),qc=by(["received"]),rv=by(["submitted"]),way=by(["approved"]),sell=by(["qc_passed"]),noP=rv.concat(qc).filter(i=>i.estimate_value==null&&i.qc_value==null&&i.qc_suggest==null),chat=adminUnread(),mc=moneyIssues().filter(x=>x.hot).length;
   if(mc)add("money","alert","Money check: "+plural(mc,"thing")+" to look at","Totals that don't line up","",true);
-  if(held.length)add("held","history",unit(held)+" waiting on LastPack's payment","Log it in Drop off, then pay consigners",money(round2(sum(held,owedOf))));
   if(owed.length)add("pay","money","Pay "+(who.size===1?profOf([...who][0]).display_name:plural(who.size,"consigner")),unit(owed)+" sold",money(round2(sum(owed,owedOf))));
   if(rv.length)add("review","inbox","Review "+plural(cl(rv),"claim"),[unit(rv),old(rv)].filter(Boolean).join(" | "));
   if(qc.length)add("qc","tag","Price and pass "+unit(qc),[plural(cl(qc),"claim"),old(qc)].filter(Boolean).join(" | "));
@@ -1783,7 +1778,6 @@ function todos(){
 const todoRow=x=>'<button class="todo'+(x.hot?" hot":"")+'" data-act="todo" data-k="'+x.k+'"><span class="ti">'+ic(x.icn,19)+'</span><span class="main"><b>'+esc(x.t)+"</b>"+(x.sub?"<small>"+esc(x.sub)+"</small>":"")+"</span>"+(x.amt?'<b class="num ta">'+x.amt+"</b>":"")+'<span class="tg">'+ic("open",16)+"</span></button>";
 function todoGo(k){
   if(k==="money")return moneySheet();
-  if(k==="held")return openDropoff();
   if(k==="acct")return acctSheet();
   if(k==="due"){const l=S.claims.filter(c=>{const n=wDue(c);return n!=null&&n<=7}).sort((a,b)=>wDue(a)-wDue(b)).map(c=>c.id);if(l.length)claimItemsSheet(l[0],l);return}
   S.sel=null;S.af=null;
@@ -1805,17 +1799,15 @@ function moneyIssues(){
   const nosale=items.filter(i=>["locked","paid"].includes(i.status)&&!saleOf(i));if(nosale.length)add(unit(nosale)+" locked with no sale recorded",money(round2(sum(nosale,owedOf)))+" to consigners | what we were paid isn't in the app",nosale.map(i=>i.id),false);
   const loss=items.filter(i=>saleOf(i)&&profitOf(i)<-0.004);if(loss.length)add(unit(loss)+" sold at a loss",money(Math.abs(round2(sum(loss,profitOf))))+" under what consigners get",loss.map(i=>i.id),false);
   const sold=items.filter(i=>saleOf(i)&&!["locked","paid"].includes(i.status));if(sold.length)add(unit(sold)+" sold but not locked","The repacker paid us, the consigner isn't marked owed",sold.map(i=>i.id),true);
-  const slow=items.filter(i=>holdOf(i)&&dayN(todayISO())-dayN(saleOf(i).sold_date)>7);if(slow.length)add("LastPack owes us "+money(round2(sum(slow,i=>+saleOf(i).amount)))+" for over a week",unit(slow)+" | log its payment in Drop off if it came in",slow.map(i=>i.id),true);
-  const late=items.filter(i=>i.status==="locked"&&!holdOf(i)&&daysOld(i.status_at)>7);if(late.length)add(money(round2(sum(late,owedOf)))+" owed for over a week",unit(late)+" | "+plural(new Set(late.map(i=>i.consigner_id)).size,"consigner"),late.map(i=>i.id),true);
+  const late=items.filter(i=>i.status==="locked"&&daysOld(i.status_at)>7);if(late.length)add(money(round2(sum(late,owedOf)))+" owed for over a week",unit(late)+" | "+plural(new Set(late.map(i=>i.consigner_id)).size,"consigner"),late.map(i=>i.id),true);
   return T;
 }
 function moneySheet(){
   const items=S.items.filter(i=>i.status!=="draft"),ob=books(items),f=S.ppay==null?null:ferexBooks(ob),oz=round2(sum(S.payouts.filter(x=>x.paid_by!=="Ferex"),x=>+x.amount)),fx=round2(sum(S.ppay||[],x=>+x.amount));
-  const hold=round2(ob.repPaid-ob.repDue-oz-fx),owed=round2(ob.owed-ob.holdOwed),fo=f?Math.max(0,f.owed):0,T=moneyIssues(),R=(t,sub,v,c)=>'<div class="'+(c||"")+'"><span>'+t+(sub?"<small>"+sub+"</small>":"")+'</span><b class="num">'+v+"</b></div>";
+  const hold=round2(ob.repPaid-oz-fx),owed=ob.owed,fo=f?Math.max(0,f.owed):0,T=moneyIssues(),R=(t,sub,v,c)=>'<div class="'+(c||"")+'"><span>'+t+(sub?"<small>"+sub+"</small>":"")+'</span><b class="num">'+v+"</b></div>";
   const el=sheet('<h2>Money check</h2><p class="hint">What Ozone should be holding from consignment, worked out from every sale and payout in the app.</p><div class="calc" style="margin-top:12px">'+
-    R("Repackers paid us",plural(ob.soldN-ob.dueN,"slab")+" sold",money(round2(ob.repPaid-ob.repDue)))+R("Paid to consigners","from Ozone",oz?"-"+money(oz):money(0))+(S.ppay?R("Paid to Ferex","his profit share",fx?"-"+money(fx):money(0)):"")+R("Ozone should be holding","before anything outside this app",(hold<0?"-":"")+money(Math.abs(hold)),"tot")+"</div>"+
+    R("Repackers paid us",plural(ob.soldN,"slab")+" sold",money(ob.repPaid))+R("Paid to consigners","from Ozone",oz?"-"+money(oz):money(0))+(S.ppay?R("Paid to Ferex","his profit share",fx?"-"+money(fx):money(0)):"")+R("Ozone should be holding","before anything outside this app",(hold<0?"-":"")+money(Math.abs(hold)),"tot")+"</div>"+
     '<div class="sech"><h3>Already spoken for</h3></div><div class="calc">'+R("Owed to consigners","locked and ready to pay",money(owed))+(f?R("Owed to Ferex",ferexPct()+"% of profit"+(f.fronted?" and payouts he sent":""),money(fo)):"")+R("Left for Ozone","",(hold-owed-fo<0?"-":"")+money(Math.abs(round2(hold-owed-fo))),"tot")+"</div>"+
-    (ob.dueN?'<div class="sech"><h3>Still coming</h3></div><div class="calc">'+R("LastPack owes us",plural(ob.dueN,"slab")+", not in the totals above",money(ob.repDue))+(ob.holdN?R("Consigners get from that","on hold until LastPack pays",money(ob.holdOwed)):"")+"</div>":"")+
     '<div class="sech"><h3>'+(T.length?"Worth a look":"Everything lines up")+"</h3></div>"+(T.length?'<div class="menu">'+T.map((x,i)=>'<button class="mi iss" data-i="'+i+'"'+(x.ids.length?"":" disabled")+'><span><b>'+esc(x.t)+"</b><em>"+esc(x.sub)+"</em></span>"+(x.hot?'<span class="pill wait">Check</span>':"")+(x.ids.length?ic("open",16):"")+"</button>").join("")+"</div>":'<p class="hint">Every payout matches its slabs and nothing has been waiting too long.</p>')+
     '<div id="mlog"></div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   $$("[data-i]",el).forEach(b=>b.addEventListener("click",()=>{const ids=T[+b.dataset.i].ids;if(ids.length)itemSheet(ids[0],ids)}));
@@ -2543,12 +2535,11 @@ function qcBulk(ids){
 const payView=()=>S.pv||(cntOf("locked")||!cntOf("qc_passed")?"pay":"wait");
 function aPayouts(){
   const v=payView(),ob=books(S.items.filter(i=>i.status!=="draft")),nl=cntOf("locked"),np=cntOf("qc_passed");
-  return'<section class="hero"><span class="lbl">'+(ob.holdN?"Ready to pay":"Owed to consigners")+'</span><span class="big num">'+money(round2(ob.owed-ob.holdOwed))+'</span><small>'+(ob.holdN?"another "+money(ob.holdOwed)+" waits on LastPack's payment":"locked, ready to pay")+'</small><div class="hgrid"><div><span>Waiting on sale</span><b class="num">'+money(ob.waiting)+'</b></div><div><span>Our profit, all time</span><b class="num">'+money(ob.profit)+"</b></div></div></section>"+
+  return'<section class="hero"><span class="lbl">Owed to consigners</span><span class="big num">'+money(ob.owed)+'</span><small>locked, ready to pay</small><div class="hgrid"><div><span>Waiting on sale</span><b class="num">'+money(ob.waiting)+'</b></div><div><span>Our profit, all time</span><b class="num">'+money(ob.profit)+"</b></div></div></section>"+
     (()=>{const n=moneyIssues().filter(x=>x.hot).length;return'<button class="todo solo'+(n?" hot":"")+'" data-act="money-check"><span class="ti">'+ic(n?"alert":"check",19)+'</span><span class="main"><b>Money check</b><small>'+(n?plural(n,"thing")+" to look at":"Everything lines up")+'</small></span><span class="tg">'+ic("open",16)+"</span></button>"})()+
     subTabs("pv",v,[["wait","Selling",np],["pay","To pay",nl],["hist","Paid"],["ferex","Ferex"]])+
     (v==="ferex"?ferexBox(ob):
       (v==="wait"?'<button class="btn block" data-act="import-repacker">'+ic("download",20)+'Import Triumph CSV</button><button class="btn sec block" data-act="open-dropoff" style="margin-top:8px">'+ic("open",20)+'LastPack file? Open Drop off</button><p class="tiny" style="margin:6px 2px 12px">Slabs the repacker accepted get locked, and consigners get a notification. Or lock by hand once we are paid some other way.</p>':"")+
-      (v==="pay"&&ob.holdN?'<div class="verdict wait"><div class="vt">'+ic("history",18)+plural(ob.holdN,"slab")+' on hold</div><p>LastPack hasn\'t paid us for '+(ob.holdN===1?"it":"them")+' yet. When the money comes in, log it in Drop off and '+(ob.holdN===1?"it moves":"they move")+' to ready.</p><button class="btn sm" data-act="open-dropoff" style="margin-top:10px">Log LastPack\'s payment</button></div>':"")+
       (v==="hist"?(S.payouts.length?afTools(S.payouts,"Search payouts by consigner or claim #"):""):(v==="pay"?nl:np)?afTools(S.items.filter(i=>i.status===(v==="pay"?"locked":"qc_passed"))):"")+
       '<div id="afl">'+payList()+"</div>");
 }
@@ -2565,7 +2556,7 @@ function payList(){
   if(!all.length)return pay?'<div class="empty"><b>Nothing to pay</b>Locked buyouts show up here.</div>':'<div class="empty"><b>Nothing waiting</b>Slabs that pass QC show up here.</div>';
   const l=onlyHits(all),key=pay?"p:":"s:";if(!l.length)return afNone;
   return'<div class="sech"><span class="tiny">'+plural(sum(l,x=>x.items.length),"slab")+" | "+plural(l.length,"claim")+'</span><span class="shr">'+(S.sel?selShown(l)+selBtn():viewBtn()+selBtn()+qAll(l,key))+"</span></div>"+
-    l.map(({c,items})=>pay?qBox(c,items,(rd=>rd.length?'<button class="btn sm" data-act="pay" data-ids="'+idsOf(rd)+'">'+ic("money",16)+"Pay "+money(sum(rd,i=>i.final_payout))+"</button>"+(rd.length<items.length?'<span class="tiny">'+(items.length-rd.length)+" on hold</span>":""):'<button class="btn sm sec" data-act="pay" data-ids="'+idsOf(items)+'">'+ic("history",16)+"On hold "+money(sum(items,i=>i.final_payout))+"</button>")(items.filter(i=>!holdOf(i))),i=>aRow(i),key,payLabel(profOf(c.consigner_id))):
+    l.map(({c,items})=>pay?qBox(c,items,'<button class="btn sm" data-act="pay" data-ids="'+idsOf(items)+'">'+ic("money",16)+"Pay "+money(sum(items,i=>i.final_payout))+"</button>",i=>aRow(i),key,payLabel(profOf(c.consigner_id))):
       qBox(c,items,'<button class="btn sm" data-act="lock-many" data-ids="'+idsOf(items)+'">'+ic("lock",16)+"Lock "+items.length+"</button>",i=>aRow(i),key)).join("");
 }
 // ---------- admin: Ferex's profit share ----------
@@ -2573,7 +2564,7 @@ function payList(){
 // Consigner payouts Ferex sent out of his own money are owed back to him too.
 const ferexPct=()=>S.settings&&S.settings.ferex_pct!=null?+S.settings.ferex_pct:50;
 function ferexBooks(ob){
-  const share=round2(ob.profitIn*ferexPct()/100),fronted=round2(sum(S.payouts.filter(x=>x.paid_by==="Ferex"),x=>+x.amount));
+  const share=round2(ob.profit*ferexPct()/100),fronted=round2(sum(S.payouts.filter(x=>x.paid_by==="Ferex"),x=>+x.amount));
   const paid=round2(sum(S.ppay||[],x=>+x.amount));
   return{share,fronted,paid,owed:round2(share+fronted-paid)};
 }
@@ -2581,8 +2572,7 @@ function ferexBox(ob){
   if(S.ppay==null)return'<div class="sech"><h3>Ferex profit</h3></div><p class="tiny" style="margin:-4px 2px 12px">Run consign-13.sql in Supabase to track what Ozone pays Ferex.</p>';
   const f=ferexBooks(ob),l=S.ppay.slice(0,S.ppN||5);
   return'<div class="sech"><h3>Ferex profit</h3><span class="tiny">only admins see this</span></div><div class="box"><div class="calc">'+
-    '<div><span>Our profit, all time<small>slabs a repacker paid us for</small></span><b class="num">'+money(ob.profitIn)+'</b></div>'+
-    (ob.dueN?'<div><span>Not counted yet<small>LastPack hasn\'t paid for '+plural(ob.dueN,"slab")+'</small></span><b class="num">'+money(round2(ob.profit-ob.profitIn))+'</b></div>':"")+
+    '<div><span>Our profit, all time<small>slabs a repacker paid us for</small></span><b class="num">'+money(ob.profit)+'</b></div>'+
     '<div><span>Ferex share ('+ferexPct()+'%)</span><b class="num">'+money(f.share)+'</b></div>'+
     (f.fronted?'<div><span>Consigner payouts Ferex sent<small>paid back to him</small></span><b class="num">'+money(f.fronted)+'</b></div>':"")+
     '<div><span>Ozone paid Ferex<small>'+plural(S.ppay.length,"payment")+'</small></span><b class="num">'+money(f.paid)+'</b></div>'+
@@ -2605,8 +2595,8 @@ function paySplit(l,amt){
   return g;
 }
 function paySheet(ids){
-  const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout)),held=l.filter(holdOf),G=paySplit(l,tot),many=G.length>1;
-  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+unit(l)+" | "+(many?G.length+" claims":"claim #"+esc(G[0].seq||""))+'. Only mark this once the money is actually sent.</p>'+(held.length?'<div class="verdict wait" style="margin-top:12px"><div class="vt">'+ic("alert",18)+"LastPack hasn't paid us yet</div><p>"+(held.length===l.length?"No payment is logged for "+(l.length===1?"this slab":"these slabs"):unit(held)+" here "+(held.length===1?"has":"have")+" no payment logged")+". Ozone would be covering "+money(sum(held,i=>i.final_payout))+" until it does.</p></div>":"")+(many?'<div class="calc" style="margin-top:12px">'+G.map(g=>"<div><span>Claim #"+esc(g.seq)+"<small>"+unit(g.ids)+'</small></span><b class="num">'+money(g.owed)+"</b></div>").join("")+'</div><p class="tiny">One payment, saved under each claim.</p>':"")+'<div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><select id="pm"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[1]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select></div></div><input id="pmo" autocomplete="off" placeholder="What did you send it with?" aria-label="What did you send it with?" style="margin-top:8px" hidden><label class="ck" id="pwf" style="margin-top:12px" hidden><input type="checkbox" id="pwx" checked> <span id="pwt"></span></label><p class="pdiff" id="pdf" hidden></p><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn" id="pnl">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn'+(held.length?" sec":"")+'" id="pgo">'+ic("check",20)+(held.length?"Pay anyway":"Mark paid")+'</button><button class="btn sec" data-close>Cancel</button></div>');
+  const l=S.items.filter(i=>ids.includes(i.id)),p=profOf(l[0].consigner_id),tot=round2(sum(l,i=>i.final_payout)),G=paySplit(l,tot),many=G.length>1;
+  const el=sheet('<h2>Pay '+esc(p.display_name)+'</h2><p class="hint">'+unit(l)+" | "+(many?G.length+" claims":"claim #"+esc(G[0].seq||""))+'. Only mark this once the money is actually sent.</p>'+(many?'<div class="calc" style="margin-top:12px">'+G.map(g=>"<div><span>Claim #"+esc(g.seq)+"<small>"+unit(g.ids)+'</small></span><b class="num">'+money(g.owed)+"</b></div>").join("")+'</div><p class="tiny">One payment, saved under each claim.</p>':"")+'<div class="kv"><span>Their payout method</span><b>'+esc(payLabel(p))+'</b></div><label for="pa">Amount sent</label><input id="pa" inputmode="decimal" value="'+tot+'"><div class="row2"><div><label for="pd">Date sent</label><input id="pd" type="date" value="'+todayISO()+'"></div><div><label for="pm">Sent with</label><select id="pm"><option value="">Choose one</option>'+PAYTYPES.map(t=>'<option value="'+t[1]+'"'+(p.payout_type===t[0]?" selected":"")+">"+t[1]+"</option>").join("")+'</select></div></div><input id="pmo" autocomplete="off" placeholder="What did you send it with?" aria-label="What did you send it with?" style="margin-top:8px" hidden><label class="ck" id="pwf" style="margin-top:12px" hidden><input type="checkbox" id="pwx" checked> <span id="pwt"></span></label><p class="pdiff" id="pdf" hidden></p><label>Paid by</label><div class="seg" id="pb"><button type="button" class="on" data-v="Ozone">Ozone</button><button type="button" data-v="Ferex">Ferex</button></div><label for="pn" id="pnl">Note (optional)</label><input id="pn" autocomplete="off"><div class="actions"><button class="btn" id="pgo">'+ic("check",20)+'Mark paid</button><button class="btn sec" data-close>Cancel</button></div>');
   let by="Ozone";$$("#pb button",el).forEach(b=>b.addEventListener("click",()=>{by=b.dataset.v;$$("#pb button",el).forEach(x=>x.classList.toggle("on",x===b))}));
   // sending a different amount than what's owed is fine, but the record has to say why
   const off=()=>round2((round2($("#pa",el).value)||0)-tot),chk=()=>{const d=off(),x=$("#pdf",el);x.hidden=!d;x.textContent=d?money(Math.abs(d))+(d>0?" more":" less")+" than the "+money(tot)+" owed. Add a note saying why.":"";$("#pnl",el).textContent=d?"Note":"Note (optional)"};
@@ -2626,7 +2616,7 @@ function paySheet(ids){
       // one wire costs one fee, so only the first claim carries it
       const r=await sb.rpc(wire()&&!(fee&&x===g[0])?"consign_pay_nofee":"consign_pay",{p_items:x.ids,p_amount:x.amt,p_date:d,p_paid_by:by,p_method:m,p_note:[note,part].filter(Boolean).join(" | ")}).then(x=>x,e=>({error:e}));
       if(r.error){err=errText(r.error);break}done.push(x)}
-    if(err&&!done.length){toast(err);b.disabled=false;b.innerHTML=ic("check",20)+(held.length?"Pay anyway":"Mark paid");return}
+    if(err&&!done.length){toast(err);b.disabled=false;b.innerHTML=ic("check",20)+"Mark paid";return}
     closeSheet(el);
     if(err){await loadAll();render();
       // a save can go through even when its answer gets lost, so go by what the server says now
