@@ -520,6 +520,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 .tbr{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 2px;margin:0;border-bottom:1px solid var(--line);cursor:pointer;color:inherit;font-weight:400}.tbr:last-child{border-bottom:0}
 .tbr input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--acc)}.tbr>:not(input){pointer-events:none}.tbr span b{display:block;font-weight:600}.tbr span small{color:var(--mute)}
 .tbf{position:sticky;bottom:0;box-shadow:0 60px 0 var(--card);background:var(--card);padding:12px 0 4px;display:grid;gap:8px}.tbf p{margin:0;text-align:center}.tbf .dz{color:var(--neg)}
+.wsl{margin-top:10px;padding:2px 12px;max-height:320px;overflow:auto}.wsr{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 0;border-top:1px solid var(--line)}.wsr:first-child{border-top:0}.wsr>span{flex:1;min-width:0}.wsr b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsr small{color:var(--mute)}.wsr small.neg{color:var(--neg)}
 .lotadd{margin:0 0 6px}.grade.lotg{gap:4px;background:var(--chip);color:var(--ink2)}.grade.lotg small{font-size:11px}.lskip{margin:10px 2px 0}.lskip summary{cursor:pointer;font-weight:600;padding:8px 0}.lack{margin:14px 2px 10px}.acq{margin-top:12px}.acq .actions{margin-top:10px}
 </style>
 </head>
@@ -527,7 +528,7 @@ nav button.on .nb{background:var(--acc-soft);color:var(--acc-soft-ink)}
 <div id="app"><div class="boot" role="status" aria-label="Loading"><i class="h"></i><i class="b"></i><i></i><i></i><i></i></div></div>
 <div id="toast"></div>
 <script src="../sound.js"></script>
-<script src="../scan-feed.js?v=195"></script>
+<script src="../scan-feed.js?v=196"></script>
 <script src="../config.js"></script>
 <script src="../supabase.js"></script>
 <script>
@@ -642,7 +643,7 @@ const LIVE=["submitted","approved","received","qc_passed","locked","paid"];
 const PAYTYPES=[["venmo","Venmo","@username"],["zelle","Zelle","Email or phone"],["cashapp","Cash App","$cashtag"],["paypal","PayPal","Email"],["wire","Wire","Name on the bank account"],["cash","Cash","In person"],["other","Other","How to pay you"]];
 const payLabel=p=>{if(!p||!p.payout_type)return"No payout method yet";const t=PAYTYPES.find(x=>x[0]===p.payout_type);return(t?t[1]:p.payout_type)+(p.payout_handle?" "+p.payout_handle:"")};
 // bump with the ledger's APP_VERSION, V in sw.js and both scan-feed.js?v= lines on every release
-const APP_VERSION=195;
+const APP_VERSION=196;
 // app version card: shows the version you're on, checks the site for a newer one and updates in place
 const verBox=()=>'<div class="sech"><h3>About</h3></div>'+updCard();
 const updCard=()=>'<div class="upd" id="upd"><span class="ui">'+ic("refresh",20)+'</span><span class="ut"><b>Version '+APP_VERSION+'</b><small id="updst">Tap Check to look for a newer version</small></span><button class="btn sec sm" type="button" data-act="check-update" id="verck">Check</button></div>';
@@ -902,8 +903,8 @@ function annAdmin(){
 }
 // a consigner's own pay % per category; blank keeps the category's rate
 function ratesSheet(p){
-  const rs=S.rules.filter(r=>r.kind==="slab"),o=p.pay_overrides||{};
-  const el=sheet('<h2>Pay rates for '+esc(p.display_name)+'</h2><p class="hint">Leave blank to use the normal rate. Applies to slabs they add from now on; slabs already sent keep their rate.</p>'+rs.map(r=>'<label for="pr-'+esc(r.id)+'">'+esc(r.name)+' <span class="tiny">normal '+(+r.pay_pct)+'%</span></label><input id="pr-'+esc(r.id)+'" data-r="'+esc(r.id)+'" inputmode="decimal" placeholder="'+(+r.pay_pct)+'" value="'+(o[r.id]!=null&&o[r.id]!==""?esc(o[r.id]):"")+'">').join("")+'<div class="actions"><button class="btn" id="prs">Save</button><button class="btn sec" data-close>Cancel</button></div>');
+  const rs=S.rules.filter(r=>r.kind==="slab"||r.active),o=p.pay_overrides||{};
+  const el=sheet('<h2>Pay rates for '+esc(p.display_name)+'</h2><p class="hint">Leave blank to use the normal rate. Applies to what they add from now on. Anything already sent keeps its rate.</p>'+rs.map(r=>'<label for="pr-'+esc(r.id)+'">'+esc(r.name)+' <span class="tiny">normal '+(+r.pay_pct)+'%</span></label><input id="pr-'+esc(r.id)+'" data-r="'+esc(r.id)+'" inputmode="decimal" placeholder="'+(+r.pay_pct)+'" value="'+(o[r.id]!=null&&o[r.id]!==""?esc(o[r.id]):"")+'">').join("")+'<div class="actions"><button class="btn" id="prs">Save</button><button class="btn sec" data-close>Cancel</button></div>');
   $("#prs",el).addEventListener("click",async()=>{const n={};let bad="";
     $$("[data-r]",el).forEach(i=>{const v=i.value.trim();if(v==="")return;const x=+v;if(!(x>0&&x<=100))bad=i.dataset.r;else n[i.dataset.r]=round2(x)});
     if(bad){toast("Rates are between 1 and 100");return}
@@ -1278,7 +1279,7 @@ function aChat(){
     return'<button class="person chatrow'+(n?" unread":"")+'" data-act="chat-open" data-id="'+id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(by+last.body)+'</small></span><span class="amt"><small>'+esc(dayLabel(last.created_at)==="Today"?clock(last.created_at):dayLabel(last.created_at))+"</small>"+(n?'<span class="ub">'+n+"</span>":"")+"</span></button>"}).join("");
 }
 function chatPicker(){
-  const cs=consigners().filter(p=>p.active);
+  const cs=consigners().filter(p=>p.active&&!isWalk(p));
   const el=sheet('<h2>Message a consigner</h2>'+(cs.length?cs.map(p=>'<button class="person" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email)+"</small></span></button>").join(""):'<p class="hint">Add a consigner first.</p>')+'<div class="actions"><button class="btn sec block" data-close>Cancel</button></div>');
   $$("[data-id]",el).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);openChat(b.dataset.id)}));
 }
@@ -1365,9 +1366,9 @@ function addLot(){
 }
 function lotSheet(it,list){
   list=(list||[]).filter(x=>itemById(x));const d=it.details||{},admin=S.admin&&!S.viewAs,cl=claimOf(it),v=valOf(it),sk=Object.keys(d.skipped||{}).length;
-  const el=sheet("<h2>"+esc(nameOf(it))+'</h2><p class="hint">'+(admin?esc(profOf(it.consigner_id).display_name)+" | ":"")+"claim #"+esc(cl.seq||"")+" | "+esc(d.file||"Collectr file")+" "+statusPill(it,admin)+"</p>"+
+  const el=sheet("<h2>"+esc(nameOf(it))+'</h2><p class="hint">'+(admin?esc(profOf(it.consigner_id).display_name)+" | ":"")+"claim #"+esc(cl.seq||"")+" | "+esc(d.hand?"counted by hand":d.file||"Collectr file")+" "+statusPill(it,admin)+"</p>"+
     (it.status==="denied"||it.status==="qc_failed"?'<div class="verdict bad"><div class="vt">'+ic("alert",18)+(it.status==="denied"?"Not accepted":"We're returning it")+"</div><p>"+esc(it.status_reason)+"</p></div>":"")+
-    '<div class="calc" style="margin-top:12px"><div><span>Collectr estimate<small>'+num0(d.count)+(d.count===1?" card":" cards")+(d.noprice?" | "+num0(d.noprice)+" with no price":"")+'</small></span><b class="num">'+money(it.estimate_value)+"</b></div>"+
+    '<div class="calc" style="margin-top:12px"><div><span>'+(d.hand?"Counted at drop-off":"Collectr estimate")+'<small>'+num0(d.count)+(d.count===1?" card":" cards")+(d.noprice?" | "+num0(d.noprice)+" with no price":"")+'</small></span><b class="num">'+(d.hand?"No estimate":money(it.estimate_value))+"</b></div>"+
     '<div><span>TCGplayer Roca machine<small>'+(it.qc_value!=null?(d.counted?num0(d.counted)+(d.counted===1?" card":" cards")+" counted":"final number"):"after your cards arrive".replace("your",admin?"the":"your"))+'</small></span><b class="num">'+(it.qc_value!=null?money(it.final_value!=null?it.final_value:it.qc_value):"Not yet")+"</b></div><div><span>Pay rate</span><b class=\"num\">"+(+it.pay_pct)+'%</b></div><div class="tot"><span>'+(admin?"Their payout":it.qc_value!=null?"Your payout":"Estimated payout")+'</span><b class="num">'+(v.p!=null?money(v.p):"Pending")+"</b></div></div>"+
     (it.qc_value==null&&!admin?lotNote():"")+
     (canEdit([it])?'<div class="actions"><button class="btn sec block" type="button" id="itb">'+ic("edit",18)+"Move or remove these singles</button></div>":"")+
@@ -1377,6 +1378,7 @@ function lotSheet(it,list){
   el._nav=list;sheetNav(el,list,list.indexOf(it.id),n=>itemSheet(n,list));bindAdminOps(el,it);
   if($("#itb",el))$("#itb",el).addEventListener("click",()=>{closeSheet(el);takeBackSheet(S.items.filter(i=>i.claim_id===it.claim_id),[it.id])});
   sb.from("consign_lot_cards").select("cards").eq("item_id",it.id).maybeSingle().then(r=>{const box=$("#lcards",el);if(!box)return;const l=((r.data||{}).cards||[]).slice().sort((a,b)=>(+b.p||0)-(+a.p||0));let shown=60;
+    if(d.hand&&!l.length){box.innerHTML='<p class="hint">These were counted at drop-off, so there is no card list.</p>';return}
     if(!l.length){box.innerHTML='<p class="hint">Couldn\'t load the cards. Close this and try again.</p>';return}
     const draw=()=>{box.innerHTML='<div class="box kvl">'+l.slice(0,shown).map(c=>'<div class="kvrow"><span>'+esc(c.n)+"<small>"+esc([c.s,c.u?"#"+String(c.u).replace(/^#/,""):"",c.v,c.k].filter(Boolean).join(" | "))+'</small></span><b class="num stp">'+(+c.p>0?money(c.p):"No price")+(c.q>1?"<small>x "+c.q+"</small>":"")+"</b></div>").join("")+"</div>"+(l.length>shown?'<button class="btn sm sec block" type="button" id="lmore">Show more</button>':"");const m=$("#lmore",box);if(m)m.addEventListener("click",()=>{shown+=120;draw()})};draw();
     const b=$("#lcsv",el);b.hidden=false;b.addEventListener("click",()=>download("singles-claim-"+(cl.seq||"draft")+"-"+it.rule_id.split("_")[0]+".csv",[["Card","Set","Number","Rarity","Variant","Condition","Quantity","Collectr price"]].concat(l.map(c=>[c.n,c.s,c.u,c.r,c.v,c.k,c.q,c.p])).map(x=>x.map(csvCell).join(",")).join("\r\n")))});
@@ -1385,7 +1387,7 @@ function lotSheet(it,list){
 // admin: what the TCGplayer Roca machine said. The payout goes off this, not Collectr
 function countSheet(it){
   const d=it.details||{};
-  const el=sheet('<h2>TCGplayer Roca machine total</h2><p class="hint">'+esc(profOf(it.consigner_id).display_name)+" | "+esc(nameOf(it))+'</p><div class="kv"><span>Collectr estimate</span><b class="num">'+money(it.estimate_value)+"</b><span>Cards in the file</span><b>"+num0(d.count)+'</b></div><div class="row2"><div><label for="mct">Machine total $</label><input id="mct" inputmode="decimal" autocomplete="off" value="'+(it.qc_value!=null?it.qc_value:"")+'"></div><div><label for="mcn">Cards counted</label><input id="mcn" inputmode="numeric" autocomplete="off" value="'+(d.counted||"")+'"></div></div><div class="calc" id="mcc" style="margin-top:12px"></div><p class="tiny" style="margin:8px 2px 0">They see this total and the count.</p><div class="actions"><button class="btn" id="mcg">'+ic("check",20)+'Save and pass</button><button class="btn sec" id="mcs">Save only</button></div><button class="btn sec block" style="margin-top:8px" data-close>Cancel</button>');
+  const el=sheet('<h2>TCGplayer Roca machine total</h2><p class="hint">'+esc(profOf(it.consigner_id).display_name)+" | "+esc(nameOf(it))+'</p><div class="kv"><span>Collectr estimate</span><b class="num">'+(d.hand?"None":money(it.estimate_value))+"</b><span>"+(d.hand?"Cards counted at drop-off":"Cards in the file")+"</span><b>"+num0(d.count)+'</b></div><div class="row2"><div><label for="mct">Machine total $</label><input id="mct" inputmode="decimal" autocomplete="off" value="'+(it.qc_value!=null?it.qc_value:"")+'"></div><div><label for="mcn">Cards counted</label><input id="mcn" inputmode="numeric" autocomplete="off" value="'+(d.counted||"")+'"></div></div><div class="calc" id="mcc" style="margin-top:12px"></div><p class="tiny" style="margin:8px 2px 0">They see this total and the count.</p><div class="actions"><button class="btn" id="mcg">'+ic("check",20)+'Save and pass</button><button class="btn sec" id="mcs">Save only</button></div><button class="btn sec block" style="margin-top:8px" data-close>Cancel</button>');
   const val=()=>round2(String($("#mct",el).value).replace(/[$,\s]/g,"")),cnt=()=>parseInt(String($("#mcn",el).value).replace(/\D/g,""))||0;
   const upd=()=>{const v=val(),e=+it.estimate_value||0,df=round2(v-e);$("#mcc",el).innerHTML=(v>0&&e?"<div><span>Against Collectr</span><b class=\"num\">"+(df?(df>0?"+":"-")+money(Math.abs(df))+" ("+(Math.round(Math.abs(df)/e*1000)/10)+"%)":"Same")+"</b></div>":"")+'<div class="tot"><span>They get ('+(+it.pay_pct)+'%)</span><b class="num">'+money(v>0?v*it.pay_pct/100:0)+"</b></div>"};
   $("#mct",el).addEventListener("input",upd);upd();
@@ -1774,6 +1776,7 @@ function todos(){
   if(noP.length)add("price","ladder",unit(noP)+(noP.length===1?" needs":" need")+" a price","No Card Ladder value yet");
   if(sell.length)add("sell","cards",unit(sell)+" to sell","Import the repacker file",money(round2(sum(sell,mktOf))));
   const aq=(S.acct||[]).filter(q=>q.status==="pending");if(aq.length)add("acct","user",aq.length===1?profOf(aq[0].user_id).display_name+" wants a new "+aq[0].field:aq.length+" account changes to approve",aq.length===1?"To "+aq[0].value:"Names and emails");
+  const due=S.claims.filter(c=>{const n=wDue(c);return n!=null&&n<=7}).sort((a,b)=>wDue(a)-wDue(b));if(due.length)add("due","history",due.length===1?"Pay or return "+profOf(due[0].consigner_id).display_name+"'s items":due.length+" walk-ins to pay or return",(wDue(due[0])<0?"Was due ":"By ")+shortD(due[0].terms.pay_by),"",wDue(due[0])<=3);
   if(chat)add("chat","chat",plural(chat,"unread message"),"From consigners");
   return T;
 }
@@ -1782,6 +1785,7 @@ function todoGo(k){
   if(k==="money")return moneySheet();
   if(k==="held")return openDropoff();
   if(k==="acct")return acctSheet();
+  if(k==="due"){const l=S.claims.filter(c=>{const n=wDue(c);return n!=null&&n<=7}).sort((a,b)=>wDue(a)-wDue(b)).map(c=>c.id);if(l.length)claimItemsSheet(l[0],l);return}
   S.sel=null;S.af=null;
   if(k==="price"){if(S.items.some(i=>i.status==="submitted"&&i.estimate_value==null&&!i.ineligible)){RV().q="";RV().who="";RV().show="price";S.tab="review"}else{S.tab="qc";S.qcv="qc"}}
   else if(k==="review"){RV().show="";S.tab="review"}
@@ -1841,7 +1845,7 @@ function aOverview(){
 function aPeople(){
   const seg='<div class="seg" style="margin:8px 0 4px"><button type="button" data-act="ppl" data-k="people" class="'+(S.ppl!=="claims"?"on":"")+'">Consigners</button><button type="button" data-act="ppl" data-k="claims" class="'+(S.ppl==="claims"?"on":"")+'">Claims</button></div>';
   if(S.ppl==="claims")return seg+aClaims();
-  let h=seg+'<div class="sech" style="margin-top:8px"><h3>Consigners</h3><button class="lk" data-act="add-consigner">Add consigner</button></div>';
+  let h=seg+'<button class="btn block" data-act="walkin" style="margin-top:10px">'+ic("box",20)+(walkOpen()?"Finish the walk-in you started":"Walk-in drop-off")+'</button><div class="sech" style="margin-top:8px"><h3>Consigners</h3><button class="lk" data-act="add-consigner">Add consigner</button></div>';
   const cs=consigners();
   if(!cs.length)return h+'<div class="empty"><b>No consigners yet</b>Add one to give them a login.<div class="actions"><button class="btn block" data-act="add-consigner">'+ic("plus",20)+"Add consigner</button></div></div>"+(archived().length?'<button class="lk arlk" data-act="archive-list">'+ic("archive",16)+"Archived consigners ("+archived().length+")</button>":"");
   const f=S.cf||(S.cf={q:"",sort:"recent"});if(f.sort==="week")f.sort="recent";
@@ -1903,7 +1907,7 @@ function csList(){
     recent:(a,b)=>String(b.st.last||"").localeCompare(String(a.st.last||""))||nm(a,b)};
   rows.sort(by[f.sort]||by.recent);
   if(!rows.length)return'<div class="empty"><b>No consigners match</b>Try another name, email or phone.</div>';
-  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,st,b,own})=>'<button class="person crow2'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><span class="crt"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b>"+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+(hasOwnRate(p)?'<span class="pill info">Own rate</span>':"")+"</span><small>"+esc([plural(st.claims.length,"claim"),st.last?"last sent "+shortD(isoOf(new Date(st.last))):""].filter(Boolean).join(" | "))+"</small>"+stepBar(own)+(own.length?"<small>"+esc(stepText(own))+"</small>":"")+'</span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"our profit")+"</small></span></button>").join("");
+  return(t?'<p class="tiny" style="margin:0 2px 8px">'+plural(rows.length,"consigner")+"</p>":"")+rows.map(({p,st,b,own})=>'<button class="person crow2'+(p.active?"":" off")+'" data-act="consigner" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><span class="crt"><b>'+esc(p.display_name)+(p.active?"":" (off)")+"</b>"+(b.owed?'<span class="pill warn">Owed '+money(b.owed)+"</span>":"")+(isWalk(p)?'<span class="pill">Walk-in</span>':"")+(hasOwnRate(p)&&!isWalk(p)?'<span class="pill info">Own rate</span>':"")+"</span><small>"+esc([plural(st.claims.length,"claim"),st.last?"last sent "+shortD(isoOf(new Date(st.last))):""].filter(Boolean).join(" | "))+"</small>"+stepBar(own)+(own.length?"<small>"+esc(stepText(own))+"</small>":"")+'</span><span class="amt"><b class="num '+(b.profit<0?"neg":"")+'">'+money(b.profit)+"</b><small>"+(b.margin!=null?b.margin+"% margin":"our profit")+"</small></span></button>").join("");
 }
 function csWire(){
   const q=$("#csq"),so=$("#css"),paint=()=>{const b=$("#cslist");if(!b)return;b.innerHTML=csList();$$("[data-act]",b).forEach(x=>x.addEventListener("click",e=>{const fn=ACT[x.dataset.act];if(fn){e.stopPropagation();fn(x.dataset,x)}}))};
@@ -1913,24 +1917,24 @@ function csWire(){
 function archiveSheet(){
   const el=sheet('<h2>Archived consigners</h2><p class="hint">Their logins are off. Claims, payouts and chats are kept.</p><input id="arq" type="search" placeholder="Search name, email, phone" autocomplete="off" style="margin:10px 0"><div id="arl"></div><div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   const paint=()=>{const t=$("#arq",el).value.trim().toLowerCase(),l=archived().filter(p=>!t||[p.display_name,p.email,p.phone].some(v=>String(v||"").toLowerCase().includes(t)));
-    $("#arl",el).innerHTML=l.length?l.map(p=>'<button class="person off" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email)+'</small><span class="pills"><span class="pill">Archived '+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+'</span></span></span><span class="amt"><b class="num">'+money(sum(S.payouts.filter(x=>x.consigner_id===p.id),x=>x.amount))+"</b><small>paid all time</small></span></button>").join(""):'<div class="empty"><b>No matches</b></div>';
+    $("#arl",el).innerHTML=l.length?l.map(p=>'<button class="person off" data-id="'+p.id+'"><span class="av">'+avatarIn(p)+'</span><span class="main"><b>'+esc(p.display_name)+"</b><small>"+esc(p.email||(isWalk(p)?"Walk-in":""))+'</small><span class="pills"><span class="pill">Archived '+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+'</span></span></span><span class="amt"><b class="num">'+money(sum(S.payouts.filter(x=>x.consigner_id===p.id),x=>x.amount))+"</b><small>paid all time</small></span></button>").join(""):'<div class="empty"><b>No matches</b></div>';
     $$("[data-id]",$("#arl",el)).forEach(b=>b.addEventListener("click",()=>{closeSheet(el);consignerSheet(b.dataset.id)}))};
   $("#arq",el).addEventListener("input",paint);paint();
 }
 function archiveConsigner(p){
   const open=openItemsOf(p.id);
   if(open.length){toast(p.display_name+" still has "+plural(open.length,"open slab")+". Pay, deny or return them first.");return}
-  const el=sheet('<h2>Archive '+esc(p.display_name)+'?</h2><p class="hint">They leave the consigner list and their login turns off. Their claims, payouts and chats are kept, and you can restore them any time from Archived consigners.</p><div class="actions"><button class="btn bad" id="arok">'+ic("archive",20)+'Archive</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Archive '+esc(p.display_name)+'?</h2><p class="hint">They leave the consigner list'+(isWalk(p)?"":" and their login turns off")+'. Their claims, payouts and chats are kept, and you can restore them any time from Archived consigners.</p><div class="actions"><button class="btn bad" id="arok">'+ic("archive",20)+'Archive</button><button class="btn sec" data-close>Cancel</button></div>');
   $("#arok",el).addEventListener("click",async e=>{e.target.disabled=true;
-    try{if(p.active)await setLogin(p.id,false);const u=await sb.from("profiles").update({archived_at:new Date().toISOString(),archived_by:S.me.name||"Admin"}).eq("id",p.id);
+    try{if(p.active&&!isWalk(p))await setLogin(p.id,false);const u=await sb.from("profiles").update({archived_at:new Date().toISOString(),archived_by:S.me.name||"Admin"}).eq("id",p.id);
       if(u.error)throw /archived_at/.test(u.error.message)?new Error("Run consign-8.sql in Supabase first"):u.error;
       closeSheet(el);toast(p.display_name+" archived");await loadAll();render()}catch(x){e.target.disabled=false;toast(errText(x))}});
 }
 function restoreConsigner(p){
-  const el=sheet('<h2>Restore '+esc(p.display_name)+'?</h2><p class="hint">They go back to the consigner list.</p><label class="chk"><input type="checkbox" id="rson" checked>Turn their login back on</label><div class="actions"><button class="btn" id="rsok">'+ic("check",20)+'Restore</button><button class="btn sec" data-close>Cancel</button></div>');
+  const el=sheet('<h2>Restore '+esc(p.display_name)+'?</h2><p class="hint">They go back to the consigner list.</p>'+(isWalk(p)?"":'<label class="chk"><input type="checkbox" id="rson" checked>Turn their login back on</label>')+'<div class="actions"><button class="btn" id="rsok">'+ic("check",20)+'Restore</button><button class="btn sec" data-close>Cancel</button></div>');
   $("#rsok",el).addEventListener("click",async e=>{e.target.disabled=true;
     try{const u=await sb.from("profiles").update({archived_at:null,archived_by:null}).eq("id",p.id);if(u.error)throw u.error;
-      if($("#rson",el).checked)await setLogin(p.id,true);
+      if($("#rson",el)&&$("#rson",el).checked)await setLogin(p.id,true);
       closeSheet(el);toast(p.display_name+" restored");await loadAll();render()}catch(x){e.target.disabled=false;toast(errText(x))}});
 }
 function consignerSheet(id){
@@ -1939,11 +1943,13 @@ function consignerSheet(id){
   S.sheetFor=id;const bk=books(items);
   const claimsH=st.claims.slice().sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at))).map(c=>claimRow(c,items.filter(i=>i.claim_id===c.id),true)).join("");S.sheetFor=null;
   const paysH=pays.slice().sort((a,b)=>String(b.paid_date).localeCompare(String(a.paid_date))).map(x=>'<div class="kvrow"><span>'+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+" | by "+esc(x.paid_by)+'</span><b class="num">'+money(x.amount)+"</b></div>").join("");
-  const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><div class="calc"><div><span>Market they gave us<small>'+plural(bk.n,"slab")+' passed QC</small></span><b class="num">'+money(bk.market)+'</b></div><div><span>Paid to them</span><b class="num">'+money(bk.paid)+'</b></div>'+(bk.owed?'<div><span>Owed, not paid yet</span><b class="num">'+money(bk.owed)+"</b></div>":"")+'<div class="tot"><span>Our profit<small>'+(bk.margin!=null?bk.margin+"% margin | ":"")+plural(bk.soldN,"slab")+' sold</small></span><b class="num '+(bk.profit<0?"neg":"pos")+'">'+money(bk.profit)+"</b></div></div>"+'<p class="hint">'+esc(p.email)+(p.phone?" | "+esc(p.phone):"")+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Consigner since</span><b>"+esc(shortD(isoOf(new Date(p.created_at||Date.now()))))+"</b><span>Claims</span><b>"+st.claims.length+(st.last?" | last "+esc(dt(st.last)):"")+"</b><span>Slabs submitted</span><b>"+items.length+(st.open?" | "+st.open+" open":"")+"</b><span>Paid to date</span><b>"+money(st.paid)+(st.lastPay?" | last "+esc(shortD(st.lastPay)):"")+"</b>"+(st.owed?"<span>Locked, not paid</span><b>"+money(st.owed)+"</b>":"")+"<span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b></div>"+
+  const el=sheet('<div class="me sheetme"><span class="bigav">'+avatarIn(p)+'</span><div class="ct"><h2>'+esc(p.display_name)+'</h2></div></div><div class="calc"><div><span>Market they gave us<small>'+plural(bk.n,"slab")+' passed QC</small></span><b class="num">'+money(bk.market)+'</b></div><div><span>Paid to them</span><b class="num">'+money(bk.paid)+'</b></div>'+(bk.owed?'<div><span>Owed, not paid yet</span><b class="num">'+money(bk.owed)+"</b></div>":"")+'<div class="tot"><span>Our profit<small>'+(bk.margin!=null?bk.margin+"% margin | ":"")+plural(bk.soldN,"slab")+' sold</small></span><b class="num '+(bk.profit<0?"neg":"pos")+'">'+money(bk.profit)+"</b></div></div>"+'<p class="hint">'+esc([isWalk(p)?"Walk-in, no login":p.email,p.phone].filter(Boolean).join(" | "))+'</p><div class="kv"><span>Payout method</span><b>'+esc(payLabel(p))+"</b><span>Consigner since</span><b>"+esc(shortD(isoOf(new Date(p.created_at||Date.now()))))+"</b><span>Claims</span><b>"+st.claims.length+(st.last?" | last "+esc(dt(st.last)):"")+"</b><span>Slabs submitted</span><b>"+items.length+(st.open?" | "+st.open+" open":"")+"</b><span>Paid to date</span><b>"+money(st.paid)+(st.lastPay?" | last "+esc(shortD(st.lastPay)):"")+"</b>"+(st.owed?"<span>Locked, not paid</span><b>"+money(st.owed)+"</b>":"")+(isWalk(p)?"":"<span>Login</span><b>"+(p.active?"Active":"Turned off")+"</b>")+"</div>"+
     (p.archived_at?'<div class="verdict wait"><div class="vt">'+ic("archive",18)+"Archived</div><p>"+esc(when(p.archived_at))+(p.archived_by?" by "+esc(p.archived_by):"")+". They don't show in the consigner list.</p></div>":"")+
-    '<div class="menu"><button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button><button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="rates">'+ic("percent")+'<span>Pay rates</span><em>'+(hasOwnRate(p)?esc(S.rules.filter(r=>r.kind==="slab").map(r=>rateFor(r,p.id)+"%").join(" / ")):"normal")+'</em></button><button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button><button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button><button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>"+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+(claimsH?'<div class="sech"><h3>Claims</h3><span class="tiny">newest first</span></div><div class="list">'+claimsH+"</div>":"")+(paysH?'<div class="sech"><h3>Payouts</h3></div><div class="box kvl">'+paysH+"</div>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
+    '<div class="menu">'+(isWalk(p)?'<button class="mi" data-k="walkin">'+ic("box")+'<span>New drop-off</span></button><button class="mi" data-k="login">'+ic("user")+"<span>Give them a login</span></button>":'<button class="mi" data-k="chat">'+ic("chat")+'<span>Message '+esc(p.display_name)+"</span>"+(unreadFor(id)?"<em>"+unreadFor(id)+" new</em>":"")+'</button><button class="mi" data-k="view">'+ic("eye")+'<span>View portal</span><em>read-only</em></button>')+'<button class="mi" data-k="edit">'+ic("edit")+'<span>Edit details and payout method</span></button><button class="mi" data-k="rates">'+ic("percent")+'<span>Pay rates</span><em>'+(hasOwnRate(p)?esc([...new Set(S.rules.filter(r=>r.active).map(r=>rateFor(r,p.id)+"%"))].join(" / ")):"normal")+'</em></button>'+(isWalk(p)?"":'<button class="mi" data-k="pw">'+ic("lock")+'<span>Set a new password</span></button>')+'<button class="mi" data-k="csv">'+ic("download")+'<span>Export their claims (CSV)</span></button>'+(isWalk(p)?"":'<button class="mi '+(p.active?"dz":"")+'" data-k="active">'+ic(p.active?"x":"check")+"<span>"+(p.active?"Turn off login":"Turn login back on")+"</span></button>")+(p.archived_at?'<button class="mi" data-k="restore">'+ic("history")+"<span>Restore from archive</span></button>":'<button class="mi dz" data-k="archive">'+ic("archive")+"<span>Archive consigner</span></button>")+"</div>"+(claimsH?'<div class="sech"><h3>Claims</h3><span class="tiny">newest first</span></div><div class="list">'+claimsH+"</div>":"")+(paysH?'<div class="sech"><h3>Payouts</h3></div><div class="box kvl">'+paysH+"</div>":"")+'<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   wireClaims(el);
   $$("[data-k]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.k;
+    if(k==="walkin"){closeSheet(el);walkSheet(id)}
+    if(k==="login"){closeSheet(el);giveLogin(p)}
     if(k==="chat"){closeSheet(el);openChat(id)}
     if(k==="view"){closeSheet(el);S.viewAs=id;S.tab="home";S.viewWeek=S.week;render();scrollTo(0,0)}
     if(k==="edit"){closeSheet(el);editConsigner(p)}
@@ -1965,11 +1971,13 @@ function claimItemsSheet(cid,list){
     return'<div class="arow" data-item="'+i.id+'">'+slabPic(i)+'<div style="min-width:0"><div class="nm">'+esc(nameOf(i))+'</div><div class="st">'+esc([passed?"market "+money(mktOf(i)):ev.v!=null?"est. "+money(ev.v):(STATUS[i.status]||{}).l,certTxt(i)].filter(Boolean).join(" | "))+"</div>"+(admin&&x?'<div class="st">'+esc(x.repacker)+" paid us "+money(x.amount)+' | <b class="'+(pr<0?"neg":"pos")+'">profit '+money(pr)+"</b></div>":"")+'</div><div class="amt"><b class="num">'+(passed?money(owedOf(i)):ev.v!=null?money(ev.p):"")+"</b><small>"+(i.status==="paid"?"paid":i.status==="locked"?"owed":passed?"waiting on sale":esc((admin?ADMIN_STATUS:{})[i.status]||(STATUS[i.status]||{}).l||""))+"</small></div></div>"};
   const el=sheet('<h2>Claim #'+esc(c.seq||"")+'</h2><p class="hint">'+(admin?esc(profOf(c.consigner_id).display_name)+" | ":"")+"sent "+esc(c.submitted_at?shortD(isoOf(new Date(c.submitted_at))):"")+" | "+unit(l)+' <span class="pill '+st.t+'">'+esc(st.l)+'</span></p><div class="calc"><div><span>'+(b.pipeN?"Est. market":"Market")+'<small>'+(b.pipeN?b.n+" of "+plural(b.n+b.pipeN,"slab"):plural(b.n,"slab"))+' passed QC</small></span><b class="num">'+money(b.allMkt)+'</b></div><div><span>'+(admin?"Paid to them":"Paid to you")+'</span><b class="num">'+money(b.paid)+"</b></div>"+(b.owed?'<div><span>Owed</span><b class="num">'+money(b.owed)+"</b></div>":"")+(admin?'<div class="tot"><span>Our profit<small>'+(b.margin!=null?b.margin+"% margin":"once sold")+'</small></span><b class="num '+(b.profit<0?"neg":"pos")+'">'+money(b.profit)+"</b></div>":"")+"</div>"+
     '<div class="lotst">'+stepBar(l)+stepLegend(l)+(!admin&&nextStep(c,l)?'<p><b>What happens next</b>'+esc(nextStep(c,l))+"</p>":"")+"</div>"+(pays.length?'<div class="box kvl">'+pays.map(x=>'<button class="kvrow" type="button" data-pay="'+x.id+'" style="width:100%;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span>Paid '+esc(shortD(x.paid_date))+(x.method?" | "+esc(x.method):"")+'<small>Tap for the statement</small></span><b class="num">'+money(x.amount)+"</b></button>").join("")+"</div>":"")+
+    (admin&&c.terms?'<button class="btn sec block" type="button" id="circ" style="margin-top:10px">'+ic("download",18)+"Receipt"+(c.terms.pay_by?" | pay or return by "+esc(shortD(c.terms.pay_by)):"")+"</button>":"")+
     (canEdit(l)?'<button class="btn sec block" type="button" id="cied" style="margin-top:10px">'+ic("edit",18)+"Edit claim</button>":"")+
     '<div class="box queue" id="cisl" style="margin-top:10px"></div>'+
     (admin?'<div class="menu" style="margin-top:12px">'+(c.archived_at?'<button class="mi" data-ck="unarch">'+ic("history")+"<span>Restore claim</span><em>archived "+esc(when(c.archived_at))+"</em></button>":'<button class="mi" data-ck="arch">'+ic("archive")+"<span>Archive claim</span></button>")+'<button class="mi dz" data-ck="del">'+ic("trash")+"<span>Delete claim</span></button></div>":"")+
     '<div class="actions"><button class="btn sec block" data-close>Close</button></div>');
   sheetNav(el,list,list.indexOf(cid),n=>claimItemsSheet(n,list));
+  if($("#circ",el))$("#circ",el).addEventListener("click",()=>{closeSheet(el);receiptSheet(cid)});
   if($("#cied",el))$("#cied",el).addEventListener("click",()=>{closeSheet(el);takeBackSheet(l)});
   $$("[data-ck]",el).forEach(b=>b.addEventListener("click",async()=>{const k=b.dataset.ck;
     if(k==="del"){closeSheet(el);deleteClaimSheet(c);return}
@@ -2008,10 +2016,12 @@ function addConsigner(){
   const f=$("#acf",el);f.addEventListener("submit",async e=>{e.preventDefault();const b=f.querySelector("[type=submit]");b.disabled=true;
     const r=await sb.functions.invoke("consign-admin",{body:{action:"create",email:f.email.value,password:f.pw.value,display_name:f.name.value,payout_type:f.type.value,payout_handle:f.handle.value,phone:f.phone.value}});
     b.disabled=false;if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}
-    const login=f.email.value.trim().toLowerCase(),pw=f.pw.value,url=new URL("../partner/",location.href).href;closeSheet(el);await loadAll();render();
-    const m=sheet('<h2>Login ready</h2><p class="hint">Send '+esc(f.name.value)+' these details.</p><div class="kv"><span>Link</span><b>'+esc(url)+"</b><span>Email</span><b>"+esc(login)+"</b><span>Password</span><b>"+esc(pw)+'</b></div><div class="actions"><button class="btn" id="cpy">Copy message</button><button class="btn sec" data-close>Done</button></div>');
-    $("#cpy",m).addEventListener("click",async()=>{try{await navigator.clipboard.writeText("Your consigner login\n"+url+"\nEmail: "+login+"\nPassword: "+pw+"\nOpen the link on your phone, sign in, then Add to Home Screen.");toast("Copied")}catch(e){toast("Copy failed")}});
-  });
+    const em=f.email.value.trim().toLowerCase(),pw=f.pw.value,nm=f.name.value;closeSheet(el);await loadAll();render();loginReady(nm,em,pw)});
+}
+function loginReady(name,login,pw){
+  const url=new URL("../partner/",location.href).href;
+  const m=sheet('<h2>Login ready</h2><p class="hint">Send '+esc(name)+' these details.</p><div class="kv"><span>Link</span><b>'+esc(url)+"</b><span>Email</span><b>"+esc(login)+"</b><span>Password</span><b>"+esc(pw)+'</b></div><div class="actions"><button class="btn" id="cpy">Copy message</button><button class="btn sec" data-close>Done</button></div>');
+  $("#cpy",m).addEventListener("click",async()=>{try{await navigator.clipboard.writeText("Your consigner login\n"+url+"\nEmail: "+login+"\nPassword: "+pw+"\nOpen the link on your phone, sign in, then Add to Home Screen.");toast("Copied")}catch(e){toast("Copy failed")}});
 }
 function editConsigner(p){
   const el=sheet('<h2>Edit '+esc(p.display_name)+'</h2><form id="ecf">'+consignerForm(p)+'<div class="actions"><button class="btn" type="submit">Save</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
@@ -2024,10 +2034,146 @@ function setPassword(p){
     if(r.error||(r.data&&r.data.error)){toast((r.data&&r.data.error)||errText(r.error));return}closeSheet(el);toast("Password set")});
 }
 
+// ---------- admin: walk-ins. Someone drops off once: no email, no login, we do the scanning (consign-28.sql) ----------
+const WALK_KEY="consign-walkin",isWalk=p=>!!(p&&p.walk_in);
+const walkins=()=>allConsigners().filter(isWalk).sort((a,b)=>String(a.display_name).localeCompare(String(b.display_name)));
+// what's been entered so far stays on this phone until it's saved, so closing the app never loses it. Scan photos only last while it's open
+let W=null;const wPhotos=new Map();
+// something entered but not saved yet
+const walkOpen=()=>{wLoad();const w=W,o=!!(w.name||w.slabs.length||w.cards);return o};
+const wNew=()=>({key:crypto.randomUUID(),id:"",name:"",phone:"",type:"",handle:"",sp:"",gp:"",slabs:[],mode:"file",file:"",cards:null,check:null,strict:false,counts:{},by:"",note:""});
+const wKeep=()=>{try{localStorage.setItem(WALK_KEY,JSON.stringify(W))}catch(e){}};
+const wClear=()=>{W=null;wPhotos.clear();try{localStorage.removeItem(WALK_KEY)}catch(e){}};
+const wLoad=()=>{if(W)return W;try{W=JSON.parse(localStorage.getItem(WALK_KEY)||"null")}catch(e){}if(!W||!W.key||!Array.isArray(W.slabs))W=wNew();return W};
+const wLots=()=>W.mode==="file"?(W.check?W.check[W.strict?"strict":"all"].filter(x=>x.count>0):[]):lotRulesOn().map(r=>({rule:r.id,name:r.name,count:+W.counts[r.id]||0})).filter(x=>x.count>0);
+const wSingles=()=>sum(wLots(),x=>x.count);
+const wWhat=(s,n)=>[s?plural(s,"slab"):"",n?num0(n)+(n===1?" single":" singles"):""].filter(Boolean).join(" and ");
+const normPct=k=>{const u=[...new Set(S.rules.filter(r=>r.kind===k&&r.active).map(r=>+r.pay_pct))];return u.length?u.join(" or "):"normal"};
+const wPct=(p,k)=>{const r=S.rules.find(r=>r.kind===k&&(p.pay_overrides||{})[r.id]!=null);return r?String(+p.pay_overrides[r.id]):""};
+const walkErr=e=>/consign_walkin/.test(e.message||"")&&/schema cache|does not exist/i.test(e.message||"")?"Run consign-28.sql in Supabase first":errText(e);
+// PSA details we already have: the name, and whether it's Pokemon or Dragon Ball
+async function wPeek(x){try{const r=await sb.rpc("consign_peek",{p_cert:x.cert}),k=r.data||{};if(r.error||!W||!W.slabs.includes(x))return;
+  if(k.notfound)x.bad="PSA has no slab with this cert";if(k.known&&k.name)x.name=k.name;const m=k.game&&slabRulesOn().find(r=>r.game===k.game);if(m){x.rule=m.id;x.sure=true}wKeep();
+  if(scanState&&scanState.walk)scanState.repaint();if(W.paint)W.paint()}catch(e){}}
+// why a cert can't be taken in, or blank
+const wBlock=c=>{const o=S.items.find(i=>i.cert===c&&!["draft","denied","qc_failed","paid"].includes(i.status));return o?"Already in the portal: "+profOf(o.consigner_id).display_name+", claim #"+(claimOf(o).seq||""):""};
+const wDrop=c=>{W.slabs=W.slabs.filter(x=>x.cert!==c);wPhotos.delete(c);wKeep()};
+function walkScan(done){
+  const row=x=>'<div class="'+(x.bad?"bad":"ok")+'">'+ic(x.bad?"alert":"check",16)+"<span>"+esc(x.name||"Cert "+x.cert)+"<small>"+esc([x.name?"Cert "+x.cert:"",x.bad||catName(ruleOf(x.rule))].filter(Boolean).join(" | "))+'</small></span><button class="pkx" type="button" data-drop="'+esc(x.cert)+'" aria-label="Remove cert '+esc(x.cert)+'">'+ic("x",16)+"</button></div>";
+  const panel=()=>{const rs=slabRulesOn(),cur=catRule();return'<div class="pkh"><b>'+W.slabs.length+"</b> scanned</div>"+
+    (rs.length>1?'<div class="pkcat"><small>If we can\'t tell from the cert, count it as</small><div class="seg">'+rs.map(r=>'<button type="button" data-cat="'+esc(r.id)+'" class="'+(cur&&r.id===cur.id?"on":"")+'">'+esc(catName(r))+"</button>").join("")+"</div></div>":"")+
+    '<div class="pkl">'+(W.slabs.length?W.slabs.slice().reverse().map(row).join(""):'<p class="tiny" style="margin:6px 0">Scan one slab after another.</p>')+'</div><button class="btn block" id="pkdone">Done scanning</button>'};
+  openScanner({title:"Scan their slabs",sub:"Keep going until you've done them all",typeLabel:"Add",panel,
+    wire:w=>{$$("[data-cat]",w).forEach(b=>b.addEventListener("click",()=>{scanCat=b.dataset.cat;try{localStorage.setItem(CAT_KEY,scanCat)}catch(e){}scanState.repaint()}));
+      $$("[data-drop]",w).forEach(b=>b.addEventListener("click",()=>{wDrop(b.dataset.drop);scanState.repaint()}))},
+    onCert:(cert,v)=>{if(W.slabs.some(x=>x.cert===cert))return{ok:true,dup:true,msg:"Already in: "+cert};
+      if(!/^\d{6,10}$/.test(cert))return{ok:false,msg:"That isn't a PSA cert number"};
+      const no=wBlock(cert);if(no)return{ok:false,msg:no};
+      const x={cert,rule:(catRule()||{}).id||""};W.slabs.push(x);if(v){const ph=grabPhoto(v);wPhotos.set(cert,ph)}wKeep();wPeek(x);return{ok:true,msg:"Scanned "+cert}},
+    onDone:done});
+  if(scanState)scanState.walk=true;
+}
+function walkSheet(pid){
+  wLoad();
+  if(pid&&W.id!==pid){if(!W.slabs.length&&!W.cards&&!W.name)W=wNew();wPick(pid)}
+  const old=walkins(),lr=lotRulesOn();
+  const el=sheet('<h2>Walk-in drop-off</h2><p class="hint">For someone who isn\'t a regular. They don\'t need an email or a login. Their items go straight to QC.</p><form id="wf" autocomplete="off">'+
+    (old.length?'<label for="w-id">Been here before?</label><select id="w-id"><option value="">New person</option>'+old.map(p=>'<option value="'+p.id+'">'+esc(p.display_name+(p.phone?" | "+p.phone:""))+"</option>").join("")+"</select>":"")+
+    '<div class="row2"><div><label for="w-name">Name</label><input id="w-name" maxlength="60" autocomplete="off"></div><div><label for="w-phone">Phone</label><input id="w-phone" type="tel" autocomplete="off"></div></div>'+
+    '<div class="row2"><div><label for="w-type">Pay them by</label><select id="w-type"><option value="">Not set</option>'+PAYTYPES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join("")+'</select></div><div><label for="w-handle">Send to</label><input id="w-handle" autocomplete="off"></div></div>'+
+    '<div class="row2"><div><label for="w-sp">Slabs, they get %</label><input id="w-sp" inputmode="decimal" placeholder="'+normPct("slab")+'"></div><div><label for="w-gp">Singles, they get %</label><input id="w-gp" inputmode="decimal" placeholder="'+normPct("single")+'"></div></div><p class="tiny">Leave blank for the normal rate.</p>'+
+    '<div class="sech"><h3>Slabs</h3><span class="tiny" id="w-sn"></span></div><button class="btn sec block" type="button" id="w-scan">'+ic("scan",20)+'Scan slabs</button><div id="w-sl"></div>'+
+    (lr.length?'<div class="sech"><h3>Singles</h3></div><div class="seg" id="w-mode"><button type="button" data-v="file">Collectr file</button><button type="button" data-v="count">Just count them</button></div><div id="w-si"></div><input type="file" id="w-f" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden aria-label="Collectr CSV">':"")+
+    '<div class="sech"><h3>What you agreed</h3></div><label for="w-by">Pay or return by (optional)</label><input id="w-by" type="date" min="'+todayISO()+'"><label for="w-note">Anything else, printed on their receipt (optional)</label><textarea id="w-note" rows="2" maxlength="600"></textarea>'+
+    '<div class="actions"><button class="btn" type="submit" id="w-go"></button><button class="btn sec" type="button" data-close>Close</button></div><button class="linkbad" type="button" id="w-clr">Clear and start over</button></form>');
+  const F={name:"#w-name",phone:"#w-phone",type:"#w-type",handle:"#w-handle",sp:"#w-sp",gp:"#w-gp",by:"#w-by",note:"#w-note",id:"#w-id"},go=$("#w-go",el);let sure=false;
+  const fill=()=>{for(const k in F){const i=$(F[k],el);if(i)i.value=W[k]||""}hint()};
+  const hint=()=>{$("#w-handle",el).placeholder=(PAYTYPES.find(t=>t[0]===W.type)||["","",""])[2]};
+  const btn=()=>{const t=wWhat(W.slabs.length,wSingles());go.disabled=!t;go.innerHTML=ic("check",20)+(sure?"Tap again to take them in":"Take in "+(t||"items"));$("#w-sn",el).textContent=W.slabs.length?plural(W.slabs.length,"slab"):""};
+  const slabs=()=>{const many=slabRulesOn().length>1;$("#w-sl",el).innerHTML=W.slabs.length?'<div class="box wsl">'+W.slabs.map(x=>{const r=ruleOf(x.rule);
+    return'<div class="wsr"><span><b>'+esc(x.name||"Cert "+x.cert)+"</b><small"+(x.bad?' class="neg"':"")+">"+esc([x.name?"Cert "+x.cert:"",x.bad||(x.sure||!many?catName(r):"")].filter(Boolean).join(" | ")||"Waiting on PSA details")+"</small></span>"+(many&&!x.sure&&!x.bad?'<button class="btn sm sec" type="button" data-sw="'+esc(x.cert)+'" aria-label="'+esc(catName(r))+", tap to change. Cert "+esc(x.cert)+'">'+esc(catName(r))+"</button>":"")+'<button class="iconb" type="button" data-rm="'+esc(x.cert)+'" aria-label="Remove cert '+esc(x.cert)+'">'+ic("x",16)+"</button></div>"}).join("")+"</div>":""};
+  const singles=()=>{const b=$("#w-si",el);if(!b)return;$$("#w-mode button",el).forEach(x=>x.classList.toggle("on",x.dataset.v===W.mode));
+    if(W.mode==="count"){b.innerHTML='<div class="row2">'+lr.map(r=>'<div><label for="w-c-'+r.id+'">'+esc(r.name.replace(/ singles$/i,""))+' cards</label><input id="w-c-'+r.id+'" data-c="'+r.id+'" inputmode="numeric" placeholder="0" value="'+esc(W.counts[r.id]||"")+'"></div>').join("")+"</div><p class=\"tiny\">Count them together. The Roca machine sets the value at QC.</p>";return}
+    const c=W.check,out=c?c.all.reduce((o,x)=>{Object.entries(x.outside).forEach(([k,v])=>{o[k]=(o[k]||0)+v});return o},{}):{},on=sum(Object.values(out),x=>x),ot=c?sum(Object.values(c.other),x=>x):0,L=wLots();
+    b.innerHTML='<button class="btn sec block" type="button" id="w-pick" style="margin-top:10px">'+ic("cards",20)+(c?"Pick another file":"Pick the Collectr CSV")+"</button>"+(c?
+      '<div class="calc" style="margin-top:12px">'+(L.length?L.map(x=>"<div><span>"+esc(x.name)+"<small>"+num0(x.count)+(x.count===1?" card":" cards")+(x.noprice?" | "+num0(x.noprice)+" with no price":"")+'</small></span><b class="num">'+money(x.total)+"</b></div>").join(""):"<div><span>No cards to take in</span></div>")+"</div>"+
+      (on?'<label class="chk"><input type="checkbox" id="w-strict"'+(W.strict?" checked":"")+">Leave out the "+num0(on)+" outside our usual rules</label><details class=\"lskip\"><summary>Why "+num0(on)+(on===1?" is":" are")+" outside</summary>"+skipRows(out)+"</details>":"")+
+      (ot?'<details class="lskip"><summary>'+num0(ot)+(ot===1?" card":" cards")+" not taken in</summary>"+skipRows(c.other)+"</details>":""):"")};
+  W.paint=()=>{if(!document.body.contains(el)){if(W)delete W.paint;return}slabs();btn()};
+  const all=()=>{fill();slabs();singles();btn()};all();
+  const f=$("#wf",el);
+  f.addEventListener("input",e=>{sure=false;const k=Object.keys(F).find(k=>F[k]==="#"+e.target.id);if(k&&k!=="id"){W[k]=e.target.value;if(k==="type")hint()}if(e.target.dataset.c){W.counts[e.target.dataset.c]=e.target.value.replace(/\D/g,"")}if(e.target.id==="w-strict"){W.strict=e.target.checked;singles()}wKeep();btn()});
+  if($("#w-id",el))$("#w-id",el).addEventListener("change",e=>{wPick(e.target.value);all()});
+  $("#w-scan",el).addEventListener("click",()=>{if(!slabRulesOn().length){toast("Slabs are turned off in Settings");return}walkScan(()=>{if(W.paint)W.paint()})});
+  $("#w-sl",el).addEventListener("click",e=>{const r=e.target.closest("[data-rm]"),s=e.target.closest("[data-sw]");if(r){wDrop(r.dataset.rm);slabs();btn()}
+    if(s){const x=W.slabs.find(x=>x.cert===s.dataset.sw),rs=slabRulesOn();x.rule=rs[(rs.findIndex(r=>r.id===x.rule)+1)%rs.length].id;wKeep();slabs()}});
+  if(lr.length){$("#w-mode",el).addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b){W.mode=b.dataset.v;wKeep();singles();btn()}});
+    const fi=$("#w-f",el);$("#w-si",el).addEventListener("click",e=>{if(e.target.closest("#w-pick")){fi.value="";fi.click()}});
+    fi.addEventListener("change",async()=>{const file=fi.files[0];if(!file)return;const cards=readCollectr(await file.text());if(!cards||!cards.length){toast("That isn't a Collectr export. Export the portfolio as a CSV, then pick that file");return}
+      const p=$("#w-pick",el);p.disabled=true;p.innerHTML='<span class="spin"></span> Checking '+plural(cards.length,"row");const r=await sb.rpc("consign_walkin_check",{p_cards:cards});
+      if(r.error){toast(walkErr(r.error));singles();return}Object.assign(W,{cards,file:file.name,check:r.data,strict:false});wKeep();singles();btn()})}
+  $("#w-clr",el).addEventListener("click",e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to clear everything";return}wClear();closeSheet(el);walkSheet()});
+  f.addEventListener("submit",async e=>{e.preventDefault();
+    if(W.name.trim().length<2){toast("Enter their name");$("#w-name",el).focus();return}
+    const bad=W.slabs.find(x=>x.bad)||W.slabs.find(x=>(x.bad=wBlock(x.cert)));if(bad){slabs();toast("Cert "+bad.cert+": "+bad.bad+". Take it off the list");return}
+    const ps=[W.sp,W.gp].map(x=>String(x||"").replace(/[%\s]/g,""));if(ps.some(x=>x!==""&&!(+x>0&&+x<=100))){toast("Percents are between 1 and 100");return}
+    // a typo here costs real money, but the customer may be looking at this screen, so it doesn't say why
+    const top=Math.max(...Object.values(S.rates||{}).map(Number).filter(x=>x>0),0);if(top&&!sure&&ps.some(x=>+x>=top)){sure=true;btn();toast("Check the percent, it's higher than usual");return}
+    const what=wWhat(W.slabs.length,wSingles()),key=W.key,name=W.name.trim();go.disabled=true;go.innerHTML='<span class="spin"></span> Saving';
+    const r=await sb.rpc("consign_walkin",{p_key:key,p_who:{id:W.id||null,name,phone:W.phone,payout_type:W.type||null,payout_handle:W.handle,slab_pct:ps[0],single_pct:ps[1]},p_slabs:W.slabs.map(x=>({cert:x.cert,rule:x.rule})),
+      p_singles:!wSingles()?null:W.mode==="file"?{file:W.file,cards:W.cards,strict:W.strict}:{counts:W.counts},p_terms:{pay_by:W.by||null,note:W.note}}).then(x=>x,e=>({error:e}));
+    if(r.error){toast(walkErr(r.error));if(document.body.contains(el))btn();return}
+    const ph=new Map(wPhotos);wClear();closeSheet(el);await loadAll().catch(()=>{});render();
+    if(ph.size)(async()=>{for(const i of itemsOfClaim(key))if(ph.has(i.cert)){const b=await ph.get(i.cert);if(b)await savePhoto(i.id,b)}})().catch(()=>{});
+    receiptSheet(key,name+" | "+what+" taken in");toast("Saved")});
+}
+// someone who came before: their details and percents are filled in
+function wPick(id){const p=id?profOf(id):null;Object.assign(W,p?{id,name:p.display_name,phone:p.phone||"",type:p.payout_type||"",handle:p.payout_handle||"",sp:wPct(p,"slab"),gp:wPct(p,"single")}:{id:"",name:"",phone:"",type:"",handle:"",sp:"",gp:""});wKeep()}
+// their receipt, and the date and note on it. Opens after saving, and from the claim later
+function receiptSheet(cid,done){
+  const c=S.claims.find(x=>x.id===cid);if(!c){if(done)toast(done);return}const t=c.terms||{};
+  const el=sheet("<h2>"+(done?"Saved":"Receipt")+" | claim #"+esc(c.seq)+'</h2><p class="hint">'+esc(done||profOf(c.consigner_id).display_name+" | "+wWhat(...wCount(c)))+'</p><button class="btn block" type="button" id="rc-pdf" style="margin-top:12px">'+ic("download",20)+'Receipt PDF</button><p class="tiny">Text it to them or print it. It lists every cert, the singles count, their percent and when they get paid.</p>'+
+    '<label for="rc-by">Pay or return by</label><input id="rc-by" type="date" value="'+esc(t.pay_by||"")+'"><label for="rc-note">Note on the receipt</label><textarea id="rc-note" rows="2" maxlength="600">'+esc(t.note||"")+'</textarea><div class="actions"><button class="btn sec" type="button" id="rc-save">Save changes</button><button class="btn sec" type="button" data-close>Done</button></div>');
+  const save=async()=>{const n=Object.assign({},c.terms,{pay_by:$("#rc-by",el).value||null,note:$("#rc-note",el).value.trim()});if((n.pay_by||"")===((c.terms||{}).pay_by||"")&&n.note===((c.terms||{}).note||""))return true;
+    if(!await api(sb.from("consign_claims").update({terms:n}).eq("id",cid)))return false;c.terms=n;return true};
+  $("#rc-save",el).addEventListener("click",async()=>{if(await save()){toast("Saved");render()}});
+  $("#rc-pdf",el).addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{if(await save())await saveBlob("receipt-claim-"+c.seq+".pdf",await receiptPDF(c))}catch(x){toast(x.message||"Couldn't make the PDF")}b.disabled=false});
+}
+const wCount=c=>{const l=itemsOfClaim(c.id);return[l.filter(i=>!isLot(i)).length,sum(l.filter(isLot),i=>+(i.details||{}).count||0)]};
+const wDue=c=>c&&c.terms&&c.terms.pay_by&&itemsOfClaim(c.id).some(i=>["received","qc_passed","locked"].includes(i.status))?dayN(c.terms.pay_by)-dayN(todayISO()):null;
+const wDueTxt=c=>{const n=wDue(c);return n==null?"":'<span class="'+(n<=3?"neg":"")+'">'+(n<0?"Was due ":"Pay or return by ")+esc(shortD(c.terms.pay_by))+"</span>"};
+async function receiptPDF(c){
+  const J=await loadPdf(),doc=new J({unit:"pt",format:"letter"}),W0=612,M=44,p=profOf(c.consigner_id),t=c.terms||{},l=itemsOfClaim(c.id).slice().sort((a,b)=>a.seq-b.seq),sl=l.filter(i=>!isLot(i)),lo=l.filter(isLot);let y=58;
+  const need=h=>{if(y+h>744){doc.addPage();y=58;return true}return false},font=(b,s)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(s)};
+  font(1,20);doc.text("Consignment receipt",M,y);font(0,10);doc.setTextColor(110);doc.text("Ozone and Ferex consignment",M,y+16);doc.setTextColor(0);
+  font(1,20);doc.text("#"+c.seq,W0-M,y,{align:"right"});font(0,10);doc.text(longD(isoOf(new Date(c.submitted_at))),W0-M,y+16,{align:"right"});y+=46;
+  [["Received from",p.display_name],["Received by",t.by||""],["Phone",p.phone||""],["Pay by",p.payout_type?payLabel(p):"To be agreed"],["Items",wWhat(...wCount(c))]].filter(m=>m[1]).forEach((m,i)=>{const cx=M+(i%2)*(W0-2*M)/2,cy=y+Math.floor(i/2)*16;doc.setTextColor(110);doc.text(m[0],cx,cy);doc.setTextColor(0);doc.text(String(m[1]).slice(0,38),cx+74,cy)});y+=3*16+14;
+  const pct=x=>(+x.pay_pct)+"%",head=()=>{doc.setFillColor(238,240,243);doc.rect(M-6,y-12,W0-2*M+12,18,"F");font(1,9);doc.text("Item",M,y);doc.text("Cert",M+300,y);doc.text("Grade",M+390,y);doc.text("You get",W0-M,y,{align:"right"});font(0,9);y+=18};
+  head();const line=(nm,a,b,r)=>{font(0,9);const n=doc.splitTextToSize(nm,285),h=n.length*11+6;if(need(h))head();font(0,9);doc.text(n,M,y);doc.text(a,M+300,y);doc.text(b,M+390,y);doc.text(r,W0-M,y,{align:"right"});y+=h;doc.setDrawColor(225);doc.line(M-6,y-9,W0-M+6,y-9)};
+  sl.forEach((i,k)=>line((k+1)+". "+(i.card_name?nameOf(i):"PSA slab"),i.cert||"",i.grade!=null?("PSA "+gradeOf(i)):"PSA",pct(i)));
+  lo.forEach(i=>{const n=+(i.details||{}).count||0;line(ruleOf(i.rule_id).name+" | "+num0(n)+(n===1?" card":" cards"),"",(i.details||{}).hand?"Counted":"Listed",pct(i))});
+  const tier=sl.map(i=>ruleOf(i.rule_id)).find(r=>r.price_source==="cl_tiered"),T=["We are holding these items to sell for you."];
+  if(sl.length)T.push("Slabs: you get your percent of each slab's value. Values are based on Card Ladder"+(tier&&+tier.tier_threshold>0?": its listed value under "+money(tier.tier_threshold,0)+", or the lowest of the last 3 sales from "+money(tier.tier_threshold,0)+" up":"")+". The final value is set when it sells.");
+  if(lo.length)T.push("Singles: you get your percent of the total from our TCGplayer Roca machine, which sorts and scans every card. It can differ from any other price list.");
+  T.push("You are paid after we are paid for your items. Anything that doesn't sell or doesn't pass our check goes back to you.");
+  if(t.pay_by)T.push("We will pay you or return your items by "+longD(t.pay_by)+".");if(t.note)T.push(t.note);
+  y+=14;need(40);font(1,11);doc.text("What we agreed",M,y);y+=17;T.forEach(s=>{font(0,10);const n=doc.splitTextToSize(s,W0-2*M);need(n.length*13+5);font(0,10);doc.text(n,M,y);y+=n.length*13+5});
+  need(64);y+=42;doc.setDrawColor(120);doc.line(M,y,M+230,y);doc.line(W0-M-230,y,W0-M,y);font(0,9);doc.setTextColor(110);doc.text(p.display_name,M,y+13);doc.text("For Ozone and Ferex"+(t.by?" | "+t.by:""),W0-M-230,y+13);
+  return doc.output("blob");
+}
+// a walk-in who becomes a regular: same person, same claims, now with a login
+function giveLogin(p){
+  const el=sheet('<h2>Give '+esc(p.display_name)+' a login</h2><p class="hint">They become a normal consigner. Their past claims and payouts stay with them.</p><form id="glf"><label for="gl-e">Email (their login)</label><input id="gl-e" type="email" required autocomplete="off"><label for="gl-p">Temporary password</label><input id="gl-p" type="text" minlength="8" required autocomplete="off" value="'+esc(tempPw())+'"><div class="actions"><button class="btn" type="submit">Create login</button><button class="btn sec" type="button" data-close>Cancel</button></div></form>');
+  $("#glf",el).addEventListener("submit",async e=>{e.preventDefault();const b=$("[type=submit]",el),em=$("#gl-e",el).value.trim().toLowerCase(),pw=$("#gl-p",el).value;b.disabled=true;
+    const r=await sb.functions.invoke("consign-admin",{body:{action:"give_login",user_id:p.id,email:em,password:pw}}),x=(r.data&&r.data.error)||(r.error&&errText(r.error));b.disabled=false;
+    if(x){toast(/unknown action/i.test(x)?"Update the consign-admin function in Supabase first":x);return}
+    closeSheet(el);await loadAll();render();loginReady(p.display_name,em,pw)});
+}
+
 // ---------- admin: review ----------
 const claimsWith=st=>{const by=new Map();S.items.filter(i=>st.includes(i.status)).forEach(i=>{if(!by.has(i.claim_id))by.set(i.claim_id,[]);by.get(i.claim_id).push(i)});
   return[...by].map(([cid,items])=>({c:claimById(cid)||{},items:items.sort((a,b)=>a.seq-b.seq)})).sort((a,b)=>String(a.c.submitted_at).localeCompare(String(b.c.submitted_at)))};
-const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"","sent "+shortD(isoOf(new Date(c.submitted_at||Date.now()))),ageTxt(c.submitted_at)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+"</div></div>"+(btn||"")+"</div>"};
+const claimHead=(c,items,btn)=>{const p=profOf(c.consigner_id);return'<div class="qhead"><div><div class="who">'+esc(p.display_name)+' <span class="tiny">claim #'+esc(c.seq)+'</span></div><div class="meta">'+esc([c.delivery==="ship"?"Ship"+(c.tracking?" "+c.tracking:" | no tracking yet"):c.delivery==="dropoff"?"Drop-off":"","sent "+shortD(isoOf(new Date(c.submitted_at||Date.now()))),ageTxt(c.submitted_at)].filter(Boolean).join(" | "))+(c.note?"<br>Note: "+esc(c.note):"")+(wDueTxt(c)?"<br>"+wDueTxt(c):"")+"</div></div>"+(btn||"")+"</div>"};
 // the same cert in another consigner claim, sold through us before, or still in our ledger stock
 function dupsOf(it){
   if(!it.cert)return[];const f=[],other=(itemsByCert(it.cert)||[]).filter(x=>x.id!==it.id&&!["denied","qc_failed"].includes(x.status));
@@ -2338,6 +2484,7 @@ const qcView=()=>S.qcv||(cntOf("received")&&!cntOf("approved")?"qc":"wait");
 function aQC(){
   const v=qcView(),nw=cntOf("approved"),nq=cntOf("received"),st=v==="wait"?"approved":"received",n=v==="wait"?nw:nq;
   return'<div class="cta" style="margin-top:8px"><button class="btn big" data-act="pickup" '+(nw?"":"disabled")+'>'+ic("scan",24)+'Scan a pickup</button><button class="btn big sec" data-act="import-repacker" aria-label="Import a Triumph CSV">'+ic("download",24)+"</button></div>"+
+    '<button class="btn sec block" data-act="walkin" style="margin-top:8px">'+ic("box",20)+(walkOpen()?"Finish the walk-in you started":"Walk-in drop-off")+"</button>"+
     subTabs("qcv",v,[["wait","To arrive",nw],["qc","At QC",nq]])+
     (n?afTools(S.items.filter(i=>i.status===st)):"")+'<div id="afl">'+qcList()+"</div>";
 }
@@ -2672,7 +2819,7 @@ const ACT={
       if(await api(sb.auth.updateUser({password:a}))){closeSheet(el);toast("Password changed")}})},
   "sign-out":async()=>{try{await sb.auth.signOut()}catch(e){}S.me=null;sessionStorage.removeItem("repack-area");location.replace(SIGNIN)},
   "forget-area":()=>{localStorage.removeItem("repack-area-default");toast("You'll be asked which area to open next time")},
-  consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),
+  consigner:d=>consignerSheet(d.id),"add-consigner":()=>addConsigner(),walkin:()=>walkSheet(),
   "review-claim-admin":d=>claimReview(d.id),
   "rv-min":d=>{const f=RV();f.min.has(d.id)?f.min.delete(d.id):f.min.add(d.id);rvSave();redraw()},
   "pay-open":d=>stmtSheet(d.id),"pay-more":()=>{S.payN=(S.payN||5)+10;const y=scrollY;render();scrollTo(0,y)},

@@ -10,7 +10,7 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const PAYOUTS = ["venmo", "zelle", "cashapp", "paypal", "cash", "other"];
+const PAYOUTS = ["venmo", "zelle", "cashapp", "paypal", "wire", "cash", "other"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -51,8 +51,32 @@ Deno.serve(async (req) => {
     }
 
     const id = String(b.user_id ?? "");
-    const { data: prof } = await sb.from("profiles").select("id, role").eq("id", id).maybeSingle();
+    const { data: prof } = await sb.from("profiles").select("*").eq("id", id).maybeSingle();
     if (!prof || prof.role !== "consigner") return reply({ error: "Consigner not found." });
+
+    // a walk-in becomes a normal consigner: the new login gets their existing id, so their claims and payouts stay theirs
+    if (b.action === "give_login") {
+      if (!prof.walk_in) return reply({ error: "They already have a login." });
+      const email = String(b.email ?? "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply({ error: "Enter a valid email." });
+      if (pw.length < 8) return reply({ error: "The temporary password needs 8 or more characters." });
+      const { data: m } = await sb.from("members").select("email").eq("email", email).maybeSingle();
+      if (m) return reply({ error: "That email is a Repack Ledger admin. Use a different email for a consigner." });
+      const { data: made, error } = await sb.auth.admin.createUser({ id, email, password: pw, email_confirm: true, user_metadata: { name: prof.display_name } });
+      if (error || !made?.user) {
+        return reply({ error: /already|registered|exists/i.test(error?.message ?? "") ? "That email already has a login." : "Could not create the login: " + (error?.message ?? "unknown") });
+      }
+      // if the login came back with another id it can't be joined to their history: take it out again
+      const { error: pe } = made.user.id === id
+        ? await sb.from("profiles").update({ walk_in: false, email, active: true }).eq("id", id)
+        : { error: { message: "the login didn't keep their id" } };
+      if (pe) {
+        await sb.auth.admin.deleteUser(made.user.id);
+        return reply({ error: "Could not connect the login: " + pe.message });
+      }
+      return reply({ ok: true, id });
+    }
+    if (prof.walk_in) return reply({ error: "This person is a walk-in and has no login." });
 
     if (b.action === "set_password") {
       if (pw.length < 8) return reply({ error: "The password needs 8 or more characters." });
