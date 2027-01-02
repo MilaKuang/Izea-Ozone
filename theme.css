@@ -157,6 +157,9 @@ html [data-ay-quiet]:focus-visible,html :is(.sheet,.gallery,.lightbox,.scan,h1):
 /* boxes you type in or tick have an edge everyone can see (3:1) */
 html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){border-color:var(--field)}
 html :is(input,select,textarea):focus{border-color:var(--acc)}
+/* the $ box around this field already shows the focus, so the field inside doesn't draw its own */
+html .dedit>span input:focus-visible{outline:none}
+html .dedit>span:focus-within{box-shadow:0 0 0 2px var(--ring) inset,var(--focus)}
 html .dedit>span{box-shadow:0 0 0 1px var(--field) inset}
 html :is(.selc,.pkl i):not(.on){border-color:var(--field)}
 html ::placeholder{color:var(--mute);opacity:1}
